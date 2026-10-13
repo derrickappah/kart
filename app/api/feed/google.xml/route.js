@@ -4,16 +4,19 @@ export const revalidate = 3600; // Cache and revalidate feed every hour
 
 function escapeXml(unsafe) {
     if (unsafe == null) return '';
-    return String(unsafe).replace(/[<>&'"]/g, (c) => {
-        switch (c) {
-            case '<': return '&lt;';
-            case '>': return '&gt;';
-            case '&': return '&amp;';
-            case '\'': return '&apos;';
-            case '"': return '&quot;';
-            default: return c;
-        }
-    });
+    // Strip XML illegal control characters and escape special characters
+    return String(unsafe)
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+        .replace(/[<>&'"]/g, (c) => {
+            switch (c) {
+                case '<': return '&lt;';
+                case '>': return '&gt;';
+                case '&': return '&amp;';
+                case '\'': return '&apos;';
+                case '"': return '&quot;';
+                default: return c;
+            }
+        });
 }
 
 function normalizeCondition(cond) {
@@ -36,7 +39,7 @@ function resolveImageUrl(imgUrl, baseUrl) {
 export async function GET() {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.kart.cx';
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ldenazbzeidskjbqjxwe.supabase.co';
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxkZW5hemJ6ZWlkc2tqYnFqeHdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY3ODExNzYsImV4cCI6MjA4MjM1NzE3Nn0.4m7Rj_qgjdQEmT4KS__SxTDRAs62VFNPeVSm3vuHXpQ';
 
     let products = [];
 
@@ -44,7 +47,7 @@ export async function GET() {
         const supabase = createClient(supabaseUrl, supabaseAnonKey);
         const { data, error } = await supabase
             .from('products')
-            .select('id, title, description, price, category, condition, status, image_url, images, updated_at, created_at')
+            .select('id, title, description, price, category, condition, status, image_url, images, created_at')
             .eq('status', 'Active')
             .order('created_at', { ascending: false })
             .limit(50000);
@@ -60,7 +63,7 @@ export async function GET() {
 
     const itemsXml = products.map((product) => {
         const id = escapeXml(product.id);
-        const title = escapeXml(product.title || 'Product Listing');
+        const title = escapeXml((product.title || 'Product Listing').slice(0, 150));
         const numPrice = parseFloat(product.price);
         const formattedPrice = !isNaN(numPrice) ? `${numPrice.toFixed(2)} GHS` : '0.00 GHS';
         const link = `${baseUrl}/marketplace/${product.id}`;
@@ -94,6 +97,11 @@ ${additionalImages.map(img => `      <g:additional_image_link>${escapeXml(img)}<
       <g:brand>KART</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
 ${category ? `      <g:product_type>${category}</g:product_type>` : ''}
+      <g:shipping>
+        <g:country>GH</g:country>
+        <g:service>Campus Handover</g:service>
+        <g:price>0.00 GHS</g:price>
+      </g:shipping>
     </item>`;
     }).join('\n');
 

@@ -31,19 +31,19 @@ export default async function sitemap() {
     let productPages = [];
     try {
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ldenazbzeidskjbqjxwe.supabase.co';
-        const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+        const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxkZW5hemJ6ZWlkc2tqYnFqeHdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY3ODExNzYsImV4cCI6MjA4MjM1NzE3Nn0.4m7Rj_qgjdQEmT4KS__SxTDRAs62VFNPeVSm3vuHXpQ';
         const supabase = createClient(supabaseUrl, supabaseAnonKey);
         const { data: products } = await supabase
             .from('products')
-            .select('id, updated_at')
+            .select('id, created_at')
             .eq('status', 'Active')
-            .order('updated_at', { ascending: false })
+            .order('created_at', { ascending: false })
             .limit(50000); // Support indexing of up to 50,000 active listings
 
         if (products) {
             productPages = products.map((p) => ({
                 url: `${baseUrl}/marketplace/${p.id}`,
-                lastModified: new Date(p.updated_at || new Date()),
+                lastModified: new Date(p.created_at || new Date()),
                 changeFrequency: 'daily',
                 priority: 0.8,
             }));
