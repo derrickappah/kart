@@ -7,8 +7,10 @@ Allow: /faq
 Allow: /privacy
 Allow: /terms
 Allow: /safety
+Allow: /return-policy
 
 # Keep authenticated/private pages out of search index
+Allow: /api/feed/google.xml
 Disallow: /dashboard/
 Disallow: /api/
 Disallow: /debug/

@@ -155,25 +155,77 @@ async function ProductDetailsDataSection({ id }) {
         }
     }
 
+    const numericPrice = parseFloat(product.price);
+    const formattedPrice = !isNaN(numericPrice) ? numericPrice.toFixed(2) : '0.00';
+    const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
     const jsonLd = {
         '@context': 'https://schema.org',
         '@type': 'Product',
         'name': product.title,
         'description': product.description || `Buy ${product.title} for ₵${product.price} on KART — the campus marketplace.`,
         'image': imagesList,
+        'sku': product.id,
+        'brand': {
+            '@type': 'Brand',
+            'name': 'KART'
+        },
         'offers': {
             '@type': 'Offer',
-            'price': product.price,
+            'price': formattedPrice,
             'priceCurrency': 'GHS',
+            'priceValidUntil': priceValidUntil,
             'itemCondition': schemaCondition,
-            'availability': product.status === 'Active' || product.status === 'active' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            'availability': (product.status === 'Active' || product.status === 'active')
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
             'url': `${baseUrl}/marketplace/${product.id}`,
             'seller': {
                 '@type': 'Person',
                 'name': product.seller?.display_name || 'Anonymous'
+            },
+            'hasMerchantReturnPolicy': {
+                '@type': 'MerchantReturnPolicy',
+                'applicableCountry': 'GH',
+                'returnPolicyCategory': 'https://schema.org/MerchantReturnNotPermitted'
+            },
+            'shippingDetails': {
+                '@type': 'OfferShippingDetails',
+                'shippingRate': {
+                    '@type': 'MonetaryAmount',
+                    'value': '0',
+                    'currency': 'GHS'
+                },
+                'shippingDestination': {
+                    '@type': 'DefinedRegion',
+                    'addressCountry': 'GH'
+                },
+                'deliveryTime': {
+                    '@type': 'ShippingDeliveryTime',
+                    'handlingTime': {
+                        '@type': 'QuantitativeValue',
+                        'minValue': 0,
+                        'maxValue': 1,
+                        'unitCode': 'DAY'
+                    },
+                    'transitTime': {
+                        '@type': 'QuantitativeValue',
+                        'minValue': 0,
+                        'maxValue': 1,
+                        'unitCode': 'DAY'
+                    }
+                }
             }
         }
     };
+
+    if (product.product_average_rating && Number(product.product_total_reviews) > 0) {
+        jsonLd.aggregateRating = {
+            '@type': 'AggregateRating',
+            'ratingValue': product.product_average_rating,
+            'reviewCount': product.product_total_reviews
+        };
+    }
 
     return (
         <>

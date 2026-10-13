@@ -37,6 +37,20 @@ export const metadata = {
     description: "The premium marketplace for students.",
     images: ["/icon.png"],
   },
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || 'LLtTWQpLtmmIjT0Y_Pjk63Kx1xjEkTPyVlNn38--0lY',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
 };
 
 export const viewport = {
@@ -49,6 +63,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${jakarta.variable}`} suppressHydrationWarning>
       <head>
+        <meta name="google-site-verification" content="LLtTWQpLtmmIjT0Y_Pjk63Kx1xjEkTPyVlNn38--0lY" />
         <link rel="manifest" href="/manifest.json" />
         <script
           dangerouslySetInnerHTML={{
