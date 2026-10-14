@@ -838,84 +838,139 @@ export default function ChatPage() {
 
     return (
         <div className="flex flex-col h-[100dvh] lg:h-full max-w-md lg:max-w-none mx-auto overflow-hidden bg-[#f6f7f8] dark:bg-[#111d21] text-[#111618] dark:text-gray-100 font-display">
-            <header className="flex-none bg-white dark:bg-[#232628] px-4 pt-4 pb-3 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between z-30 shadow-sm relative">
-                <button
-                    onClick={() => router.back()}
-                    className="size-10 flex lg:hidden items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-600 dark:text-gray-300"
-                >
-                    <DynamicLucideIcon name="arrow_back_ios_new" className="text-[24px]" />
-                </button>
-                <div className="flex flex-col items-center justify-center">
-                    <div className="flex items-center gap-2">
-                        <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="hover:opacity-80 transition-opacity">
-                            <h1 className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">
-                                {otherUser?.display_name || 'Loading...'}
-                            </h1>
-                        </Link>
-                        <span className="size-2 rounded-full bg-green-500 shadow-[0_0_0_2px_white] dark:shadow-[0_0_0_2px_#1e282c]"></span>
+            <header className="flex-none bg-white dark:bg-[#232628] px-4 pt-4 pb-3 lg:px-6 lg:py-0 lg:h-16 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between z-30 shadow-sm lg:shadow-none relative">
+                {/* Mobile Header (< lg) */}
+                <div className="flex lg:hidden items-center justify-between w-full">
+                    <button
+                        onClick={() => router.back()}
+                        className="size-10 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-600 dark:text-gray-300"
+                        aria-label="Back"
+                    >
+                        <DynamicLucideIcon name="arrow_back_ios_new" className="text-[24px]" />
+                    </button>
+                    <div className="flex flex-col items-center justify-center">
+                        <div className="flex items-center gap-2">
+                            <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="hover:opacity-80 transition-opacity">
+                                <h1 className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">
+                                    {otherUser?.display_name || 'Loading...'}
+                                </h1>
+                            </Link>
+                            <span className="size-2 rounded-full bg-green-500 shadow-[0_0_0_2px_white] dark:shadow-[0_0_0_2px_#1e282c]"></span>
+                        </div>
+                        <span className="text-xs font-medium text-gray-400 dark:text-gray-500">Active now</span>
                     </div>
-                    <span className="text-xs font-medium text-gray-400 dark:text-gray-500">Active now</span>
+
+                    <div className="relative" ref={optionsRef}>
+                        <button
+                            onClick={() => setShowOptions(!showOptions)}
+                            className={`size-10 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${showOptions ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'}`}
+                            aria-label="More options"
+                        >
+                            <DynamicLucideIcon name="more_vert" className="text-[24px]" />
+                        </button>
+
+                        {/* Mobile Dropdown Menu */}
+                        {showOptions && (
+                            <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-[#232628] rounded-xl shadow-xl border border-gray-100 dark:border-gray-800 py-1 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                                {otherUser && (
+                                    <Link
+                                        href={`/profile/${otherUser.id}`}
+                                        className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-[#2f2f35] transition-colors"
+                                        onClick={() => setShowOptions(false)}
+                                    >
+                                        <DynamicLucideIcon name="person" className="text-[20px]" />
+                                        View Profile
+                                    </Link>
+                                )}
+                                <button
+                                    onClick={() => {
+                                        setShowReportModal(true);
+                                        setShowOptions(false);
+                                    }}
+                                    className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-left"
+                                >
+                                    <DynamicLucideIcon name="flag" className="text-[20px]" />
+                                    Report User
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
-                <div className="relative" ref={optionsRef}>
-                    <button
-                        onClick={() => setShowOptions(!showOptions)}
-                        className={`size-10 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${showOptions ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'}`}
-                    >
-                        <DynamicLucideIcon name="more_vert" className="text-[24px]" />
-                    </button>
-
-                    {/* Dropdown Menu */}
-                    {showOptions && (
-                    <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-[#232628] rounded-xl shadow-xl border border-gray-100 dark:border-gray-800 py-1 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                            {otherUser && (
-                                <Link
-                                    href={`/profile/${otherUser.id}`}
-                                    className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-[#2f2f35] transition-colors"
-                                    onClick={() => setShowOptions(false)}
-                                >
-                                    <DynamicLucideIcon name="person" className="text-[20px]" />
-                                    View Profile
-                                </Link>
-                            )}
-                            <button
-                                onClick={() => {
-                                    setShowReportModal(true);
-                                    setShowOptions(false);
-                                }}
-                                className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-left"
-                            >
-                                <DynamicLucideIcon name="flag" className="text-[20px]" />
-                                Report User
-                            </button>
+                {/* Desktop Header (lg:) */}
+                <div className="hidden lg:flex items-center justify-between w-full h-full">
+                    <div className="flex items-center gap-3.5">
+                        <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="relative group shrink-0">
+                            <div
+                                className="size-10 rounded-full bg-gray-200 dark:bg-gray-700 bg-cover bg-center overflow-hidden border border-gray-200 dark:border-gray-700 shadow-sm transition-transform group-hover:scale-105"
+                                style={{ backgroundImage: `url('${getAvatarUrl(otherUser)}')` }}
+                            />
+                            <span className="absolute bottom-0 right-0 size-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#232628]" />
+                        </Link>
+                        <div className="flex flex-col">
+                            <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="hover:text-[#1daddd] transition-colors">
+                                <h1 className="text-base font-bold text-gray-900 dark:text-white leading-tight">
+                                    {otherUser?.display_name || 'Loading...'}
+                                </h1>
+                            </Link>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                                <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">Active now</span>
+                            </div>
                         </div>
-                    )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        {otherUser && (
+                            <Link
+                                href={`/profile/${otherUser.id}`}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                            >
+                                <DynamicLucideIcon name="person" size={15} />
+                                <span>View Profile</span>
+                            </Link>
+                        )}
+                        <button
+                            onClick={() => setShowReportModal(true)}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                            title="Report User"
+                        >
+                            <DynamicLucideIcon name="flag" size={15} />
+                            <span>Report</span>
+                        </button>
+                    </div>
                 </div>
             </header>
             {productContext && (
-                <div className="flex-none z-10 bg-[#f6f7f8] dark:bg-[#111d21] px-4 py-3">
+                <div className="flex-none z-10 bg-[#f6f7f8] dark:bg-[#111d21] px-4 py-3 lg:px-6 lg:py-2.5 lg:bg-white/80 dark:lg:bg-[#202024]/80 lg:border-b lg:border-gray-100 dark:lg:border-gray-800/80 lg:backdrop-blur-sm">
                     <Link
                         href={`/marketplace/${productContext.id}`}
-                        className="flex items-center gap-3 p-3 bg-white dark:bg-[#232628] rounded-xl shadow-soft border border-gray-100 dark:border-gray-800 relative overflow-hidden group cursor-pointer transition-transform active:scale-[0.99]"
+                        className="flex items-center gap-3 p-3 lg:p-2 lg:px-3 bg-white dark:bg-[#232628] lg:bg-gray-50 dark:lg:bg-[#1a1c1e] rounded-xl shadow-soft lg:shadow-none border border-gray-100 dark:border-gray-800 relative overflow-hidden group cursor-pointer transition-all hover:border-[#1daddd]/40 active:scale-[0.99]"
                     >
                         <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#1daddd]"></div>
                         <div
-                            className="w-12 h-12 rounded-lg bg-gray-200 dark:bg-gray-700 bg-cover bg-center shrink-0"
+                            className="w-12 h-12 lg:w-10 lg:h-10 rounded-lg bg-gray-200 dark:bg-gray-700 bg-cover bg-center shrink-0"
                             style={{ backgroundImage: `url('${productContext.images?.[0] || productContext.image_url}')` }}
                         ></div>
                         <div className="flex-1 min-w-0 flex flex-col justify-center">
                             <h3 className="text-sm font-semibold text-gray-900 dark:text-white truncate pr-2">{productContext.title}</h3>
                             <p className="text-[#1daddd] font-bold text-sm">₵{formatPrice(productContext.price)} <span className="text-xs font-normal text-gray-400 dark:text-gray-500 ml-1">• {productContext.condition}</span></p>
                         </div>
-                        <div className="shrink-0 pr-1">
-                            <DynamicLucideIcon name="chevron_right" className="text-gray-300 dark:text-gray-600" />
+                        <div className="shrink-0 flex items-center gap-2">
+                            <span className="hidden lg:inline-flex items-center gap-1 text-xs font-bold text-[#1daddd] bg-[#1daddd]/10 px-2.5 py-1 rounded-lg group-hover:bg-[#1daddd] group-hover:text-white transition-colors">
+                                View Item
+                                <DynamicLucideIcon name="arrow_forward" size={13} />
+                            </span>
+                            <div className="lg:hidden shrink-0 pr-1">
+                                <DynamicLucideIcon name="chevron_right" className="text-gray-300 dark:text-gray-600" />
+                            </div>
                         </div>
                     </Link>
                 </div>
             )}
 
             {/* Chat Area */}
-            <main className="flex-1 overflow-y-auto overscroll-contain no-scrollbar px-4 pb-4 scroll-smooth flex flex-col">
+            <main className="flex-1 overflow-y-auto overscroll-contain no-scrollbar px-4 lg:px-8 pb-4 lg:pb-6 pt-2 lg:pt-4 scroll-smooth flex flex-col">
                 {[...messages].sort((a, b) => (parseSafeDate(a.created_at)?.getTime() || 0) - (parseSafeDate(b.created_at)?.getTime() || 0)).map((msg, index, sortedMessages) => {
                     const isMe = msg.sender_id === currentUser?.id;
                     const prevMsg = index > 0 ? sortedMessages[index - 1] : null;
@@ -980,8 +1035,8 @@ export default function ChatPage() {
                                     </div>
                                 )}
 
-                                <div className={`flex flex-col group max-w-[85%] ${isMe ? 'items-end' : 'items-start'}`}>
-                                    <div className={`p-2 px-3 shadow-sm text-[15px] leading-[1.45] transition-all ${bubbleShapeClass} ${isMe
+                                <div className={`flex flex-col group max-w-[85%] lg:max-w-[65%] xl:max-w-[55%] ${isMe ? 'items-end' : 'items-start'}`}>
+                                    <div className={`p-2 px-3 lg:p-3 lg:px-4 shadow-sm text-[15px] leading-[1.45] transition-all ${bubbleShapeClass} ${isMe
                                         ? `bg-[#1daddd] text-white`
                                         : `bg-white dark:bg-[#232628] text-[#111618] dark:text-gray-200 border border-gray-100 dark:border-gray-800`
                                         }`}>
@@ -996,14 +1051,14 @@ export default function ChatPage() {
                                                             controls
                                                             playsInline
                                                             preload="metadata"
-                                                            className="w-full max-h-[340px] rounded-xl object-contain bg-black"
+                                                            className="w-full max-h-[340px] lg:max-h-[420px] rounded-xl object-contain bg-black"
                                                         />
                                                     </div>
                                                 ) : isImage ? (
                                                     <img
                                                         src={msg.content}
                                                         alt="Photo attachment"
-                                                        className="max-w-full max-h-[340px] rounded-xl cursor-pointer hover:opacity-95 transition-opacity object-cover my-1"
+                                                        className="max-w-full max-h-[340px] lg:max-h-[420px] rounded-xl cursor-pointer hover:opacity-95 transition-opacity object-cover my-1"
                                                         onClick={() => window.open(msg.content, '_blank')}
                                                     />
                                                 ) : typeof msg.content === 'string' && msg.content.startsWith('http') ? (
@@ -1048,10 +1103,10 @@ export default function ChatPage() {
             </main>
 
             {/* Footer */}
-            <footer className="flex-none bg-white dark:bg-[#232628] border-t border-gray-100 dark:border-gray-800 p-4 pb-4 z-30 relative">
+            <footer className="flex-none bg-white dark:bg-[#232628] border-t border-gray-100 dark:border-gray-800 p-4 lg:px-6 lg:py-3.5 z-30 relative">
                 {/* Emoji Picker Popover */}
                 {showEmojiPicker && !isRecording && (
-                    <div className="absolute bottom-full left-4 mb-2 p-3 bg-white dark:bg-[#232628] border border-gray-100 dark:border-gray-800 rounded-2xl shadow-xl z-20 grid grid-cols-6 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                    <div className="absolute bottom-full left-4 lg:left-6 mb-2 p-3 bg-white dark:bg-[#232628] border border-gray-100 dark:border-gray-800 rounded-2xl shadow-xl z-20 grid grid-cols-6 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
                         {['😀', '😂', '😍', '👍', '🙏', '🔥', '✨', '💯', '🙌', '🎉', '👋', '❤️'].map(emoji => (
                             <button
                                 key={emoji}
@@ -1072,13 +1127,13 @@ export default function ChatPage() {
                     onChange={handleFileUpload}
                 />
 
-                <form onSubmit={handleSendMessage} className="flex items-end gap-2.5">
+                <form onSubmit={handleSendMessage} className="flex items-end gap-2.5 lg:gap-3">
                     {!isRecording && (
                         <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={uploading}
-                            className="size-11 flex items-center justify-center text-gray-500 hover:text-[#1daddd] dark:text-gray-400 dark:hover:text-[#1daddd] transition-colors bg-gray-100 dark:bg-gray-800 rounded-full shrink-0 disabled:opacity-50"
+                            className="size-11 flex items-center justify-center text-gray-500 hover:text-[#1daddd] dark:text-gray-400 dark:hover:text-[#1daddd] transition-colors bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full shrink-0 disabled:opacity-50"
                             aria-label="Attach file"
                         >
                             {uploading ? (
@@ -1107,11 +1162,11 @@ export default function ChatPage() {
                             </button>
                         </div>
                     ) : (
-                        <div className="flex-1 min-h-[44px] bg-gray-100 dark:bg-gray-800 rounded-2xl flex items-center px-3 py-1 border border-transparent focus-within:border-[#1daddd]/50 focus-within:bg-white dark:focus-within:bg-[#111d21] transition-all">
+                        <div className="flex-1 min-h-[44px] bg-gray-100 dark:bg-gray-800 rounded-2xl flex items-center px-3 lg:px-4 py-1 border border-transparent focus-within:border-[#1daddd]/50 focus-within:bg-white dark:focus-within:bg-[#111d21] transition-all">
                             <textarea
                                 ref={textareaRef}
                                 className="w-full bg-transparent border-none text-gray-900 dark:text-white placeholder-gray-400 focus:ring-0 resize-none py-2 px-1 max-h-24 text-sm leading-relaxed"
-                                placeholder="Message..."
+                                placeholder="Type a message..."
                                 rows="1"
                                 value={newMessage}
                                 onChange={(e) => setNewMessage(e.target.value)}

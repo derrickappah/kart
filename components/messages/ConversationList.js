@@ -234,50 +234,83 @@ export default function ConversationList({ isDesktopSplitView = false }) {
             style={isDesktopSplitView ? undefined : { height: 'calc(100dvh - 4rem - max(66px, calc(50px + env(safe-area-inset-bottom, 0px))))' }}
         >
             <div className={`w-full mx-auto flex flex-col h-full overflow-hidden ${isDesktopSplitView ? '' : 'max-w-[440px]'}`}>
-                <header className="flex-none z-40 px-4 py-3 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md border-b border-gray-100/50 dark:border-gray-800/30">
-                    {conversations.length > 0 ? (
-                        <SearchBar
-                            placeholder="Search conversations..."
-                            showFilter={true}
-                            hideFilter={true}
-                            value={searchQuery}
-                            onChange={setSearchQuery}
-                            leftContent={
-                                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2">
+                {isDesktopSplitView ? (
+                    <div className="flex-none px-5 py-3.5 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-[#242428]">
+                        <div className="flex items-center justify-between mb-2.5">
+                            <h2 className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">Messages</h2>
+                            {conversations.length > 0 && (
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#1daddd]/10 text-[#1daddd]">
+                                    {conversations.length} {conversations.length === 1 ? 'chat' : 'chats'}
+                                </span>
+                            )}
+                        </div>
+                        <div className="relative">
+                            <DynamicLucideIcon name="search" size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search conversations..."
+                                className="w-full bg-gray-100 dark:bg-gray-800/80 text-gray-900 dark:text-gray-100 text-xs rounded-xl pl-8 pr-8 py-2 border border-transparent focus:border-[#1daddd]/50 focus:bg-white dark:focus:bg-[#181a1d] focus:outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                            />
+                            {searchQuery && (
+                                <button
+                                    onClick={() => setSearchQuery('')}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                                >
+                                    <DynamicLucideIcon name="close" size={13} />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                ) : (
+                    <header className="flex-none z-40 px-4 py-3 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md border-b border-gray-100/50 dark:border-gray-800/30">
+                        {conversations.length > 0 ? (
+                            <SearchBar
+                                placeholder="Search conversations..."
+                                showFilter={true}
+                                hideFilter={true}
+                                value={searchQuery}
+                                onChange={setSearchQuery}
+                                leftContent={
+                                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2">
+                                        Messages
+                                    </h3>
+                                }
+                            />
+                        ) : (
+                            <div className="h-14 flex items-center px-2">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                     Messages
                                 </h3>
-                            }
-                        />
-                    ) : (
-                        <div className="h-14 flex items-center px-2">
-                            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                Messages
-                            </h3>
-                        </div>
-                    )}
-                </header>
+                            </div>
+                        )}
+                    </header>
+                )}
 
-                <div 
-                    className="flex items-center justify-center overflow-hidden transition-all duration-200"
-                    style={{ 
-                        height: isRefreshing ? '45px' : `${pullDelta}px`,
-                        opacity: Math.min(pullDelta / 35, 1)
-                    }}
-                >
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#1daddd]">
-                        <div className={`size-4 border-2 border-[#1daddd] border-t-transparent rounded-full ${isRefreshing ? 'animate-spin' : ''}`} 
-                             style={{ transform: !isRefreshing ? `rotate(${pullDelta * 4}deg)` : undefined }} />
-                        <span>{isRefreshing ? 'Refreshing...' : pullDelta > 45 ? 'Release to refresh' : 'Pull to refresh'}</span>
+                {!isDesktopSplitView && (
+                    <div 
+                        className="flex items-center justify-center overflow-hidden transition-all duration-200"
+                        style={{ 
+                            height: isRefreshing ? '45px' : `${pullDelta}px`,
+                            opacity: Math.min(pullDelta / 35, 1)
+                        }}
+                    >
+                        <div className="flex items-center gap-2 text-xs font-semibold text-[#1daddd]">
+                            <div className={`size-4 border-2 border-[#1daddd] border-t-transparent rounded-full ${isRefreshing ? 'animate-spin' : ''}`} 
+                                 style={{ transform: !isRefreshing ? `rotate(${pullDelta * 4}deg)` : undefined }} />
+                            <span>{isRefreshing ? 'Refreshing...' : pullDelta > 45 ? 'Release to refresh' : 'Pull to refresh'}</span>
+                        </div>
                     </div>
-                </div>
+                )}
 
                 <main 
                     ref={mainRef}
-                    onTouchStart={handleTouchStart}
-                    onTouchMove={handleTouchMove}
-                    onTouchEnd={handleTouchEnd}
-                    onTouchCancel={handleTouchEnd}
-                    className="flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-6 relative"
+                    onTouchStart={!isDesktopSplitView ? handleTouchStart : undefined}
+                    onTouchMove={!isDesktopSplitView ? handleTouchMove : undefined}
+                    onTouchEnd={!isDesktopSplitView ? handleTouchEnd : undefined}
+                    onTouchCancel={!isDesktopSplitView ? handleTouchEnd : undefined}
+                    className={`flex-1 overflow-y-auto overscroll-contain relative ${isDesktopSplitView ? 'p-2.5 flex flex-col gap-1' : 'px-4 pt-2 pb-6'}`}
                 >
                 {searchQuery.trim() && (
                     <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1 mb-3">
@@ -336,6 +369,58 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                         const isUnread = (conv.unreadCount || 0) > 0;
                         const lastTimestamp = conv.lastMessage?.created_at || conv.updated_at || conv.created_at;
 
+                        if (isDesktopSplitView) {
+                            return (
+                                <Link 
+                                    key={conv.id} 
+                                    href={`/dashboard/messages/${conv.id}`} 
+                                    className="block no-underline"
+                                    onClick={() => handleSelectConversation(conv.id)}
+                                >
+                                    <div className={`group relative flex items-center gap-3 p-3 rounded-2xl transition-all cursor-pointer ${
+                                        isActive 
+                                            ? 'bg-[#1daddd]/10 dark:bg-[#1daddd]/15 text-gray-900 dark:text-white' 
+                                            : isUnread 
+                                            ? 'bg-sky-50/60 dark:bg-sky-950/20 hover:bg-sky-50 dark:hover:bg-sky-950/30' 
+                                            : 'hover:bg-gray-100/70 dark:hover:bg-gray-800/50'
+                                    }`}>
+                                        {/* Active left indicator accent */}
+                                        {isActive && (
+                                            <div className="absolute left-0 top-3 bottom-3 w-1 bg-[#1daddd] rounded-r-full" />
+                                        )}
+
+                                        <div className="relative shrink-0">
+                                            <div className="size-11 rounded-full bg-center bg-cover border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden flex items-center justify-center bg-slate-200 dark:bg-slate-700">
+                                                <img src={getAvatarUrl(conv.otherUser)} alt={conv.otherUser.display_name} className="w-full h-full object-cover" />
+                                            </div>
+                                            <div className="absolute bottom-0 right-0 size-2.5 bg-green-500 border-2 border-white dark:border-[#242428] rounded-full"></div>
+                                        </div>
+
+                                        <div className="flex flex-col flex-1 min-w-0">
+                                            <div className="flex items-center justify-between mb-0.5">
+                                                <span className={`text-sm truncate ${isActive ? 'font-bold text-[#1daddd]' : isUnread ? 'font-bold text-gray-900 dark:text-white' : 'font-semibold text-gray-800 dark:text-gray-200'}`}>
+                                                    {conv.otherUser.display_name}
+                                                </span>
+                                                <span className={`text-[11px] ${isActive ? 'font-semibold text-[#1daddd]' : isUnread ? 'font-bold text-[#1daddd]' : 'font-normal text-gray-400 dark:text-gray-500'}`}>
+                                                    {formatChatTimeAgo(lastTimestamp)}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center justify-between gap-2">
+                                                <p className={`text-xs line-clamp-1 ${isUnread ? 'font-semibold text-gray-900 dark:text-gray-200' : 'text-gray-500 dark:text-gray-400'}`}>
+                                                    {getMessagePreview(conv.lastMessage?.content)}
+                                                </p>
+                                                {isUnread && (
+                                                    <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#1daddd] px-1.5 text-[10px] font-bold text-white shadow-sm shrink-0">
+                                                        {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </Link>
+                            );
+                        }
+
                         return (
                             <Link 
                                 key={conv.id} 
@@ -379,7 +464,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                     })
                 )}
 
-                {conversations.length > 0 && (
+                {conversations.length > 0 && !isDesktopSplitView && (
                     <div className="py-3 flex flex-col items-center">
                         <div className="w-12 h-1 bg-gray-200 dark:bg-gray-800 rounded-full mb-2"></div>
                         <p className="text-xs text-[#5e7d87] font-medium uppercase tracking-widest">End of Messages</p>
