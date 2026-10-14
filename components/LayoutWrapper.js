@@ -171,15 +171,15 @@ export default function LayoutWrapper({ children }) {
     const paddingClass = isProductPage
         ? "" 
         : isMessagesDetailPage
-        ? "fixed inset-0 lg:static lg:h-auto overflow-hidden lg:overflow-visible lg:pt-16"
+        ? "fixed inset-0 lg:static lg:pt-16 lg:h-screen lg:overflow-hidden overflow-hidden"
         : isMessagesPage
-        ? "fixed inset-x-0 top-0 bottom-0 lg:static lg:h-auto pt-16 pb-[max(66px,calc(50px+env(safe-area-inset-bottom,0px)))] lg:pb-0 overflow-hidden lg:overflow-visible"
+        ? "fixed inset-x-0 top-0 bottom-0 lg:static lg:pt-16 lg:h-screen lg:overflow-hidden pt-16 pb-[max(66px,calc(50px+env(safe-area-inset-bottom,0px)))] lg:pb-0 overflow-hidden"
         : isHomePage
         ? "pb-[66px] lg:pb-12"
         : (isEditingPage ? "lg:pt-16" : "pt-16 pb-[66px] lg:pb-12");
 
     const mainBg = isMessagesDetailPage
-        ? "bg-[#f6f7f8] lg:bg-white dark:lg:bg-[#242428]"
+        ? "bg-[#f6f7f8] dark:bg-[#111d21] lg:bg-white dark:lg:bg-[#242428]"
         : "bg-white dark:bg-[#242428]";
 
     const isFullViewportPage = pathname === '/dashboard/settings/verify/id-capture' || pathname === '/dashboard/settings/verify/face-capture';
