@@ -19,6 +19,11 @@ export default function Navbar({ user }) {
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
     const profileMenuRef = useRef(null);
 
+    const [searchExpanded, setSearchExpanded] = useState(false);
+    const [desktopSearchQuery, setDesktopSearchQuery] = useState('');
+    const searchContainerRef = useRef(null);
+    const searchInputRef = useRef(null);
+
     const { unreadCount } = useUnreadMessagesCount(user);
     const supabase = createClient();
 
@@ -43,11 +48,15 @@ export default function Navbar({ user }) {
             if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
                 setProfileMenuOpen(false);
             }
+            if (searchContainerRef.current && !searchContainerRef.current.contains(e.target)) {
+                setSearchExpanded(false);
+            }
         };
 
         const handleKeyDown = (e) => {
             if (e.key === 'Escape') {
                 setProfileMenuOpen(false);
+                setSearchExpanded(false);
             }
         };
 
@@ -61,6 +70,7 @@ export default function Navbar({ user }) {
 
     useEffect(() => {
         setProfileMenuOpen(false);
+        setSearchExpanded(false);
     }, [pathname]);
 
     // Check if we are on a product details page
@@ -68,6 +78,16 @@ export default function Navbar({ user }) {
     const isMarketplacePage = pathname === '/marketplace';
 
     const isTransparent = isHomePage && !isScrolled;
+
+    const handleDesktopSearchSubmit = (e) => {
+        e.preventDefault();
+        const trimmed = desktopSearchQuery.trim();
+        if (trimmed) {
+            router.push(`/marketplace?search=${encodeURIComponent(trimmed)}`);
+        } else {
+            router.push('/marketplace');
+        }
+    };
 
     const handleSignOut = async () => {
         await supabase.auth.signOut();
@@ -159,16 +179,67 @@ export default function Navbar({ user }) {
                     </nav>
                 </div>
 
-                {/* Global Desktop Search Bar */}
-                <div className="flex-1 max-w-xl">
-                    <SearchBar
-                        placeholder="Search campus finds, books, electronics..."
-                        showFilter={false}
-                    />
-                </div>
-
-                {/* Right Action Icons & User Account */}
-                <div className="flex items-center gap-4 shrink-0">
+                {/* Right Action Icons, Search & User Account */}
+                <div className="flex items-center gap-3 shrink-0">
+                    {/* Expandable Search Button */}
+                    <div ref={searchContainerRef} className="relative flex items-center">
+                        {!searchExpanded ? (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearchExpanded(true);
+                                    setTimeout(() => searchInputRef.current?.focus(), 60);
+                                }}
+                                aria-label="Search campus marketplace"
+                                title="Search"
+                                className="size-10 flex items-center justify-center rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-primary transition-all active:scale-95"
+                            >
+                                <DynamicLucideIcon name="search" size={20} />
+                            </button>
+                        ) : (
+                            <form
+                                onSubmit={handleDesktopSearchSubmit}
+                                className="relative flex items-center w-72 xl:w-96 h-10 bg-gray-100 dark:bg-[#2d2d32] rounded-2xl px-3 transition-all duration-300 animate-in fade-in zoom-in-95 ring-1 ring-gray-200 dark:ring-gray-700 focus-within:ring-2 focus-within:ring-primary focus-within:bg-white dark:focus-within:bg-[#242428] shadow-sm"
+                            >
+                                <button
+                                    type="submit"
+                                    aria-label="Submit search"
+                                    className="text-gray-400 hover:text-primary transition-colors mr-2 shrink-0 flex items-center justify-center"
+                                >
+                                    <DynamicLucideIcon name="search" size={18} />
+                                </button>
+                                <input
+                                    ref={searchInputRef}
+                                    type="text"
+                                    value={desktopSearchQuery}
+                                    onChange={(e) => setDesktopSearchQuery(e.target.value)}
+                                    placeholder="Search campus finds, books, tech..."
+                                    className="w-full bg-transparent text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none"
+                                />
+                                {desktopSearchQuery && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setDesktopSearchQuery('')}
+                                        className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors mr-1"
+                                        aria-label="Clear text"
+                                    >
+                                        <DynamicLucideIcon name="close" size={14} />
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSearchExpanded(false);
+                                        setDesktopSearchQuery('');
+                                    }}
+                                    className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+                                    aria-label="Close search"
+                                >
+                                    <DynamicLucideIcon name="close" size={16} />
+                                </button>
+                            </form>
+                        )}
+                    </div>
                     {/* Post Listing CTA */}
                     <Link
                         href="/dashboard/seller/create"
