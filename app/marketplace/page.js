@@ -103,33 +103,9 @@ export default async function Marketplace({ searchParams }) {
     return (
         <div className="bg-white dark:bg-[#242428] min-h-screen font-display antialiased">
             <div className="max-w-md lg:max-w-7xl mx-auto relative flex flex-col min-h-screen pb-4 md:pb-8 shadow-2xl lg:shadow-none bg-white dark:bg-[#242428] px-0 lg:px-6">
-                {/* Desktop Page Title & Filters Applied Bar */}
-                <div className="hidden lg:flex items-center justify-between pt-6 pb-4 border-b border-gray-100 dark:border-gray-800 mb-6">
-                    <div>
-                        <h1 className="text-2xl font-black text-gray-900 dark:text-white">
-                            {searchQuery ? `Search results for "${searchQuery}"` : params?.category ? params.category : 'Campus Marketplace'}
-                        </h1>
-                        <p className="text-xs text-gray-400 mt-0.5">
-                            Browse authentic student finds, textbooks, tech, and dorm essentials
-                        </p>
-                    </div>
-
-                    {hasActiveFilters && (
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs font-semibold text-gray-400">Filters applied</span>
-                            <a
-                                href={clearFiltersHref}
-                                className="px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-                            >
-                                Clear All
-                            </a>
-                        </div>
-                    )}
-                </div>
-
                 {/* 2-Column Responsive Layout: Filter Sidebar (Desktop) + Product Feed */}
-                <div className="flex gap-8 items-start flex-1">
-                    <Suspense fallback={<div className="hidden lg:block w-72 h-96 bg-gray-100 dark:bg-gray-800 rounded-2xl animate-pulse" />}>
+                <div className="flex gap-8 flex-1 lg:pt-6">
+                    <Suspense fallback={<div className="hidden lg:block w-72 h-[calc(100vh-5.5rem)] bg-gray-100 dark:bg-gray-800 rounded-2xl animate-pulse shrink-0" />}>
                         <DesktopFilterSidebar />
                     </Suspense>
 

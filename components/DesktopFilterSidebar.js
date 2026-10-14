@@ -159,8 +159,8 @@ export default function DesktopFilterSidebar() {
     const visibleCategories = showMoreCategories ? categoryDetails : categoryDetails.slice(0, 7);
 
     return (
-        <aside className="hidden lg:block w-72 shrink-0">
-            <div className="sticky top-20 bg-white dark:bg-[#242428] border border-gray-100 dark:border-gray-800 rounded-2xl p-5 shadow-sm space-y-6 max-h-[calc(100vh-6rem)] overflow-y-auto no-scrollbar">
+        <aside className="hidden lg:block w-72 shrink-0 self-stretch">
+            <div className="sticky top-20 bg-white dark:bg-[#242428] border border-gray-100 dark:border-gray-800 rounded-2xl p-5 shadow-sm space-y-6 h-[calc(100vh-5.5rem)] overflow-y-auto no-scrollbar">
                 {/* Header */}
                 <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
                     <div className="flex items-center gap-2">
