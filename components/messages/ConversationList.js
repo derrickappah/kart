@@ -233,7 +233,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
             className={`bg-white dark:bg-[#242428] font-display antialiased flex flex-col overflow-hidden w-full ${isDesktopSplitView ? 'h-full' : ''}`}
             style={isDesktopSplitView ? undefined : { height: 'calc(100dvh - 4rem - max(66px, calc(50px + env(safe-area-inset-bottom, 0px))))' }}
         >
-            <div className={`w-full mx-auto flex flex-col h-full overflow-hidden ${isDesktopSplitView ? '' : 'max-w-[440px]'}`}>
+            <div className={`flex flex-col h-full overflow-hidden ${isDesktopSplitView ? 'w-full' : 'w-full max-w-[440px] mx-auto'}`}>
                 {isDesktopSplitView ? (
                     <div className="flex-none px-5 py-3.5 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-[#242428]">
                         <div className="flex items-center justify-between mb-2.5">
