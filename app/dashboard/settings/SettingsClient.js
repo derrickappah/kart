@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { signout } from '../../auth/actions';
 import DeleteAccountModal from '@/components/DeleteAccountModal';
 import { formatPhoneDisplay, getWhatsAppUrl } from '@/utils/phoneUtils';
+import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
 
 export default function SettingsClient({ initialProfile, initialUser, whatsappSupportNumber = '0500502158' }) {
   const router = useRouter();
@@ -145,10 +146,11 @@ export default function SettingsClient({ initialProfile, initialUser, whatsappSu
   };
 
   return (
-    <div className="bg-white dark:bg-[#242428] font-display text-slate-900 dark:text-white min-h-screen flex flex-col antialiased transition-colors duration-200">
+    <DesktopDashboardShell user={initialUser} profile={initialProfile}>
+      <div className="bg-white dark:bg-[#242428] font-display text-slate-900 dark:text-white min-h-screen flex flex-col antialiased transition-colors duration-200">
 
-      {/* Main Content */}
-      <main className="flex-1 overflow-y-auto px-4 pb-32 pt-4 space-y-8 no-scrollbar">
+        {/* Main Content */}
+        <main className="flex-1 max-w-md lg:max-w-none mx-auto w-full px-4 lg:px-8 pb-32 lg:pb-12 pt-4 space-y-8 bg-white dark:bg-[#242428] lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl shadow-sm">
         {/* Personal Info Section */}
         <section>
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 ml-2">Personal Info</h3>
@@ -504,5 +506,6 @@ export default function SettingsClient({ initialProfile, initialUser, whatsappSu
         </div>
       )}
     </div>
+    </DesktopDashboardShell>
   );
 }

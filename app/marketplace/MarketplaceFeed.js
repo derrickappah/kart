@@ -131,7 +131,7 @@ export default function MarketplaceFeed({
 
     if (!products || products.length === 0) {
         return (
-            <div className="col-span-2 py-20 text-center flex flex-col items-center justify-center text-gray-500">
+            <div className="col-span-full py-20 text-center flex flex-col items-center justify-center text-gray-500">
                 <DynamicLucideIcon name="search_off" className="text-6xl mb-4 opacity-20" aria-hidden="true" />
                 <p className="font-semibold text-gray-700 dark:text-gray-300">
                     {searchQuery
@@ -159,7 +159,7 @@ export default function MarketplaceFeed({
 
     return (
         <div className="flex flex-col gap-6 w-full">
-            <div className="grid grid-cols-2 gap-4 pb-2">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5 pb-2">
                 {products.map((p) => {
                     const cardContent = (
                         <Link
@@ -172,7 +172,7 @@ export default function MarketplaceFeed({
                                     src={p.images?.[0] || p.image_url || '/placeholder.png'}
                                     alt={toSentenceCase(p.title)}
                                     fill
-                                    sizes="(max-width: 768px) 50vw, 200px"
+                                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"
                                     className="object-cover transition-transform duration-500 group-hover:scale-105"
                                 />
                                 <WishlistButton

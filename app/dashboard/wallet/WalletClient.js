@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { createClient } from '../../../utils/supabase/client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
 
 export default function WalletClient({ initialWallet, initialTransactions }) {
     const router = useRouter();
@@ -99,10 +100,9 @@ export default function WalletClient({ initialWallet, initialTransactions }) {
     };
 
     return (
-        <div className="bg-white dark:bg-[#242428] text-[#0e181b] dark:text-white font-display min-h-screen antialiased">
-
-
-            <main className="max-w-md mx-auto pb-32">
+        <DesktopDashboardShell>
+            <div className="bg-white dark:bg-[#242428] text-[#0e181b] dark:text-white font-display min-h-screen antialiased">
+                <main className="max-w-md lg:max-w-none mx-auto pb-32 lg:pb-12 bg-white dark:bg-[#242428] lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl shadow-sm p-0 lg:p-6">
                 {/* Main Balance Card Section */}
                 <div className="p-4">
                     <div className="relative flex flex-col overflow-hidden rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] bg-white dark:bg-[#1a2b31] border border-slate-100 dark:border-slate-800 transition-all duration-300">
@@ -207,5 +207,6 @@ export default function WalletClient({ initialWallet, initialTransactions }) {
                 </div>
             )}
         </div>
+        </DesktopDashboardShell>
     );
 }

@@ -1,6 +1,6 @@
 export function MarketplaceSkeleton({ count = 8 }) {
     return (
-        <div className="grid grid-cols-2 gap-4 pb-2" aria-busy="true" aria-label="Loading marketplace listings">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-6 pb-2" aria-busy="true" aria-label="Loading marketplace listings">
             {Array.from({ length: count }).map((_, i) => (
                 <div key={i} className="flex flex-col gap-2">
                     <div className="w-full aspect-[4/5] bg-gray-100 dark:bg-[#2f2f35] rounded-xl shimmer" />

@@ -100,7 +100,7 @@ const fetchConversations = async () => {
     }
 };
 
-export default function ConversationList() {
+export default function ConversationList({ isDesktopSplitView = false }) {
     const pathname = usePathname();
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -230,10 +230,10 @@ export default function ConversationList() {
 
     return (
         <div
-            className="bg-white dark:bg-[#242428] font-display antialiased flex flex-col overflow-hidden w-full"
-            style={{ height: 'calc(100dvh - 4rem - max(66px, calc(50px + env(safe-area-inset-bottom, 0px))))' }}
+            className={`bg-white dark:bg-[#242428] font-display antialiased flex flex-col overflow-hidden w-full ${isDesktopSplitView ? 'h-full' : ''}`}
+            style={isDesktopSplitView ? undefined : { height: 'calc(100dvh - 4rem - max(66px, calc(50px + env(safe-area-inset-bottom, 0px))))' }}
         >
-            <div className="max-w-[440px] w-full mx-auto flex flex-col h-full overflow-hidden">
+            <div className={`w-full mx-auto flex flex-col h-full overflow-hidden ${isDesktopSplitView ? '' : 'max-w-[440px]'}`}>
                 <header className="flex-none z-40 px-4 py-3 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md border-b border-gray-100/50 dark:border-gray-800/30">
                     {conversations.length > 0 ? (
                         <SearchBar

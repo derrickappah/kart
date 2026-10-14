@@ -171,16 +171,16 @@ export default function LayoutWrapper({ children }) {
     const paddingClass = isProductPage
         ? "" 
         : isMessagesDetailPage
-        ? "fixed inset-0 overflow-hidden"
+        ? "fixed inset-0 lg:static lg:h-auto overflow-hidden lg:overflow-visible lg:pt-16"
         : isMessagesPage
-        ? "fixed inset-x-0 top-0 bottom-0 pt-16 pb-[max(66px,calc(50px+env(safe-area-inset-bottom,0px)))] overflow-hidden"
+        ? "fixed inset-x-0 top-0 bottom-0 lg:static lg:h-auto pt-16 pb-[max(66px,calc(50px+env(safe-area-inset-bottom,0px)))] lg:pb-0 overflow-hidden lg:overflow-visible"
         : isHomePage
-        ? "pb-[66px]"
-        : (isEditingPage ? "" : "pt-16 pb-[66px]");
+        ? "pb-[66px] lg:pb-12"
+        : (isEditingPage ? "lg:pt-16" : "pt-16 pb-[66px] lg:pb-12");
 
     const mainBg = isMessagesDetailPage
-        ? "bg-[#f6f7f8]"
-        : "bg-white";
+        ? "bg-[#f6f7f8] lg:bg-white dark:lg:bg-[#242428]"
+        : "bg-white dark:bg-[#242428]";
 
     const isFullViewportPage = pathname === '/dashboard/settings/verify/id-capture' || pathname === '/dashboard/settings/verify/face-capture';
 
@@ -196,7 +196,13 @@ export default function LayoutWrapper({ children }) {
     return (
         <>
             <AppDeepLinkHandler />
-            {!isEditingPage && <Navbar user={user} />}
+            {!isEditingPage ? (
+                <Navbar user={user} />
+            ) : (
+                <div className="hidden lg:block">
+                    <Navbar user={user} />
+                </div>
+            )}
             <main className={`overflow-x-clip ${mainBg} ${paddingClass}`}>
                 <PullToRefresh onRefresh={handleRefresh} disabled={isEditingPage || isMessagesPage}>
                     <PageTransition>

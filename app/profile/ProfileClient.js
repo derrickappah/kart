@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { timeAgo } from '../../utils/dateUtils';
 import FollowersListModal from '@/components/FollowersListModal';
 import { getAvatarUrl } from '@/utils/avatar';
+import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
 
 export default function ProfileClient({ initialData }) {
     const [modalConfig, setModalConfig] = useState({ isOpen: false, type: 'followers' });
@@ -15,8 +16,9 @@ export default function ProfileClient({ initialData }) {
     const displayName = profile?.display_name || user?.email?.split('@')[0] || 'User';
 
     return (
-        <div className="bg-white dark:bg-[#242428] font-display text-[#111618] dark:text-gray-100 min-h-screen pb-4 md:pb-8 overflow-x-hidden profile-page">
-            <main className="max-w-md mx-auto flex flex-col gap-5 px-4 pt-6">
+        <DesktopDashboardShell user={user} profile={profile}>
+            <div className="bg-white dark:bg-[#242428] font-display text-[#111618] dark:text-gray-100 min-h-screen pb-4 md:pb-8 overflow-x-hidden profile-page">
+                <main className="max-w-md lg:max-w-none mx-auto flex flex-col gap-5 px-4 lg:px-8 pt-6 pb-12 bg-white dark:bg-[#242428] lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl shadow-sm">
                 {/* Profile Header Section */}
                 <section className="flex items-center gap-4 animate-fade-in">
                     <div className="relative shrink-0">
@@ -124,5 +126,6 @@ export default function ProfileClient({ initialData }) {
                 title={modalConfig.type === 'followers' ? 'My Followers' : 'Following'}
             />
         </div>
+        </DesktopDashboardShell>
     );
 }

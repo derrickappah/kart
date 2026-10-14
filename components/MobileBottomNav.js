@@ -30,7 +30,7 @@ export default function MobileBottomNav({ user }) {
     const profileLink = '/profile';
 
     return (
-        <nav className="fixed bottom-0 left-0 right-0 z-[70] flex w-full justify-center border-t border-gray-100 bg-white/95 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-lg dark:border-gray-800 dark:bg-[#242428]/95 overflow-visible">
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-[70] flex w-full justify-center border-t border-gray-100 bg-white/95 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-lg dark:border-gray-800 dark:bg-[#242428]/95 overflow-visible">
             <div className="grid grid-cols-5 items-center w-full max-w-md px-2">
                 {/* Home */}
                 <Link href="/" prefetch={true} className="group flex flex-col items-center justify-center py-1 transition-transform active:scale-95">

@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import ManualActivationButton from './ManualActivationButton';
 import { formatPrice } from '../../../utils/formatters';
 import { AreaChart, Area, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer } from 'recharts';
+import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
 
 export default function SellerDashboardClient({
     user,
@@ -69,11 +70,12 @@ export default function SellerDashboardClient({
     }, []);
 
     return (
-        <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen transition-colors duration-200">
-            <div className="relative flex h-full min-h-screen w-full flex-col max-w-md mx-auto bg-white dark:bg-[#242428] shadow-2xl overflow-hidden">
+        <DesktopDashboardShell user={user} profile={profile}>
+            <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen transition-colors duration-200">
+                <div className="relative flex h-full min-h-screen w-full flex-col max-w-md lg:max-w-none mx-auto bg-white dark:bg-[#242428] shadow-2xl lg:shadow-none lg:border lg:border-gray-100 lg:dark:border-gray-800 lg:rounded-3xl overflow-hidden">
 
-                {/* Main Content Area */}
-                <main className="flex-1 w-full flex flex-col px-4 py-8 pb-32 space-y-8 overflow-y-auto no-scrollbar">
+                    {/* Main Content Area */}
+                    <main className="flex-1 w-full flex flex-col px-4 lg:px-8 py-8 pb-32 lg:pb-12 space-y-8 overflow-y-auto no-scrollbar">
 
                     {/* Greeting & Header */}
                     <div className="px-1 flex items-center justify-between">
@@ -367,5 +369,6 @@ export default function SellerDashboardClient({
                 </main>
             </div>
         </div>
+        </DesktopDashboardShell>
     );
 }

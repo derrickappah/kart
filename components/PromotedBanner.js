@@ -141,7 +141,7 @@ export default function PromotedBanner({ products = [] }) {
             onBlur={() => setIsPaused(false)}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="relative w-full h-[420px] sm:h-[460px] overflow-hidden bg-gray-100 dark:bg-gray-900 select-none group"
+            className="relative w-full h-[420px] sm:h-[460px] lg:h-[480px] lg:rounded-3xl lg:mt-3 overflow-hidden bg-gray-100 dark:bg-gray-900 select-none group"
             aria-live={isPaused ? 'off' : 'polite'}
         >
             {/* Background Slides */}
@@ -168,7 +168,7 @@ export default function PromotedBanner({ products = [] }) {
                             alt=""
                             fill
                             priority={idx === 0}
-                            sizes="(max-width: 768px) 100vw, 500px"
+                            sizes="(max-width: 768px) 100vw, 1280px"
                             className={`object-cover transition-transform duration-[5000ms] ease-out ${
                                 isActive ? 'scale-105' : 'scale-100'
                             }`}
@@ -218,24 +218,24 @@ export default function PromotedBanner({ products = [] }) {
                 className="absolute inset-0 z-20 flex flex-col justify-end p-5 pb-8 pt-24 text-left group/card"
             >
                 {/* Main Headline / Title */}
-                <h2 className="text-lg sm:text-xl font-extrabold text-white leading-snug line-clamp-2 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] group-hover/card:text-white/95 transition-colors">
+                <h2 className="text-lg sm:text-xl lg:text-3xl font-extrabold text-white leading-snug line-clamp-2 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] group-hover/card:text-white/95 transition-colors">
                     {toSentenceCase(currentProduct.title)}
                 </h2>
 
                 {/* Price & Call To Action */}
-                <div className="mt-2.5 flex items-center justify-between gap-3">
+                <div className="mt-2.5 lg:mt-4 flex items-center justify-between gap-3">
                     <div className="flex items-baseline gap-1">
-                        <span className="text-sm font-black text-[#FFD700] drop-shadow-sm">₵</span>
-                        <span className="text-xl sm:text-2xl font-black text-white tracking-tight drop-shadow-md">
+                        <span className="text-sm lg:text-base font-black text-[#FFD700] drop-shadow-sm">₵</span>
+                        <span className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight drop-shadow-md">
                             {formatPrice(currentProduct.price)}
                         </span>
                     </div>
 
-                    <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-gray-950 hover:bg-gray-100 group-hover/card:bg-primary group-hover/card:text-white active:scale-95 text-xs font-black tracking-wider uppercase shadow-xl transition-all">
+                    <div className="inline-flex items-center gap-1.5 px-3.5 py-2 lg:px-5 lg:py-2.5 rounded-full bg-white text-gray-950 hover:bg-gray-100 group-hover/card:bg-primary group-hover/card:text-white active:scale-95 text-xs lg:text-sm font-black tracking-wider uppercase shadow-xl transition-all">
                         <span>View Deal</span>
                         <DynamicLucideIcon
                             name="arrow_forward"
-                            size={13}
+                            size={14}
                             className="animate-arrow-nudge"
                         />
                     </div>

@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import SearchBar from '@/components/SearchBar';
 import { formatPrice } from '@/utils/formatters';
+import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
 
 export default function MyListingsClient({ initialProducts }) {
     const router = useRouter();
@@ -82,8 +83,9 @@ export default function MyListingsClient({ initialProducts }) {
     const tabs = ['Active', 'Sold', 'Expired'];
 
     return (
-        <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen transition-colors duration-200">
-            <div className="relative flex h-full min-h-screen w-full flex-col max-w-md mx-auto bg-white dark:bg-[#242428] shadow-2xl">
+        <DesktopDashboardShell>
+            <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen transition-colors duration-200">
+                <div className="relative flex h-full min-h-screen w-full flex-col max-w-md lg:max-w-none mx-auto bg-white dark:bg-[#242428] shadow-2xl lg:shadow-none lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl overflow-hidden">
 
                 {/* Sticky Header with Home SearchBar & Tabs */}
                 <header className="sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
@@ -127,7 +129,7 @@ export default function MyListingsClient({ initialProducts }) {
                     )}
 
                     {filteredProducts.length > 0 ? (
-                        <div className="space-y-4">
+                        <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4">
                             {filteredProducts.map((product) => (
                                 <article
                                     key={product.id}
@@ -291,5 +293,6 @@ export default function MyListingsClient({ initialProducts }) {
                 )}
             </div>
         </div>
+        </DesktopDashboardShell>
     );
 }

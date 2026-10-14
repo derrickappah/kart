@@ -8,9 +8,9 @@ import { categoryDetails } from '@/utils/categories';
 export default function CategoriesPage() {
     return (
         <div className="bg-white dark:bg-[#242428] min-h-screen font-display antialiased">
-            <div className="max-w-md mx-auto min-h-screen px-5 py-6 pb-24 flex flex-col gap-6">
+            <div className="max-w-md lg:max-w-7xl mx-auto min-h-screen px-5 lg:px-8 py-6 pb-24 flex flex-col gap-6">
                 <header className="space-y-1.5 pt-2">
-                    <h1 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-tight">
+                    <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 dark:text-white tracking-tight">
                         Browse categories
                     </h1>
                     <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400">
@@ -19,12 +19,12 @@ export default function CategoriesPage() {
                 </header>
 
                 <main>
-                    <ul className="grid grid-cols-2 gap-3 list-none p-0 m-0" aria-label="Product categories">
+                    <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 lg:gap-5 list-none p-0 m-0" aria-label="Product categories">
                         {categoryDetails.map((category) => (
                             <li key={category.name}>
                                 <Link
                                     href={`/marketplace?category=${encodeURIComponent(category.name)}`}
-                                    className="relative overflow-hidden rounded-2xl bg-[#EEF2F4] dark:bg-[#2A2E33] border border-gray-100/80 dark:border-gray-800/60 p-3.5 h-[116px] sm:h-32 flex flex-col justify-between group active:scale-[0.98] transition-all block w-full"
+                                    className="relative overflow-hidden rounded-2xl bg-[#EEF2F4] dark:bg-[#2A2E33] border border-gray-100/80 dark:border-gray-800/60 p-3.5 h-[116px] sm:h-32 lg:h-36 flex flex-col justify-between group active:scale-[0.98] hover:shadow-md transition-all block w-full"
                                     aria-label={`Browse ${category.name}`}
                                 >
                                     <div className="z-10 flex flex-col max-w-[62%]">

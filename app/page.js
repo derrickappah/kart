@@ -41,18 +41,18 @@ async function FeaturedSection({ wishlistIds, featuredProducts, latestProducts }
   return (
     <>
       {/* Featured Section */}
-      <div className="flex items-center justify-between px-5 pt-4 pb-3">
-        <h2 className="text-xl font-bold tracking-tight text-gray-900 dark:text-white">Featured for You</h2>
+      <div className="flex items-center justify-between px-5 lg:px-0 pt-4 pb-3">
+        <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Featured for You</h2>
         <Link href="/marketplace" className="text-sm font-semibold text-primary hover:text-primary-dark">See All</Link>
       </div>
       <FeaturedSlider products={displayFeatured} wishlistIds={wishlistIds} />
 
       {/* Recommended Section */}
-      <div className="flex items-center justify-between px-5 pt-4 pb-4">
-        <h2 className="text-xl font-bold tracking-tight text-gray-900 dark:text-white">Recommended for You</h2>
+      <div className="flex items-center justify-between px-5 lg:px-0 pt-6 pb-4">
+        <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Recommended for You</h2>
         <Link href="/marketplace" className="text-sm font-semibold text-primary hover:text-primary-dark">View New</Link>
       </div>
-      <div className="grid grid-cols-2 gap-4 px-5">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4 lg:gap-6 px-5 lg:px-0">
         {displayRecommended.map(product => {
           return (
             <Link
@@ -168,13 +168,13 @@ export default async function Home() {
 
   return (
     <div className="bg-white dark:bg-[#242428] text-gray-900 dark:text-gray-50 font-display antialiased min-h-screen">
-      <div className="relative flex h-full min-h-screen w-full flex-col overflow-x-hidden pb-4 md:pb-8 max-w-md mx-auto bg-white dark:bg-[#242428]">
+      <div className="relative flex h-full min-h-screen w-full flex-col overflow-x-hidden pb-4 md:pb-8 max-w-md lg:max-w-7xl mx-auto bg-white dark:bg-[#242428] lg:px-6">
         <PromotedBanner products={heroProducts} />
 
         {/* Shop by Category Section */}
-        <section className="pt-5 pb-2" aria-label="Shop by category">
-          <div className="flex items-center justify-between px-5 mb-3">
-            <h2 className="text-xl font-bold tracking-tight text-gray-900 dark:text-white">Shop by Category</h2>
+        <section className="pt-6 pb-2" aria-label="Shop by category">
+          <div className="flex items-center justify-between px-5 lg:px-0 mb-3">
+            <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Shop by Category</h2>
             <Link
               href="/marketplace/categories"
               className="text-xs font-bold text-primary hover:text-primary-dark transition-colors"
@@ -183,12 +183,12 @@ export default async function Home() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 px-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 px-5 lg:px-0">
             {topFourCategories.map((category) => (
               <Link
                 key={category.name}
                 href={`/marketplace?category=${encodeURIComponent(category.name)}`}
-                className="relative overflow-hidden rounded-2xl bg-[#EEF2F4] dark:bg-[#2A2E33] border border-gray-100/80 dark:border-gray-800/60 p-3.5 h-[116px] sm:h-32 flex flex-col justify-between group active:scale-[0.98] transition-all block w-full"
+                className="relative overflow-hidden rounded-2xl bg-[#EEF2F4] dark:bg-[#2A2E33] border border-gray-100/80 dark:border-gray-800/60 p-3.5 h-[116px] sm:h-32 lg:h-36 flex flex-col justify-between group active:scale-[0.98] hover:shadow-md transition-all block w-full"
                 aria-label={`Browse ${category.name}`}
               >
                 <div className="z-10 flex flex-col max-w-[62%]">
@@ -199,13 +199,13 @@ export default async function Home() {
                     {category.subtitle}
                   </span>
                 </div>
-                <div className="absolute -bottom-1 -right-1 w-20 h-20 sm:w-24 sm:h-24 pointer-events-none">
+                <div className="absolute -bottom-1 -right-1 w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 pointer-events-none">
                   <Image
                     src={category.image}
                     alt={category.name}
                     fill
                     className="object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.12)] group-hover:scale-105 transition-transform duration-300"
-                    sizes="(max-width: 768px) 100px, 120px"
+                    sizes="(max-width: 768px) 100px, 140px"
                   />
                 </div>
               </Link>
@@ -215,10 +215,10 @@ export default async function Home() {
 
         {/* Heavy products section is streamed separately — page renders above instantly */}
         <Suspense fallback={
-          <div className="px-5">
+          <div className="px-5 lg:px-0">
             <div className="h-7 w-40 bg-gray-100 dark:bg-gray-800 animate-pulse rounded-full mb-4" />
             <div className="flex gap-4 overflow-hidden pb-6">
-              {[1,2,3].map(i => <ProductCardSkeleton key={i} />)}
+              {[1,2,3,4].map(i => <ProductCardSkeleton key={i} />)}
             </div>
           </div>
         }>

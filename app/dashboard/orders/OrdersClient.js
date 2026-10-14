@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import SearchBar from '@/components/SearchBar';
 import { formatPrice } from '@/utils/formatters';
+import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
 
 const STATUS_CONFIG = {
   'pending':   { label: 'Pending',   color: '#F59E0B', bg: 'bg-amber-500/10',   text: 'text-amber-600 dark:text-amber-400',   border: 'border-amber-500/20'  },
@@ -45,11 +46,12 @@ export default function OrdersClient({ orders }) {
   });
 
   return (
-    <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen">
-      <div className="max-w-[440px] mx-auto min-h-screen flex flex-col">
+    <DesktopDashboardShell>
+      <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen">
+        <div className="max-w-[440px] lg:max-w-none mx-auto min-h-screen flex flex-col bg-white dark:bg-[#242428] lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl shadow-sm overflow-hidden">
 
-        {/* ── Sticky Header with Home SearchBar ── */}
-        <header className="sticky top-16 z-40 px-4 py-3 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md border-b border-gray-100/50 dark:border-gray-800/30">
+          {/* ── Sticky Header with Home SearchBar ── */}
+          <header className="sticky top-16 z-40 px-4 lg:px-6 py-4 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md border-b border-gray-100/50 dark:border-gray-800/30">
           <SearchBar
             placeholder="Search your orders..."
             showFilter={true}
@@ -90,8 +92,9 @@ export default function OrdersClient({ orders }) {
           )}
 
           {filteredOrders.length > 0 ? (
-            filteredOrders.map((order) => {
-              const productImage = order.product?.images?.[0] || order.product?.image_url;
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-4">
+              {filteredOrders.map((order) => {
+                const productImage = order.product?.images?.[0] || order.product?.image_url;
               const sellerName = order.seller?.display_name || order.seller?.email?.split('@')[0] || 'Unknown';
               const rawStatus = order.status?.toLowerCase() || 'pending';
               const status = STATUS_CONFIG[rawStatus] || STATUS_CONFIG['pending'];
@@ -161,7 +164,8 @@ export default function OrdersClient({ orders }) {
                   )}
                 </Link>
               );
-            })
+            })}
+            </div>
           ) : searchQuery.trim() ? (
             /* ── Empty Search State ── */
             <div className="flex flex-col items-center justify-center flex-1 py-20 text-center">
@@ -217,5 +221,6 @@ export default function OrdersClient({ orders }) {
         </main>
       </div>
     </div>
+    </DesktopDashboardShell>
   );
 }
