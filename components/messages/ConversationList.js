@@ -384,11 +384,6 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                                             ? 'bg-sky-50/60 dark:bg-sky-950/20 hover:bg-sky-50 dark:hover:bg-sky-950/30' 
                                             : 'hover:bg-gray-100/70 dark:hover:bg-gray-800/50'
                                     }`}>
-                                        {/* Active left indicator accent */}
-                                        {isActive && (
-                                            <div className="absolute left-0 top-3 bottom-3 w-1 bg-[#1daddd] rounded-r-full" />
-                                        )}
-
                                         <div className="relative shrink-0">
                                             <div className="size-11 rounded-full bg-center bg-cover border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden flex items-center justify-center bg-slate-200 dark:bg-slate-700">
                                                 <img src={getAvatarUrl(conv.otherUser)} alt={conv.otherUser.display_name} className="w-full h-full object-cover" />
