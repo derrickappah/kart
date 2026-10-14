@@ -18,7 +18,9 @@ export default function PageTransition({ children }) {
     }
   }, [isAnimating]);
 
-  if (isAdminPage) {
+  const isMessagesPage = pathname?.startsWith("/dashboard/messages");
+
+  if (isAdminPage || isMessagesPage) {
     return <>{children}</>;
   }
 

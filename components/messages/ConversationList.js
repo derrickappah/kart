@@ -374,6 +374,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                                 <Link 
                                     key={conv.id} 
                                     href={`/dashboard/messages/${conv.id}`} 
+                                    scroll={false}
                                     className="block no-underline"
                                     onClick={() => handleSelectConversation(conv.id)}
                                 >
@@ -420,6 +421,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                             <Link 
                                 key={conv.id} 
                                 href={`/dashboard/messages/${conv.id}`} 
+                                scroll={false}
                                 className="block no-underline"
                                 onClick={() => handleSelectConversation(conv.id)}
                             >

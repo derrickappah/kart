@@ -203,13 +203,9 @@ export default function LayoutWrapper({ children }) {
     return (
         <>
             <AppDeepLinkHandler />
-            {!isEditingPage ? (
+            <div className={isEditingPage ? "hidden lg:block" : "block"}>
                 <Navbar user={currentUser} profile={profileStatus} />
-            ) : (
-                <div className="hidden lg:block">
-                    <Navbar user={currentUser} profile={profileStatus} />
-                </div>
-            )}
+            </div>
             <main className={`overflow-x-clip ${mainBg} ${paddingClass}`}>
                 <PullToRefresh onRefresh={handleRefresh} disabled={isEditingPage || isMessagesPage}>
                     <PageTransition>
