@@ -813,7 +813,6 @@ export default function ChatPage() {
                     <div className="size-10 rounded-full bg-gray-200 dark:bg-gray-700" />
                     <div className="flex flex-col gap-1 flex-1">
                         <div className="h-4 w-28 bg-gray-200 dark:bg-gray-700 rounded-full" />
-                        <div className="h-3 w-16 bg-gray-100 dark:bg-gray-800 rounded-full" />
                     </div>
                     <div className="size-8 rounded-full bg-gray-200 dark:bg-gray-700" />
                 </div>
@@ -849,15 +848,11 @@ export default function ChatPage() {
                         <DynamicLucideIcon name="arrow_back_ios_new" className="text-[24px]" />
                     </button>
                     <div className="flex flex-col items-center justify-center">
-                        <div className="flex items-center gap-2">
-                            <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="hover:opacity-80 transition-opacity">
-                                <h1 className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">
-                                    {otherUser?.display_name || 'Loading...'}
-                                </h1>
-                            </Link>
-                            <span className="size-2 rounded-full bg-green-500 shadow-[0_0_0_2px_white] dark:shadow-[0_0_0_2px_#1e282c]"></span>
-                        </div>
-                        <span className="text-xs font-medium text-gray-400 dark:text-gray-500">Active now</span>
+                        <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="hover:opacity-80 transition-opacity">
+                            <h1 className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">
+                                {otherUser?.display_name || 'Loading...'}
+                            </h1>
+                        </Link>
                     </div>
 
                     <div className="relative" ref={optionsRef}>
@@ -905,18 +900,13 @@ export default function ChatPage() {
                                 className="size-10 rounded-full bg-gray-200 dark:bg-gray-700 bg-cover bg-center overflow-hidden border border-gray-200 dark:border-gray-700 shadow-sm transition-transform group-hover:scale-105"
                                 style={{ backgroundImage: `url('${getAvatarUrl(otherUser)}')` }}
                             />
-                            <span className="absolute bottom-0 right-0 size-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#232628]" />
                         </Link>
-                        <div className="flex flex-col">
+                        <div className="flex flex-col justify-center">
                             <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="hover:text-[#1daddd] transition-colors">
                                 <h1 className="text-base font-bold text-gray-900 dark:text-white leading-tight">
                                     {otherUser?.display_name || 'Loading...'}
                                 </h1>
                             </Link>
-                            <div className="flex items-center gap-1.5 mt-0.5">
-                                <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">Active now</span>
-                            </div>
                         </div>
                     </div>
 
