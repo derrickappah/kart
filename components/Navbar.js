@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import useSWR from 'swr';
 import SearchBar from './SearchBar';
 import NotificationBell from './NotificationBell';
 import UserAvatar from './UserAvatar';
@@ -11,7 +12,7 @@ import DynamicLucideIcon from './DynamicLucideIcon';
 import { useUnreadMessagesCount } from '@/app/hooks/useUnreadMessagesCount';
 import { createClient } from '../utils/supabase/client';
 
-export default function Navbar({ user }) {
+export default function Navbar({ user, profile: initialProfile }) {
     const pathname = usePathname();
     const router = useRouter();
     const isHomePage = pathname === '/';
@@ -26,6 +27,28 @@ export default function Navbar({ user }) {
 
     const { unreadCount } = useUnreadMessagesCount(user);
     const supabase = createClient();
+
+    // Fetch user profile (avatar_url, display_name) directly from profiles table
+    const { data: profile } = useSWR(
+        user?.id ? ['navbar-profile', user.id] : null,
+        async ([_, id]) => {
+            const { data } = await supabase
+                .from('profiles')
+                .select('avatar_url, display_name, username')
+                .eq('id', id)
+                .single();
+            return data;
+        },
+        {
+            fallbackData: initialProfile || (user?.avatar_url ? user : null),
+            revalidateOnFocus: true,
+            dedupingInterval: 10000,
+        }
+    );
+
+    const activeProfile = profile || initialProfile || user;
+    const avatarUrl = activeProfile?.avatar_url || user?.avatar_url || user?.user_metadata?.avatar_url || null;
+    const displayName = activeProfile?.display_name || user?.display_name || user?.user_metadata?.display_name || user?.email?.split('@')[0];
 
     useEffect(() => {
         if (!isHomePage) {
@@ -309,11 +332,12 @@ export default function Navbar({ user }) {
                                 className="h-10 flex items-center justify-center gap-2.5 px-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors active:scale-95 shrink-0"
                             >
                                 <UserAvatar
-                                    user={user}
+                                    src={avatarUrl}
+                                    user={activeProfile}
                                     className="size-8 rounded-full ring-2 ring-primary/30 shrink-0"
                                 />
                                 <span className="text-sm font-bold text-gray-900 dark:text-white max-w-[120px] truncate leading-none">
-                                    {user.user_metadata?.display_name || user.email?.split('@')[0]}
+                                    {displayName}
                                 </span>
                                 <DynamicLucideIcon
                                     name="expand_more"
@@ -329,7 +353,8 @@ export default function Navbar({ user }) {
                                 <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl bg-white dark:bg-[#2d2d32] border border-gray-100 dark:border-gray-800 shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
                                     <div className="px-4 py-2 border-b border-gray-100 dark:border-gray-800">
                                         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Signed in as</p>
-                                        <p className="text-sm font-bold text-gray-900 dark:text-white truncate mt-0.5">{user.email}</p>
+                                        <p className="text-sm font-bold text-gray-900 dark:text-white truncate mt-0.5">{displayName}</p>
+                                        <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">{user.email}</p>
                                     </div>
 
                                     <div className="py-1">

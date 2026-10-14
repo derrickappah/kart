@@ -56,12 +56,12 @@ const maintenanceFetcher = async () => {
     return data?.value === true || data?.value === 'true';
 };
 
-// Lightweight fetcher for profile status (banned/admin) — replaces the middleware DB query
+// Lightweight fetcher for profile status & info — replaces the middleware DB query
 const profileStatusFetcher = async ([key, userId]) => {
     if (!userId) return null;
     const { data } = await supabase
         .from('profiles')
-        .select('banned, is_admin')
+        .select('banned, is_admin, avatar_url, display_name, username')
         .eq('id', userId)
         .single();
     return data;
@@ -193,14 +193,21 @@ export default function LayoutWrapper({ children }) {
         );
     }
 
+    const currentUser = user ? {
+        ...user,
+        ...(profileStatus || {}),
+        avatar_url: profileStatus?.avatar_url || user.user_metadata?.avatar_url || null,
+        display_name: profileStatus?.display_name || user.user_metadata?.display_name || user.email?.split('@')[0],
+    } : null;
+
     return (
         <>
             <AppDeepLinkHandler />
             {!isEditingPage ? (
-                <Navbar user={user} />
+                <Navbar user={currentUser} profile={profileStatus} />
             ) : (
                 <div className="hidden lg:block">
-                    <Navbar user={user} />
+                    <Navbar user={currentUser} profile={profileStatus} />
                 </div>
             )}
             <main className={`overflow-x-clip ${mainBg} ${paddingClass}`}>
