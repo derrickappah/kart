@@ -101,16 +101,16 @@ export default async function Marketplace({ searchParams }) {
         : '/marketplace';
 
     return (
-        <div className="bg-white dark:bg-[#242428] min-h-screen font-display antialiased">
-            <div className="max-w-md lg:max-w-7xl mx-auto relative flex flex-col min-h-screen pb-4 md:pb-8 shadow-2xl lg:shadow-none bg-white dark:bg-[#242428] px-0 lg:px-6">
-                {/* 2-Column Responsive Layout: Filter Sidebar (Desktop) + Product Feed */}
-                <div className="flex gap-8 flex-1 lg:pt-6">
-                    <Suspense fallback={<div className="hidden lg:block w-72 h-[calc(100vh-5.5rem)] bg-gray-100 dark:bg-gray-800 rounded-2xl animate-pulse shrink-0" />}>
+        <div className="bg-white dark:bg-[#242428] min-h-screen lg:min-h-0 lg:h-full font-display antialiased flex flex-col">
+            <div className="w-full max-w-md lg:max-w-none mx-auto lg:mx-0 relative flex flex-col min-h-screen lg:min-h-0 lg:h-full pb-4 md:pb-8 lg:pb-0 shadow-2xl lg:shadow-none bg-white dark:bg-[#242428] px-0">
+                {/* 2-Column Responsive Layout: Edge-to-Edge Filter Sidebar (Desktop) + Product Feed */}
+                <div className="flex flex-1 min-h-0 lg:h-full lg:overflow-hidden">
+                    <Suspense fallback={<div className="hidden lg:block w-72 xl:w-80 h-full border-r border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/20 animate-pulse shrink-0" />}>
                         <DesktopFilterSidebar />
                     </Suspense>
 
-                    <main className="px-4 lg:px-0 pt-3 lg:pt-0 flex-1 min-w-0">
-                        <Suspense key={JSON.stringify(filterParams)} fallback={<MarketplaceSkeleton count={8} />}>
+                    <div className="px-4 lg:px-8 py-3 lg:py-6 flex-1 min-w-0 lg:h-full lg:overflow-y-auto">
+                        <Suspense key={JSON.stringify(filterParams)} fallback={<MarketplaceSkeleton count={10} />}>
                             <MarketplaceFeedSection
                                 filterParams={filterParams}
                                 searchQuery={searchQuery}
@@ -118,7 +118,7 @@ export default async function Marketplace({ searchParams }) {
                                 clearFiltersHref={clearFiltersHref}
                             />
                         </Suspense>
-                    </main>
+                    </div>
                 </div>
             </div>
         </div>

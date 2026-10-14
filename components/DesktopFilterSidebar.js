@@ -159,24 +159,26 @@ export default function DesktopFilterSidebar() {
     const visibleCategories = showMoreCategories ? categoryDetails : categoryDetails.slice(0, 7);
 
     return (
-        <aside className="hidden lg:block w-72 shrink-0 self-stretch">
-            <div className="sticky top-20 bg-white dark:bg-[#242428] border border-gray-100 dark:border-gray-800 rounded-2xl p-5 shadow-sm space-y-6 h-[calc(100vh-5.5rem)] overflow-y-auto no-scrollbar">
-                {/* Header */}
-                <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
-                    <div className="flex items-center gap-2">
-                        <DynamicLucideIcon name="filter_list" size={18} className="text-primary" />
-                        <h2 className="text-base font-black text-gray-900 dark:text-white">Filters</h2>
-                    </div>
-                    {hasActiveFilters && (
-                        <button
-                            type="button"
-                            onClick={handleClearAll}
-                            className="text-xs font-bold text-primary hover:text-primary-dark transition-colors"
-                        >
-                            Reset All
-                        </button>
-                    )}
+        <aside className="hidden lg:flex flex-col w-72 xl:w-80 shrink-0 h-full border-r border-gray-100 dark:border-gray-800 bg-white dark:bg-[#242428] select-none">
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800 shrink-0">
+                <div className="flex items-center gap-2">
+                    <DynamicLucideIcon name="filter_list" size={18} className="text-primary" />
+                    <h2 className="text-base font-black text-gray-900 dark:text-white tracking-tight">Filters</h2>
                 </div>
+                {hasActiveFilters && (
+                    <button
+                        type="button"
+                        onClick={handleClearAll}
+                        className="text-xs font-bold text-primary hover:text-primary-dark transition-colors"
+                    >
+                        Reset All
+                    </button>
+                )}
+            </div>
+
+            {/* Scrollable Filter Options */}
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6 no-scrollbar">
 
                 {/* Sort By */}
                 <div className="space-y-2.5">
