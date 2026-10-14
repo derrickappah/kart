@@ -158,7 +158,7 @@ export default function Navbar({ user }) {
                     <nav className="flex items-center gap-1" aria-label="Desktop Navigation">
                         <Link
                             href="/marketplace"
-                            className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-colors ${
+                            className={`h-10 px-3.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center ${
                                 isActive('/marketplace')
                                     ? 'text-primary bg-primary/10'
                                     : 'text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800'
@@ -168,7 +168,7 @@ export default function Navbar({ user }) {
                         </Link>
                         <Link
                             href="/marketplace/categories"
-                            className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-colors ${
+                            className={`h-10 px-3.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center ${
                                 isActive('/marketplace/categories')
                                     ? 'text-primary bg-primary/10'
                                     : 'text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800'
@@ -191,7 +191,7 @@ export default function Navbar({ user }) {
                                 setTimeout(() => searchInputRef.current?.focus(), 150);
                             }
                         }}
-                        className={`relative flex items-center h-10 rounded-full transition-all duration-500 [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] overflow-hidden ${
+                        className={`relative flex items-center h-10 rounded-full transition-all duration-500 [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] overflow-hidden shrink-0 ${
                             searchExpanded
                                 ? 'w-72 xl:w-96 bg-slate-100/90 dark:bg-[#2d2d32] border border-gray-200 dark:border-gray-700 shadow-sm px-3'
                                 : 'w-10 bg-slate-100/80 dark:bg-[#2d2d32] hover:bg-slate-200/80 dark:hover:bg-[#38383e] border border-transparent cursor-pointer justify-center'
@@ -199,24 +199,24 @@ export default function Navbar({ user }) {
                         role="search"
                         aria-label="Search marketplace listings"
                     >
-                        {/* Search Icon / Submit */}
+                        {/* Search Icon / Submit (perfectly centered when collapsed) */}
                         <button
                             type={searchExpanded ? 'submit' : 'button'}
                             aria-label="Search campus marketplace"
                             title="Search"
-                            className={`flex items-center justify-center shrink-0 text-gray-500 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white transition-colors ${
-                                searchExpanded ? 'mr-2 cursor-pointer' : 'cursor-pointer'
+                            className={`size-10 flex items-center justify-center shrink-0 text-gray-500 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white transition-colors cursor-pointer ${
+                                searchExpanded ? '-ml-1 mr-1.5' : ''
                             }`}
                         >
-                            <DynamicLucideIcon name="search" size={19} />
+                            <DynamicLucideIcon name="search" size={20} />
                         </button>
 
                         {/* Input Field (Fades in during expansion, zero blue rings/outlines) */}
                         <div
-                            className={`flex-1 flex items-center min-w-0 transition-opacity duration-300 ${
+                            className={`items-center min-w-0 transition-opacity duration-300 ${
                                 searchExpanded
-                                    ? 'opacity-100 pointer-events-auto delay-100'
-                                    : 'opacity-0 pointer-events-none w-0 overflow-hidden'
+                                    ? 'flex flex-1 opacity-100 pointer-events-auto delay-100'
+                                    : 'hidden w-0 max-w-0 opacity-0 pointer-events-none'
                             }`}
                         >
                             <input
@@ -250,7 +250,7 @@ export default function Navbar({ user }) {
                             className={`shrink-0 transition-all duration-300 ${
                                 searchExpanded
                                     ? 'max-w-[65px] opacity-100 ml-1'
-                                    : 'max-w-0 opacity-0 pointer-events-none overflow-hidden'
+                                    : 'hidden max-w-0 opacity-0 pointer-events-none'
                             }`}
                         >
                             <button
@@ -266,10 +266,11 @@ export default function Navbar({ user }) {
                             </button>
                         </div>
                     </form>
+
                     {/* Post Listing CTA */}
                     <Link
                         href="/dashboard/seller/create"
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-sm shadow-sm transition-all active:scale-95 shrink-0"
+                        className="h-10 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-sm shadow-sm transition-all active:scale-95 shrink-0 flex items-center justify-center gap-2"
                     >
                         <DynamicLucideIcon name="add" size={18} />
                         <span>Sell Item</span>
@@ -278,46 +279,46 @@ export default function Navbar({ user }) {
                     {/* Chat with Unread Badge */}
                     <Link
                         href="/dashboard/messages"
-                        className="relative p-2.5 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                        className="relative size-10 flex items-center justify-center rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors shrink-0"
                         aria-label={unreadCount > 0 ? `Messages (${unreadCount} unread)` : 'Messages'}
                     >
                         <DynamicLucideIcon name="chat_bubble" size={22} />
                         {unreadCount > 0 && (
-                            <span className="absolute 1 top-1 right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-white dark:ring-[#242428]">
+                            <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-white dark:ring-[#242428]">
                                 {unreadCount > 99 ? '99+' : unreadCount}
                             </span>
                         )}
                     </Link>
 
                     {/* Notification Bell */}
-                    <div className="relative">
+                    <div className="relative size-10 flex items-center justify-center shrink-0">
                         <NotificationBell isTransparent={false} />
                     </div>
 
                     {/* Divider */}
-                    <div className="h-6 w-px bg-gray-200 dark:bg-gray-800" />
+                    <div className="h-6 w-px bg-gray-200 dark:bg-gray-700 shrink-0 self-center" />
 
                     {/* User Profile Menu or Guest Actions */}
                     {user ? (
-                        <div className="relative" ref={profileMenuRef}>
+                        <div className="relative shrink-0 flex items-center" ref={profileMenuRef}>
                             <button
                                 type="button"
                                 onClick={() => setProfileMenuOpen((prev) => !prev)}
                                 aria-expanded={profileMenuOpen}
                                 aria-label="Open user menu"
-                                className="flex items-center gap-2.5 p-1 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors active:scale-95"
+                                className="h-10 flex items-center justify-center gap-2.5 px-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors active:scale-95 shrink-0"
                             >
                                 <UserAvatar
                                     user={user}
-                                    className="size-9 rounded-full ring-2 ring-primary/30"
+                                    className="size-8 rounded-full ring-2 ring-primary/30 shrink-0"
                                 />
-                                <span className="text-sm font-bold text-gray-900 dark:text-white max-w-[120px] truncate">
+                                <span className="text-sm font-bold text-gray-900 dark:text-white max-w-[120px] truncate leading-none">
                                     {user.user_metadata?.display_name || user.email?.split('@')[0]}
                                 </span>
                                 <DynamicLucideIcon
                                     name="expand_more"
                                     size={18}
-                                    className={`text-gray-500 transition-transform duration-200 ${
+                                    className={`text-gray-500 transition-transform duration-200 shrink-0 ${
                                         profileMenuOpen ? 'rotate-180' : ''
                                     }`}
                                 />
@@ -325,7 +326,7 @@ export default function Navbar({ user }) {
 
                             {/* Dropdown Menu */}
                             {profileMenuOpen && (
-                                <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-[#2d2d32] border border-gray-100 dark:border-gray-800 shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+                                <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl bg-white dark:bg-[#2d2d32] border border-gray-100 dark:border-gray-800 shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
                                     <div className="px-4 py-2 border-b border-gray-100 dark:border-gray-800">
                                         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Signed in as</p>
                                         <p className="text-sm font-bold text-gray-900 dark:text-white truncate mt-0.5">{user.email}</p>
@@ -383,16 +384,16 @@ export default function Navbar({ user }) {
                             )}
                         </div>
                     ) : (
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 shrink-0">
                             <Link
                                 href="/login"
-                                className="px-4 py-2 rounded-xl text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                                className="h-10 px-4 rounded-xl text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center justify-center"
                             >
                                 Sign In
                             </Link>
                             <Link
                                 href="/signup"
-                                className="px-4 py-2 rounded-xl bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-sm font-bold shadow-sm hover:opacity-90 transition-opacity"
+                                className="h-10 px-4 rounded-xl bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-sm font-bold shadow-sm hover:opacity-90 transition-opacity flex items-center justify-center"
                             >
                                 Get Started
                             </Link>
