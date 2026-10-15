@@ -167,6 +167,16 @@ export default function LayoutWrapper({ children }) {
     const isMessagesPage = pathname === '/dashboard/messages';
 
     const isHomePage = pathname === '/';
+    const isProfilePage = pathname === '/profile';
+    const isDashboardShellPage = pathname === '/profile' ||
+        pathname === '/dashboard/seller' ||
+        pathname === '/dashboard/seller/listings' ||
+        pathname === '/dashboard/seller/orders' ||
+        pathname === '/dashboard/seller/promotions' ||
+        pathname === '/dashboard/seller/analytics' ||
+        pathname === '/dashboard/orders' ||
+        pathname === '/dashboard/wallet' ||
+        pathname === '/dashboard/settings';
 
     const paddingClass = isProductPage
         ? "" 
@@ -174,7 +184,7 @@ export default function LayoutWrapper({ children }) {
         ? "fixed inset-0 lg:static lg:pt-16 lg:h-screen lg:overflow-hidden overflow-hidden"
         : isMessagesPage
         ? "fixed inset-x-0 top-0 bottom-0 lg:static lg:pt-16 lg:h-screen lg:overflow-hidden pt-16 pb-[max(66px,calc(50px+env(safe-area-inset-bottom,0px)))] lg:pb-0 overflow-hidden"
-        : isMarketplacePage
+        : (isMarketplacePage || isDashboardShellPage)
         ? "pt-16 pb-[66px] lg:pt-16 lg:pb-0 lg:h-screen lg:overflow-hidden"
         : isHomePage
         ? "pb-[66px] lg:pb-12"
