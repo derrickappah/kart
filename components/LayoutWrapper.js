@@ -187,7 +187,7 @@ export default function LayoutWrapper({ children }) {
         : (isMarketplacePage || isDashboardShellPage)
         ? "pt-16 pb-[66px] lg:pt-16 lg:pb-0 lg:h-screen lg:overflow-hidden"
         : isHomePage
-        ? "pb-[66px] lg:pb-12"
+        ? "pb-[66px] lg:pt-16 lg:pb-12"
         : (isEditingPage ? "lg:pt-16" : "pt-16 pb-[66px] lg:pb-12");
 
     const mainBg = isMessagesDetailPage
