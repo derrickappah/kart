@@ -126,7 +126,7 @@ export default function Navbar({ user, profile: initialProfile }) {
 
     return (
         <header
-            className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-center h-16 transition-colors duration-300 ease-in-out ${
+            className={`fixed top-0 left-0 right-0 z-50 ${isProductPage ? 'hidden lg:flex' : 'flex'} items-center justify-center h-16 transition-colors duration-300 ease-in-out ${
                 isTransparent
                     ? 'bg-transparent lg:bg-white/95 lg:dark:bg-[#242428]/95 border-b border-transparent lg:border-gray-100 lg:dark:border-gray-800 shadow-none lg:shadow-sm'
                     : 'bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 shadow-sm'
@@ -137,7 +137,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                 <div className="flex lg:hidden items-center justify-between w-full max-w-md px-3 h-full">
                     {isMarketplacePage ? (
                         <div className="w-full">
-                            <SearchBar placeholder="Search campus finds..." showFilter={true} />
+                            <SearchBar placeholder="Search campus finds" showFilter={true} />
                         </div>
                     ) : (
                         <>
@@ -214,9 +214,9 @@ export default function Navbar({ user, profile: initialProfile }) {
                                 setTimeout(() => searchInputRef.current?.focus(), 150);
                             }
                         }}
-                        className={`relative flex items-center h-10 rounded-full transition-all duration-500 [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] overflow-hidden shrink-0 ${
+                        className={`relative flex items-center h-10 rounded-full transition-all duration-500 [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] shrink-0 ${
                             searchExpanded
-                                ? 'w-72 xl:w-96 bg-slate-100/90 dark:bg-[#2d2d32] border border-gray-200 dark:border-gray-700 shadow-sm px-3'
+                                ? 'w-72 xl:w-96 bg-slate-100/90 dark:bg-[#2d2d32] border border-gray-200 dark:border-gray-700 shadow-[0_16px_40px_rgba(0,0,0,0.18)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.7)] px-3'
                                 : 'w-10 bg-slate-100/80 dark:bg-[#2d2d32] hover:bg-slate-200/80 dark:hover:bg-[#38383e] border border-transparent cursor-pointer justify-center'
                         }`}
                         role="search"
@@ -247,7 +247,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                                 type="text"
                                 value={desktopSearchQuery}
                                 onChange={(e) => setDesktopSearchQuery(e.target.value)}
-                                placeholder="Search campus finds, books, tech..."
+                                placeholder="Search campus finds, books, tech"
                                 disabled={!searchExpanded}
                                 className="w-full bg-transparent text-sm font-medium text-gray-900 placeholder-gray-400 dark:text-white border-0 p-0 outline-none focus:outline-none focus:ring-0 focus:ring-transparent focus:border-transparent focus-visible:outline-none focus-visible:ring-0 shadow-none focus:shadow-none"
                                 style={{ outline: 'none', boxShadow: 'none', border: 'none' }}

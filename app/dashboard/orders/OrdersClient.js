@@ -1,6 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import SearchBar from '@/components/SearchBar';
@@ -22,6 +22,22 @@ const FILTERS = ['All', 'Active', 'Completed', 'Cancelled'];
 export default function OrdersClient({ orders }) {
   const [activeFilter, setActiveFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
+
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setDebouncedQuery('');
+      setIsSearching(false);
+      return;
+    }
+    setIsSearching(true);
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+      setIsSearching(false);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const filteredOrders = orders.filter((order) => {
     const s = order.status?.toLowerCase();
@@ -32,8 +48,8 @@ export default function OrdersClient({ orders }) {
 
     if (!matchesFilter) return false;
 
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase().trim();
+    if (debouncedQuery.trim()) {
+      const query = debouncedQuery.toLowerCase().trim();
       const titleMatch = order.product?.title?.toLowerCase().includes(query);
       const sellerMatch = (order.seller?.display_name || order.seller?.email)?.toLowerCase().includes(query);
       const statusMatch = order.status?.toLowerCase().includes(query);
@@ -53,11 +69,12 @@ export default function OrdersClient({ orders }) {
           {/* ── Sticky Header with Home SearchBar ── */}
           <header className="sticky top-16 z-40 px-4 lg:px-6 py-4 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md border-b border-gray-100/50 dark:border-gray-800/30">
           <SearchBar
-            placeholder="Search your orders..."
+            placeholder="Search your orders"
             showFilter={true}
             hideFilter={true}
             value={searchQuery}
             onChange={setSearchQuery}
+            isSearching={isSearching}
             leftContent={
               <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
                 {FILTERS.map((f) => (
@@ -77,13 +94,16 @@ export default function OrdersClient({ orders }) {
         {/* ── Order List ── */}
         <main className="flex-1 flex flex-col gap-3 px-4 pt-4 pb-32">
           {/* Active search filter feedback */}
-          {searchQuery.trim() && (
+          {debouncedQuery.trim() && !isSearching && (
             <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1 mb-1">
               <span>
                 Found <strong className="text-slate-800 dark:text-slate-200">{filteredOrders.length}</strong> {filteredOrders.length === 1 ? 'order' : 'orders'}
               </span>
               <button
-                onClick={() => setSearchQuery('')}
+                onClick={() => {
+                  setSearchQuery('');
+                  setDebouncedQuery('');
+                }}
                 className="text-primary font-bold hover:underline"
               >
                 Clear
@@ -91,7 +111,12 @@ export default function OrdersClient({ orders }) {
             </div>
           )}
 
-          {filteredOrders.length > 0 ? (
+          {isSearching ? (
+            <div className="flex flex-col items-center justify-center flex-1 py-28 min-h-[300px]" role="status" aria-label="Searching orders">
+              <div className="size-10 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+              <span className="sr-only">Searching orders</span>
+            </div>
+          ) : filteredOrders.length > 0 ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-4">
               {filteredOrders.map((order) => {
                 const productImage = order.product?.images?.[0] || order.product?.image_url;
@@ -166,7 +191,7 @@ export default function OrdersClient({ orders }) {
               );
             })}
             </div>
-          ) : searchQuery.trim() ? (
+          ) : debouncedQuery.trim() ? (
             /* ── Empty Search State ── */
             <div className="flex flex-col items-center justify-center flex-1 py-20 text-center">
               <div className="size-20 bg-slate-100 dark:bg-slate-800/50 rounded-full flex items-center justify-center mb-4">
@@ -176,10 +201,13 @@ export default function OrdersClient({ orders }) {
                 No matching orders
               </h2>
               <p className="text-sm text-slate-400 mb-6 text-center max-w-[240px]">
-                No {activeFilter !== 'All' ? activeFilter.toLowerCase() : ''} orders match &quot;{searchQuery}&quot;
+                No {activeFilter !== 'All' ? activeFilter.toLowerCase() : ''} orders match &quot;{debouncedQuery}&quot;
               </p>
               <button
-                onClick={() => setSearchQuery('')}
+                onClick={() => {
+                  setSearchQuery('');
+                  setDebouncedQuery('');
+                }}
                 className="h-11 flex items-center justify-center px-6 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition-all active:scale-[0.98]"
               >
                 Clear Search

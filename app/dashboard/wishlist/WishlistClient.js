@@ -15,6 +15,22 @@ export default function WishlistClient({ initialItems }) {
     const [items, setItems] = useState(initialItems || []);
     const [prevInitialItems, setPrevInitialItems] = useState(initialItems);
     const [searchQuery, setSearchQuery] = useState('');
+    const [debouncedQuery, setDebouncedQuery] = useState('');
+    const [isSearching, setIsSearching] = useState(false);
+
+    useEffect(() => {
+        if (!searchQuery.trim()) {
+            setDebouncedQuery('');
+            setIsSearching(false);
+            return;
+        }
+        setIsSearching(true);
+        const timer = setTimeout(() => {
+            setDebouncedQuery(searchQuery);
+            setIsSearching(false);
+        }, 250);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
 
     if (initialItems !== prevInitialItems) {
         setPrevInitialItems(initialItems);
@@ -48,9 +64,9 @@ export default function WishlistClient({ initialItems }) {
     const filteredItems = items.filter((item) => {
         const product = item.product;
         if (!product) return false;
-        if (!searchQuery.trim()) return true;
+        if (!debouncedQuery.trim()) return true;
 
-        const query = searchQuery.toLowerCase().trim();
+        const query = debouncedQuery.toLowerCase().trim();
         const titleMatch = product.title?.toLowerCase().includes(query);
         const descMatch = product.description?.toLowerCase().includes(query);
         const categoryMatch = product.category?.toLowerCase().includes(query);
@@ -68,11 +84,12 @@ export default function WishlistClient({ initialItems }) {
                 {/* Sticky Header with Home SearchBar */}
                 <header className="sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
                     <SearchBar
-                        placeholder="Search saved items..."
+                        placeholder="Search saved items"
                         showFilter={true}
                         hideFilter={true}
                         value={searchQuery}
                         onChange={setSearchQuery}
+                        isSearching={isSearching}
                         leftContent={
                             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2">
                                 Saved Items
@@ -84,13 +101,16 @@ export default function WishlistClient({ initialItems }) {
                 {/* Main Content */}
                 <main className="flex-1 flex flex-col p-4 pb-32 space-y-4">
                     {/* Active search filter feedback */}
-                    {searchQuery.trim() && (
+                    {debouncedQuery.trim() && !isSearching && (
                         <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
                             <span>
                                 Found <strong className="text-slate-800 dark:text-slate-200">{filteredItems.length}</strong> {filteredItems.length === 1 ? 'item' : 'items'}
                             </span>
                             <button
-                                onClick={() => setSearchQuery('')}
+                                onClick={() => {
+                                    setSearchQuery('');
+                                    setDebouncedQuery('');
+                                }}
                                 className="text-primary font-bold hover:underline"
                             >
                                 Clear
@@ -98,7 +118,12 @@ export default function WishlistClient({ initialItems }) {
                         </div>
                     )}
 
-                    {filteredItems.length > 0 ? (
+                    {isSearching ? (
+                        <div className="flex flex-col items-center justify-center flex-1 py-28 min-h-[300px]" role="status" aria-label="Searching saved items">
+                            <div className="size-10 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+                            <span className="sr-only">Searching saved items</span>
+                        </div>
+                    ) : filteredItems.length > 0 ? (
                         <div className="grid grid-cols-2 gap-4">
                             {filteredItems.map((item) => {
                                 const product = item.product;
@@ -192,17 +217,20 @@ export default function WishlistClient({ initialItems }) {
                                 );
                             })}
                         </div>
-                    ) : searchQuery.trim() ? (
+                    ) : debouncedQuery.trim() ? (
                         <div className="flex flex-col items-center justify-center py-20 text-slate-400 dark:text-slate-600">
                             <div className="size-20 bg-slate-100 dark:bg-slate-800/50 rounded-full flex items-center justify-center mb-4">
                                 <DynamicLucideIcon name="search" className="text-4xl opacity-50" />
                             </div>
                             <p className="font-bold text-lg text-slate-900 dark:text-white mb-1">No matching saved items</p>
                             <p className="text-sm mb-6 text-center text-slate-500 dark:text-slate-400">
-                                No items in your wishlist match &quot;{searchQuery}&quot;
+                                No items in your wishlist match &quot;{debouncedQuery}&quot;
                             </p>
                             <button
-                                onClick={() => setSearchQuery('')}
+                                onClick={() => {
+                                    setSearchQuery('');
+                                    setDebouncedQuery('');
+                                }}
                                 className="h-11 flex items-center justify-center px-6 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition-all active:scale-[0.98]"
                             >
                                 Clear Search

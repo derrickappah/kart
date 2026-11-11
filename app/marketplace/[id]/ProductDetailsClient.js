@@ -308,7 +308,7 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
 
             {/* Mobile Top Navigation Bar */}
             <div
-                className={`fixed top-0 left-0 right-0 z-30 flex md:hidden items-center justify-between px-4 py-3 transition-all duration-300 ${
+                className={`fixed top-0 left-0 right-0 z-50 flex md:hidden items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-3 transition-all duration-300 ${
                     isScrolledPastImage
                         ? 'bg-white/95 dark:bg-[#22262a]/95 backdrop-blur-md border-b border-black/5 dark:border-white/10 shadow-sm pointer-events-auto'
                         : 'bg-transparent border-transparent pointer-events-none'

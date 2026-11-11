@@ -250,7 +250,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Search conversations..."
+                                placeholder="Search conversations"
                                 className="w-full bg-gray-100 dark:bg-gray-800/80 text-gray-900 dark:text-gray-100 text-xs rounded-xl pl-8 pr-8 py-2 border border-transparent focus:border-[#1daddd]/50 focus:bg-white dark:focus:bg-[#181a1d] focus:outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-gray-500"
                             />
                             {searchQuery && (
@@ -267,7 +267,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                     <header className="flex-none z-40 px-4 py-3 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md border-b border-gray-100/50 dark:border-gray-800/30">
                         {conversations.length > 0 ? (
                             <SearchBar
-                                placeholder="Search conversations..."
+                                placeholder="Search conversations"
                                 showFilter={true}
                                 hideFilter={true}
                                 value={searchQuery}

@@ -228,6 +228,8 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
   const [notifications, setNotifications] = useState(initialNotifications);
   const [unreadCount, setUnreadCount]     = useState(initialUnreadCount);
   const [searchQuery, setSearchQuery]     = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [isSearching, setIsSearching]     = useState(false);
   const [openItemId, setOpenItemId]       = useState(null);
   const [loading, setLoading]             = useState(false);
   const [loadingMore, setLoadingMore]     = useState(false);
@@ -238,9 +240,23 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
   // Stable ref for the realtime channel so cleanup is reliable regardless of timing
   const channelRef = useRef(null);
 
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setDebouncedQuery('');
+      setIsSearching(false);
+      return;
+    }
+    setIsSearching(true);
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+      setIsSearching(false);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   const filteredNotifications = notifications.filter((notification) => {
-    if (!searchQuery.trim()) return true;
-    const query = searchQuery.toLowerCase().trim();
+    if (!debouncedQuery.trim()) return true;
+    const query = debouncedQuery.toLowerCase().trim();
     const titleMatch = notification.title?.toLowerCase().includes(query);
     const messageMatch = notification.message?.toLowerCase().includes(query);
     const typeMatch = notification.type?.toLowerCase().includes(query);
@@ -458,11 +474,12 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
       {/* ── Sticky Header with Home SearchBar ───────────────────────────── */}
       <header className="sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
         <SearchBar
-          placeholder="Search notifications..."
+          placeholder="Search notifications"
           showFilter={true}
           hideFilter={true}
           value={searchQuery}
           onChange={setSearchQuery}
+          isSearching={isSearching}
           leftContent={
             <div className="flex items-center justify-between w-full pr-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2">
@@ -519,13 +536,16 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
         aria-label="Notifications list"
       >
         {/* Active search filter feedback */}
-        {searchQuery.trim() && (
+        {debouncedQuery.trim() && !isSearching && (
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1 mb-3">
             <span>
               Found <strong className="text-slate-800 dark:text-slate-200">{filteredNotifications.length}</strong> {filteredNotifications.length === 1 ? 'notification' : 'notifications'}
             </span>
             <button
-              onClick={() => setSearchQuery('')}
+              onClick={() => {
+                setSearchQuery('');
+                setDebouncedQuery('');
+              }}
               className="text-primary font-bold hover:underline"
             >
               Clear
@@ -533,8 +553,13 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
           </div>
         )}
 
-        {filteredNotifications.length === 0 ? (
-          searchQuery.trim() ? (
+        {isSearching ? (
+          <div className="flex flex-col items-center justify-center flex-1 py-28 min-h-[300px]" role="status" aria-label="Searching notifications">
+            <div className="size-10 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+            <span className="sr-only">Searching notifications</span>
+          </div>
+        ) : filteredNotifications.length === 0 ? (
+          debouncedQuery.trim() ? (
             /* ── Empty search state ─────────────────────────────────────────── */
             <div
               className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-gray-500 text-center"
@@ -545,10 +570,13 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
               </div>
               <p className="font-bold text-lg text-slate-900 dark:text-white mb-1">No matching notifications</p>
               <p className="text-sm mb-6 text-slate-500 dark:text-slate-400">
-                No notifications match &quot;{searchQuery}&quot;
+                No notifications match &quot;{debouncedQuery}&quot;
               </p>
               <button
-                onClick={() => setSearchQuery('')}
+                onClick={() => {
+                  setSearchQuery('');
+                  setDebouncedQuery('');
+                }}
                 className="h-11 flex items-center justify-center px-6 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition-all active:scale-[0.98]"
               >
                 Clear Search
@@ -587,7 +615,7 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
         )}
 
         {/* ── Load More button ─────────────────────────────────────────── */}
-        {!searchQuery.trim() && hasMore && notifications.length > 0 && (
+        {!debouncedQuery.trim() && hasMore && notifications.length > 0 && (
           <div className="mt-6 flex justify-center">
             <button
               onClick={loadMore}

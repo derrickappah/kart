@@ -1,6 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -14,11 +14,27 @@ export default function MyListingsClient({ initialProducts }) {
     const supabase = createClient();
     const [activeTab, setActiveTab] = useState('Active');
     const [searchQuery, setSearchQuery] = useState('');
+    const [debouncedQuery, setDebouncedQuery] = useState('');
+    const [isSearching, setIsSearching] = useState(false);
     const [products, setProducts] = useState(initialProducts || []);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [productToDelete, setProductToDelete] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [activeMenuId, setActiveMenuId] = useState(null);
+
+    useEffect(() => {
+        if (!searchQuery.trim()) {
+            setDebouncedQuery('');
+            setIsSearching(false);
+            return;
+        }
+        setIsSearching(true);
+        const timer = setTimeout(() => {
+            setDebouncedQuery(searchQuery);
+            setIsSearching(false);
+        }, 250);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
 
     const toggleMenu = (productId, e) => {
         e.stopPropagation();
@@ -58,8 +74,8 @@ export default function MyListingsClient({ initialProducts }) {
         else if (activeTab === 'Expired') matchesTab = status === 'Expired';
         if (!matchesTab) return false;
 
-        if (searchQuery.trim()) {
-            const query = searchQuery.toLowerCase().trim();
+        if (debouncedQuery.trim()) {
+            const query = debouncedQuery.toLowerCase().trim();
             const titleMatch = product.title?.toLowerCase().includes(query);
             const descMatch = product.description?.toLowerCase().includes(query);
             const categoryMatch = product.category?.toLowerCase().includes(query);
@@ -90,11 +106,12 @@ export default function MyListingsClient({ initialProducts }) {
                 {/* Sticky Header with Home SearchBar & Tabs */}
                 <header className="sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
                     <SearchBar
-                        placeholder="Search your listings..."
+                        placeholder="Search your listings"
                         showFilter={true}
                         hideFilter={true}
                         value={searchQuery}
                         onChange={setSearchQuery}
+                        isSearching={isSearching}
                         leftContent={
                             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
                                 {tabs.map((tab) => (
@@ -114,13 +131,16 @@ export default function MyListingsClient({ initialProducts }) {
                 {/* Main Content */}
                 <main className="flex-1 px-4 py-6 space-y-6 pb-32">
                     {/* Active search filter feedback */}
-                    {searchQuery.trim() && (
+                    {debouncedQuery.trim() && !isSearching && (
                         <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
                             <span>
                                 Found <strong className="text-slate-800 dark:text-slate-200">{filteredProducts.length}</strong> {filteredProducts.length === 1 ? 'listing' : 'listings'}
                             </span>
                             <button
-                                onClick={() => setSearchQuery('')}
+                                onClick={() => {
+                                    setSearchQuery('');
+                                    setDebouncedQuery('');
+                                }}
                                 className="text-primary font-bold hover:underline"
                             >
                                 Clear
@@ -128,7 +148,12 @@ export default function MyListingsClient({ initialProducts }) {
                         </div>
                     )}
 
-                    {filteredProducts.length > 0 ? (
+                    {isSearching ? (
+                        <div className="flex flex-col items-center justify-center flex-1 py-28 min-h-[300px]" role="status" aria-label="Searching listings">
+                            <div className="size-10 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+                            <span className="sr-only">Searching listings</span>
+                        </div>
+                    ) : filteredProducts.length > 0 ? (
                         <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4">
                             {filteredProducts.map((product) => (
                                 <article
@@ -214,17 +239,20 @@ export default function MyListingsClient({ initialProducts }) {
                                 </article>
                             ))}
                         </div>
-                    ) : searchQuery.trim() ? (
+                    ) : debouncedQuery.trim() ? (
                         <div className="flex flex-col items-center justify-center py-20 text-slate-400 dark:text-slate-600">
                             <div className="size-20 bg-slate-100 dark:bg-slate-800/50 rounded-full flex items-center justify-center mb-4">
                                 <DynamicLucideIcon name="search" className="text-4xl opacity-50" />
                             </div>
                             <p className="font-bold text-lg text-slate-900 dark:text-white mb-1">No matching listings</p>
                             <p className="text-sm mb-6 text-center text-slate-500 dark:text-slate-400">
-                                No {activeTab.toLowerCase()} listings match &quot;{searchQuery}&quot;
+                                No {activeTab.toLowerCase()} listings match &quot;{debouncedQuery}&quot;
                             </p>
                             <button
-                                onClick={() => setSearchQuery('')}
+                                onClick={() => {
+                                    setSearchQuery('');
+                                    setDebouncedQuery('');
+                                }}
                                 className="h-11 flex items-center justify-center px-6 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm hover:bg-slate-200 dark:hover:bg-slate-700 transition-all active:scale-[0.98]"
                             >
                                 Clear Search

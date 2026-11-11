@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 
-function SearchInput({ placeholder, showFilter, leftContent, hideFilter, value, onChange, onSubmit, onClear }) {
+function SearchInput({ placeholder, showFilter, leftContent, hideFilter, value, onChange, onSubmit, onClear, isSearching = false }) {
     const searchParams = useSearchParams();
     const router = useRouter();
     const searchVal = searchParams.get('search') || '';
@@ -91,7 +91,7 @@ function SearchInput({ placeholder, showFilter, leftContent, hideFilter, value, 
     // Header layout with complex transitions for expanded/collapsed states
     if (showFilter) {
         return (
-            <div className="relative flex items-center justify-between w-full h-14 px-1 overflow-hidden">
+            <div className="relative flex items-center justify-between w-full h-14 px-1">
                 
                 {/* 1. Left Content (Logo): Vanishes smoothly on expand, restores smoothly on collapse */}
                 <div
@@ -136,7 +136,7 @@ function SearchInput({ placeholder, showFilter, leftContent, hideFilter, value, 
                     aria-label="Search marketplace listings"
                     className={`absolute border [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] ${
                         isExpanded 
-                            ? `flex items-center left-1 right-20 h-11 bg-gray-50 dark:bg-[#2d2d32] rounded-full px-4 shadow-soft cursor-text transition-all duration-[900ms] ${
+                            ? `z-20 flex items-center left-1 right-20 h-11 bg-gray-50 dark:bg-[#2d2d32] rounded-full px-4 shadow-[0_16px_48px_rgba(0,0,0,0.2),0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_16px_48px_rgba(0,0,0,0.7),0_4px_16px_rgba(0,0,0,0.4)] focus-within:shadow-[0_20px_56px_rgba(0,0,0,0.26),0_8px_20px_rgba(0,0,0,0.12)] dark:focus-within:shadow-[0_20px_56px_rgba(0,0,0,0.85),0_8px_20px_rgba(0,0,0,0.5)] cursor-text transition-all duration-[900ms] ${
                                 showHighlight 
                                     ? 'ring-2 ring-primary border-transparent' 
                                     : 'ring-0 border-gray-200 dark:border-gray-700'
@@ -206,7 +206,11 @@ function SearchInput({ placeholder, showFilter, leftContent, hideFilter, value, 
                                 : 'left-[calc(100%-93px)] w-6 text-gray-900 dark:text-white cursor-pointer transition-all duration-[200ms]'
                     }`}
                 >
-                    <DynamicLucideIcon name="search" size={22} className="text-gray-900 dark:text-white" aria-hidden="true" />
+                    {isSearching || isPending ? (
+                        <div className="size-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                        <DynamicLucideIcon name="search" size={22} className="text-gray-900 dark:text-white" aria-hidden="true" />
+                    )}
                 </button>
 
                 {/* 4. Cancel Button */}
@@ -271,17 +275,21 @@ function SearchInput({ placeholder, showFilter, leftContent, hideFilter, value, 
     // Default standalone inline SearchBar form (used in main page hero/lists)
     return (
         <form
-            className="group flex w-full items-center rounded-2xl bg-white dark:bg-surface-dark px-4 py-3.5 transition-all focus-within:ring-2 focus-within:ring-primary border border-gray-200 dark:border-gray-700 shadow-soft"
+            className="group flex w-full items-center rounded-2xl bg-white dark:bg-surface-dark px-4 py-3.5 transition-all focus-within:ring-2 focus-within:ring-primary border border-gray-200 dark:border-gray-700 shadow-soft focus-within:shadow-[0_12px_32px_rgba(0,0,0,0.18)] dark:focus-within:shadow-[0_12px_32px_rgba(0,0,0,0.65)]"
             onSubmit={handleSearch}
             role="search"
             aria-label="Search marketplace listings"
         >
-            <DynamicLucideIcon
-                name="search"
-                size={24}
-                className={`text-[24px] font-bold transition-colors ${isPending ? 'text-gray-400' : 'text-primary'}`}
-                aria-hidden="true"
-            />
+            {isSearching || isPending ? (
+                <div className="size-6 border-2 border-primary border-t-transparent rounded-full animate-spin shrink-0" />
+            ) : (
+                <DynamicLucideIcon
+                    name="search"
+                    size={24}
+                    className="text-[24px] font-bold transition-colors text-primary"
+                    aria-hidden="true"
+                />
+            )}
             <input
                 type="search"
                 className="ml-3 flex-1 bg-transparent text-base font-semibold text-gray-900 placeholder-gray-500 focus:outline-none dark:text-white dark:placeholder-gray-400 border-none p-0 focus:ring-0"
@@ -306,7 +314,7 @@ function SearchInput({ placeholder, showFilter, leftContent, hideFilter, value, 
     );
 }
 
-export default function SearchBar({ placeholder = 'Search...', showFilter = false, leftContent, hideFilter = false, value, onChange, onSubmit, onClear }) {
+export default function SearchBar({ placeholder = 'Search', showFilter = false, leftContent, hideFilter = false, value, onChange, onSubmit, onClear, isSearching = false }) {
     return (
         <Suspense fallback={
             <div className="flex w-full items-center justify-between h-12 bg-gray-100 dark:bg-[#2d2d32] px-4 rounded-2xl">
@@ -323,6 +331,7 @@ export default function SearchBar({ placeholder = 'Search...', showFilter = fals
                 onChange={onChange}
                 onSubmit={onSubmit}
                 onClear={onClear}
+                isSearching={isSearching}
             />
         </Suspense>
     );
