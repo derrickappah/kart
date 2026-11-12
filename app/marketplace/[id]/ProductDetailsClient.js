@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import SimilarItemsSlider from './SimilarItemsSlider';
 import ProductReviews from './ProductReviews';
+import ShareModal from '@/components/ShareModal';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
@@ -18,6 +19,7 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
     const [loadingWishlist, setLoadingWishlist] = useState(false);
     const [inlineError, setInlineError] = useState(null);
     const [shareFeedback, setShareFeedback] = useState(null);
+    const [isShareModalOpen, setIsShareModalOpen] = useState(false);
     const [isScrolledPastImage, setIsScrolledPastImage] = useState(false);
     const [productRating, setProductRating] = useState(product?.product_average_rating || null);
     const [totalProductReviews, setTotalProductReviews] = useState(product?.product_total_reviews ?? 0);
@@ -225,28 +227,24 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
     };
 
     const handleShare = async () => {
-        try {
-            const shareData = {
-                title: product.title,
-                text: `Check out this ${product.title} on KART!`,
-                url: window.location.href,
-            };
+        const shareData = {
+            title: product.title,
+            text: `Check out this ${product.title} on KART!`,
+            url: window.location.href,
+        };
 
-            if (navigator.share) {
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+            try {
                 await navigator.share(shareData);
-            } else {
-                await navigator.clipboard.writeText(window.location.href);
-                setShareFeedback('Link copied!');
-                setTimeout(() => setShareFeedback(null), 2500);
-            }
-
-            fetch(`/api/products/${product.id}/increment-shares`, { method: 'POST' })
-                .catch(() => {});
-        } catch (error) {
-            if (error.name !== 'AbortError') {
-                console.error('Error sharing:', error);
+                fetch(`/api/products/${product.id}/increment-shares`, { method: 'POST' }).catch(() => {});
+                return;
+            } catch (error) {
+                if (error.name === 'AbortError') return;
+                console.error('Native share failed, falling back to share sheet:', error);
             }
         }
+
+        setIsShareModalOpen(true);
     };
 
     if (!product) {
@@ -683,6 +681,17 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                     </div>
                 </div>
             )}
+
+            {/* Share Sheet Modal */}
+            <ShareModal
+                isOpen={isShareModalOpen}
+                onClose={() => setIsShareModalOpen(false)}
+                product={product}
+                onShareSuccess={() => {
+                    setShareFeedback('Shared!');
+                    setTimeout(() => setShareFeedback(null), 2500);
+                }}
+            />
         </div>
     );
 }
