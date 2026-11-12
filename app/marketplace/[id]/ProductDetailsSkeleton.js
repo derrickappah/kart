@@ -11,7 +11,7 @@ export function ProductDetailsSkeleton() {
             </div>
 
             {/* Mobile Top Floating Bar */}
-            <div className="fixed top-0 left-0 right-0 z-50 flex md:hidden items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-3 pointer-events-none">
+            <div className="fixed top-0 left-0 right-0 z-50 flex md:hidden items-center justify-between p-4 pointer-events-none">
                 <div className="size-11 rounded-full bg-black/20 backdrop-blur-md shimmer" />
                 <div className="flex gap-2">
                     <div className="size-11 rounded-full bg-black/20 backdrop-blur-md shimmer" />
