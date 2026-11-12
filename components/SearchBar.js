@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 
-function SearchInput({ placeholder, showFilter, leftContent, hideFilter, value, onChange, onSubmit, onClear, isSearching = false }) {
+function SearchInput({ placeholder, showFilter, leftContent, hideFilter, rightContent, value, onChange, onSubmit, onClear, isSearching = false }) {
     const searchParams = useSearchParams();
     const router = useRouter();
     const searchVal = searchParams.get('search') || '';
@@ -142,7 +142,9 @@ function SearchInput({ placeholder, showFilter, leftContent, hideFilter, value, 
                                     : 'ring-0 border-gray-200 dark:border-gray-700'
                               }`
                             : hideFilter
-                                ? 'flex items-center left-[calc(100%-48px)] right-1 size-11 bg-slate-100/80 dark:bg-[#2d2d32] border-0 rounded-full hover:bg-slate-200/80 dark:hover:bg-[#38383e] cursor-pointer transition-all duration-[200ms]'
+                                ? rightContent
+                                    ? 'flex items-center left-[calc(100%-92px)] right-[46px] size-11 bg-slate-100/80 dark:bg-[#2d2d32] border-0 rounded-full hover:bg-slate-200/80 dark:hover:bg-[#38383e] cursor-pointer transition-all duration-[200ms]'
+                                    : 'flex items-center left-[calc(100%-48px)] right-1 size-11 bg-slate-100/80 dark:bg-[#2d2d32] border-0 rounded-full hover:bg-slate-200/80 dark:hover:bg-[#38383e] cursor-pointer transition-all duration-[200ms]'
                                 : 'flex items-center left-[calc(100%-104px)] right-[56px] size-11 bg-slate-100/80 dark:bg-[#2d2d32] border-0 rounded-full hover:bg-slate-200/80 dark:hover:bg-[#38383e] cursor-pointer transition-all duration-[200ms]'
                     }`}
                 >
@@ -202,7 +204,9 @@ function SearchInput({ placeholder, showFilter, leftContent, hideFilter, value, 
                         isExpanded 
                             ? 'left-5 w-5 pointer-events-none text-primary transition-all duration-[900ms]' 
                             : hideFilter
-                                ? 'left-[calc(100%-37px)] w-6 text-gray-900 dark:text-white cursor-pointer transition-all duration-[200ms]'
+                                ? rightContent
+                                    ? 'left-[calc(100%-80px)] w-6 text-gray-900 dark:text-white cursor-pointer transition-all duration-[200ms]'
+                                    : 'left-[calc(100%-37px)] w-6 text-gray-900 dark:text-white cursor-pointer transition-all duration-[200ms]'
                                 : 'left-[calc(100%-93px)] w-6 text-gray-900 dark:text-white cursor-pointer transition-all duration-[200ms]'
                     }`}
                 >
@@ -268,6 +272,19 @@ function SearchInput({ placeholder, showFilter, leftContent, hideFilter, value, 
                         </button>
                     </div>
                 )}
+
+                {/* 6. Right Content (e.g. NotificationBell): Fades out on expand */}
+                {rightContent && (
+                    <div
+                        className={`absolute right-1 flex items-center [transition-timing-function:cubic-bezier(0.4,0,0.2,1)] ${
+                            isExpanded 
+                                ? 'opacity-0 scale-90 translate-x-4 pointer-events-none transition-all duration-[600ms]' 
+                                : 'opacity-100 scale-100 translate-x-0 transition-all duration-[200ms]'
+                        }`}
+                    >
+                        {rightContent}
+                    </div>
+                )}
             </div>
         );
     }
@@ -314,7 +331,7 @@ function SearchInput({ placeholder, showFilter, leftContent, hideFilter, value, 
     );
 }
 
-export default function SearchBar({ placeholder = 'Search', showFilter = false, leftContent, hideFilter = false, value, onChange, onSubmit, onClear, isSearching = false }) {
+export default function SearchBar({ placeholder = 'Search', showFilter = false, leftContent, hideFilter = false, rightContent, value, onChange, onSubmit, onClear, isSearching = false }) {
     return (
         <Suspense fallback={
             <div className="flex w-full items-center justify-between h-12 bg-gray-100 dark:bg-[#2d2d32] px-4 rounded-2xl">
@@ -327,6 +344,7 @@ export default function SearchBar({ placeholder = 'Search', showFilter = false, 
                 showFilter={showFilter}
                 leftContent={leftContent}
                 hideFilter={hideFilter}
+                rightContent={rightContent}
                 value={value}
                 onChange={onChange}
                 onSubmit={onSubmit}

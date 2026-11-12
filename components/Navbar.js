@@ -28,9 +28,7 @@ export default function Navbar({ user, profile: initialProfile }) {
     const searchContainerRef = useRef(null);
     const searchInputRef = useRef(null);
 
-    const [mobileMessagesSearchExpanded, setMobileMessagesSearchExpanded] = useState(false);
     const [mobileMessagesSearchQuery, setMobileMessagesSearchQuery] = useState('');
-    const mobileMessagesInputRef = useRef(null);
 
     const { unreadCount } = useUnreadMessagesCount(user);
     const supabase = createClient();
@@ -128,7 +126,6 @@ export default function Navbar({ user, profile: initialProfile }) {
     useEffect(() => {
         setProfileMenuOpen(false);
         setSearchExpanded(false);
-        setMobileMessagesSearchExpanded(false);
         setMobileMessagesSearchQuery('');
     }, [pathname]);
 
@@ -163,14 +160,6 @@ export default function Navbar({ user, profile: initialProfile }) {
         }
     };
 
-    const handleMobileMessagesSearchClose = () => {
-        setMobileMessagesSearchExpanded(false);
-        setMobileMessagesSearchQuery('');
-        if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('kart:messages-search', { detail: { query: '' } }));
-        }
-    };
-
     const isActive = (path) => {
         if (path === '/') return pathname === '/';
         return pathname?.startsWith(path);
@@ -200,67 +189,15 @@ export default function Navbar({ user, profile: initialProfile }) {
                             <SearchBar placeholder="Search campus finds" showFilter={true} />
                         </div>
                     ) : isMessagesPage ? (
-                        <div className="relative flex items-center justify-between w-full h-full">
-                            {/* Normal Mode: Logo on left, Search next to NotificationBell on right */}
-                            <div className={`flex items-center justify-between w-full transition-opacity duration-200 ${mobileMessagesSearchExpanded ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
-                                <InstantLink href="/" className="flex items-center pl-1">
-                                    <Image
-                                        src="/logo.png"
-                                        alt="KART Logo"
-                                        width={95}
-                                        height={38}
-                                        style={{ width: '95px', height: 'auto' }}
-                                        className="object-contain"
-                                        priority
-                                    />
-                                </InstantLink>
-                                <div className="flex items-center gap-1.5 pr-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setMobileMessagesSearchExpanded(true);
-                                            setTimeout(() => mobileMessagesInputRef.current?.focus(), 50);
-                                        }}
-                                        aria-label="Search messages"
-                                        className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-[#2d2d32] text-gray-900 dark:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1daddd]"
-                                    >
-                                        <DynamicLucideIcon name="search" size={22} />
-                                    </button>
-                                    <NotificationBell isTransparent={false} />
-                                </div>
-                            </div>
-
-                            {/* Expanded Search Mode: Full-width search bar in top navbar */}
-                            <div className={`absolute inset-0 flex items-center gap-2 transition-all duration-200 ${mobileMessagesSearchExpanded ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
-                                <div className="relative flex-1 flex items-center">
-                                    <DynamicLucideIcon name="search" size={17} className="absolute left-3 text-gray-400 dark:text-gray-500 pointer-events-none" />
-                                    <input
-                                        ref={mobileMessagesInputRef}
-                                        type="text"
-                                        value={mobileMessagesSearchQuery}
-                                        onChange={(e) => handleMobileMessagesSearchChange(e.target.value)}
-                                        placeholder="Search conversations..."
-                                        className="w-full bg-gray-100 dark:bg-gray-800/90 text-gray-900 dark:text-gray-100 text-sm rounded-full pl-9 pr-9 py-2 border border-transparent focus:border-[#1daddd]/50 focus:bg-white dark:focus:bg-[#181a1d] focus:outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-gray-500"
-                                    />
-                                    {mobileMessagesSearchQuery && (
-                                        <button
-                                            type="button"
-                                            onClick={() => handleMobileMessagesSearchChange('')}
-                                            className="absolute right-3 p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-                                            aria-label="Clear search"
-                                        >
-                                            <DynamicLucideIcon name="close" size={14} />
-                                        </button>
-                                    )}
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={handleMobileMessagesSearchClose}
-                                    className="text-sm font-semibold text-primary hover:text-primary/80 transition-colors px-1 shrink-0"
-                                >
-                                    Cancel
-                                </button>
-                            </div>
+                        <div className="w-full">
+                            <SearchBar
+                                placeholder="Search conversations..."
+                                showFilter={true}
+                                hideFilter={true}
+                                value={mobileMessagesSearchQuery}
+                                onChange={handleMobileMessagesSearchChange}
+                                rightContent={<NotificationBell isTransparent={false} />}
+                            />
                         </div>
                     ) : (
                         <>
