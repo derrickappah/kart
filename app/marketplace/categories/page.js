@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
+import InstantLink from '@/components/InstantLink';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import { categoryDetails } from '@/utils/categories';
 
@@ -22,9 +22,8 @@ export default function CategoriesPage() {
                     <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 lg:gap-5 list-none p-0 m-0" aria-label="Product categories">
                         {categoryDetails.map((category) => (
                             <li key={category.name}>
-                                <Link
+                                <InstantLink
                                     href={`/marketplace?category=${encodeURIComponent(category.name)}`}
-                                    prefetch={true}
                                     className="relative overflow-hidden rounded-2xl bg-[#EEF2F4] dark:bg-[#2A2E33] border border-gray-100/80 dark:border-gray-800/60 p-3.5 h-[116px] sm:h-32 lg:h-36 flex flex-col justify-between group active:scale-[0.98] hover:shadow-md transition-all block w-full"
                                     aria-label={`Browse ${category.name}`}
                                 >
@@ -45,22 +44,23 @@ export default function CategoriesPage() {
                                             sizes="(max-width: 768px) 100px, 120px"
                                         />
                                     </div>
-                                </Link>
+                                </InstantLink>
                             </li>
                         ))}
                     </ul>
                 </main>
 
                 <div className="pt-2">
-                    <Link
+                    <InstantLink
                         href="/marketplace"
                         className="flex items-center justify-center gap-2 text-primary font-bold text-xs uppercase tracking-wider border-2 border-primary/20 rounded-2xl h-12 hover:bg-primary/5 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                         <DynamicLucideIcon name="shopping_bag" size={16} aria-hidden="true" />
                         Go to Marketplace
-                    </Link>
+                    </InstantLink>
                 </div>
             </div>
         </div>
     );
 }
+

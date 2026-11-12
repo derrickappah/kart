@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import InstantLink from './InstantLink';
 import { usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import SearchBar from './SearchBar';
@@ -163,7 +164,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                         </div>
                     ) : (
                         <>
-                            <Link href="/" className="flex items-center pl-1">
+                            <InstantLink href="/" className="flex items-center pl-1">
                                 <Image
                                     src="/logo.png"
                                     alt="KART Logo"
@@ -175,7 +176,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                                     }`}
                                     priority
                                 />
-                            </Link>
+                            </InstantLink>
                             <div className="flex items-center gap-2 pr-1">
                                 <NotificationBell isTransparent={isTransparent} />
                             </div>
@@ -188,7 +189,7 @@ export default function Navbar({ user, profile: initialProfile }) {
             <div className="hidden lg:flex items-center justify-between w-full max-w-7xl px-4 sm:px-6 lg:px-8 h-full gap-8">
                 {/* Brand Logo & Main Nav Links */}
                 <div className="flex items-center gap-8 shrink-0">
-                    <Link href="/" className="flex items-center group">
+                    <InstantLink href="/" className="flex items-center group">
                         <Image
                             src="/logo.png"
                             alt="KART Logo"
@@ -198,12 +199,11 @@ export default function Navbar({ user, profile: initialProfile }) {
                             className="object-contain transition-transform duration-200 group-hover:scale-105"
                             priority
                         />
-                    </Link>
+                    </InstantLink>
 
                     <nav className="flex items-center gap-1" aria-label="Desktop Navigation">
-                        <Link
+                        <InstantLink
                             href="/marketplace"
-                            prefetch={true}
                             className={`h-10 px-3.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center ${
                                 isActive('/marketplace')
                                     ? 'text-primary bg-primary/10'
@@ -211,10 +211,9 @@ export default function Navbar({ user, profile: initialProfile }) {
                             }`}
                         >
                             Shop
-                        </Link>
-                        <Link
+                        </InstantLink>
+                        <InstantLink
                             href="/marketplace/categories"
-                            prefetch={true}
                             className={`h-10 px-3.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center ${
                                 isActive('/marketplace/categories')
                                     ? 'text-primary bg-primary/10'
@@ -222,7 +221,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                             }`}
                         >
                             Categories
-                        </Link>
+                        </InstantLink>
                     </nav>
                 </div>
 
@@ -315,19 +314,17 @@ export default function Navbar({ user, profile: initialProfile }) {
                     </form>
 
                     {/* Post Listing CTA */}
-                    <Link
+                    <InstantLink
                         href="/dashboard/seller/create"
-                        prefetch={true}
                         className="h-10 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-sm shadow-sm transition-all active:scale-95 shrink-0 flex items-center justify-center gap-2"
                     >
                         <DynamicLucideIcon name="add" size={18} />
                         <span>Sell Item</span>
-                    </Link>
+                    </InstantLink>
 
                     {/* Chat with Unread Badge */}
-                    <Link
+                    <InstantLink
                         href="/dashboard/messages"
-                        prefetch={true}
                         className="relative size-10 flex items-center justify-center rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors shrink-0"
                         aria-label={unreadCount > 0 ? `Messages (${unreadCount} unread)` : 'Messages'}
                     >
@@ -337,7 +334,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                                 {unreadCount > 99 ? '99+' : unreadCount}
                             </span>
                         )}
-                    </Link>
+                    </InstantLink>
 
                     {/* Notification Bell */}
                     <div className="relative size-10 flex items-center justify-center shrink-0">

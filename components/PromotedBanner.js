@@ -118,7 +118,6 @@ export default function PromotedBanner({ products = [] }) {
                     </p>
                     <Link
                         href="/marketplace"
-                        prefetch={true}
                         className="mt-2 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-white text-gray-900 font-bold text-xs uppercase tracking-wider shadow-lg hover:bg-gray-100 active:scale-95 transition-all w-fit"
                     >
                         Browse Marketplace

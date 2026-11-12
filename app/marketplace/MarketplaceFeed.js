@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
+import InstantLink from '@/components/InstantLink';
 import Image from 'next/image';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import WishlistButton from '@/components/WishlistButton';
@@ -162,9 +163,8 @@ export default function MarketplaceFeed({
             <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 lg:gap-5 pb-2">
                 {products.map((p) => {
                     const cardContent = (
-                        <Link
+                        <InstantLink
                             href={`/marketplace/${p.id}`}
-                            prefetch={true}
                             className="group flex flex-col gap-2 relative h-full w-full"
                             aria-label={`${toSentenceCase(p.title)} — ₵ ${formatPrice(p.price)}`}
                         >
@@ -200,7 +200,7 @@ export default function MarketplaceFeed({
                                     </p>
                                 </div>
                             </div>
-                        </Link>
+                        </InstantLink>
                     );
 
                     return p.advertisement_id ? (

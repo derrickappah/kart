@@ -1,5 +1,5 @@
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
-import Link from 'next/link';
+import InstantLink from '@/components/InstantLink';
 import Image from 'next/image';
 import { Suspense } from 'react';
 import { createPublicClient } from '../utils/supabase/public';
@@ -43,21 +43,20 @@ async function FeaturedSection({ featuredProducts, latestProducts }) {
       {/* Featured Section */}
       <div className="flex items-center justify-between px-5 lg:px-0 pt-4 pb-3">
         <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Featured for You</h2>
-        <Link href="/marketplace" prefetch={true} className="text-sm font-semibold text-primary hover:text-primary-dark">See All</Link>
+        <InstantLink href="/marketplace" className="text-sm font-semibold text-primary hover:text-primary-dark">See All</InstantLink>
       </div>
       <FeaturedSlider products={displayFeatured} />
       {/* Recommended Section */}
       <div className="flex items-center justify-between px-5 lg:px-0 pt-6 pb-4">
         <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Recommended for You</h2>
-        <Link href="/marketplace" prefetch={true} className="text-sm font-semibold text-primary hover:text-primary-dark">View New</Link>
+        <InstantLink href="/marketplace" className="text-sm font-semibold text-primary hover:text-primary-dark">View New</InstantLink>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4 lg:gap-6 px-5 lg:px-0">
         {displayRecommended.map(product => {
           return (
-            <Link
+            <InstantLink
               key={product.id}
               href={`/marketplace/${product.id}`}
-              prefetch={true}
               className="group flex flex-col gap-2 relative h-full w-full cursor-pointer"
             >
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-gray-100 dark:bg-[#2d2d32] border dark:border-gray-700/50">
@@ -68,7 +67,7 @@ async function FeaturedSection({ featuredProducts, latestProducts }) {
                   sizes="(max-width: 768px) 50vw, 200px"
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
-                
+
                 {/* Tiny Streak Lottie Badge */}
                 <div className="absolute top-1.5 left-1.5 z-10 drop-shadow-[0_1px_3px_rgba(0,0,0,0.4)]">
                   <StreakBadge className="size-6" />
@@ -89,7 +88,7 @@ async function FeaturedSection({ featuredProducts, latestProducts }) {
                   <p className="text-[10px] font-bold truncate uppercase">{product.campus || 'On Campus'}</p>
                 </div>
               </div>
-            </Link>
+            </InstantLink>
           );
         })}
       </div>
@@ -171,20 +170,19 @@ export default async function Home() {
         <section className="pt-6 pb-2" aria-label="Shop by category">
           <div className="flex items-center justify-between px-5 lg:px-0 mb-3">
             <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Shop by Category</h2>
-            <Link
+            <InstantLink
               href="/marketplace/categories"
               className="text-xs font-bold text-primary hover:text-primary-dark transition-colors"
             >
               See all
-            </Link>
+            </InstantLink>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 px-5 lg:px-0">
             {topFourCategories.map((category) => (
-              <Link
+              <InstantLink
                 key={category.name}
                 href={`/marketplace?category=${encodeURIComponent(category.name)}`}
-                prefetch={true}
                 className="relative overflow-hidden rounded-2xl bg-[#EEF2F4] dark:bg-[#2A2E33] border border-gray-100/80 dark:border-gray-800/60 p-3.5 h-[116px] sm:h-32 lg:h-36 flex flex-col justify-between group active:scale-[0.98] hover:shadow-md transition-all block w-full"
                 aria-label={`Browse ${category.name}`}
               >
@@ -205,7 +203,7 @@ export default async function Home() {
                     sizes="(max-width: 768px) 100px, 140px"
                   />
                 </div>
-              </Link>
+              </InstantLink>
             ))}
           </div>
         </section>

@@ -1,6 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
-import Link from 'next/link';
+import InstantLink from './InstantLink';
 import { usePathname } from 'next/navigation';
 import { useUnreadMessagesCount } from '@/app/hooks/useUnreadMessagesCount';
 
@@ -33,29 +33,28 @@ export default function MobileBottomNav({ user }) {
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-[70] flex w-full justify-center border-t border-gray-100 bg-white/95 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-lg dark:border-gray-800 dark:bg-[#242428]/95 overflow-visible">
             <div className="grid grid-cols-5 items-center w-full max-w-md px-2">
                 {/* Home */}
-                <Link href="/" prefetch={true} className="group flex flex-col items-center justify-center py-1 transition-transform active:scale-95">
+                <InstantLink href="/" className="group flex flex-col items-center justify-center py-1 transition-transform active:scale-95">
                     <div className={`flex items-center justify-center h-7 transition-colors ${isActive('/') ? 'text-[#1daddd]' : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300'}`}>
                         <DynamicLucideIcon name="home" size={24} strokeWidth={isActive('/') ? 2.6 : 2} style={{ fontVariationSettings: isActive('/') ? "'FILL' 1, 'wght' 400" : "'FILL' 0, 'wght' 400" }} />
                     </div>
                     <span className={`text-[10px] tracking-tight leading-tight mt-0.5 transition-colors ${isActive('/') ? 'text-[#1daddd] font-semibold' : 'text-gray-500 dark:text-gray-400 group-hover:text-gray-700 dark:group-hover:text-gray-300 font-medium'}`}>
                         Home
                     </span>
-                </Link>
+                </InstantLink>
 
                 {/* Marketplace / Shop */}
-                <Link href="/marketplace" prefetch={true} className="group flex flex-col items-center justify-center py-1 transition-transform active:scale-95">
+                <InstantLink href="/marketplace" prefetch={true} className="group flex flex-col items-center justify-center py-1 transition-transform active:scale-95">
                     <div className={`flex items-center justify-center h-7 transition-colors ${isActive('/marketplace') ? 'text-[#1daddd]' : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300'}`}>
                         <DynamicLucideIcon name="storefront" size={24} strokeWidth={isActive('/marketplace') ? 2.6 : 2} style={{ fontVariationSettings: isActive('/marketplace') ? "'FILL' 1, 'wght' 400" : "'FILL' 0, 'wght' 400" }} />
                     </div>
                     <span className={`text-[10px] tracking-tight leading-tight mt-0.5 transition-colors ${isActive('/marketplace') ? 'text-[#1daddd] font-semibold' : 'text-gray-500 dark:text-gray-400 group-hover:text-gray-700 dark:group-hover:text-gray-300 font-medium'}`}>
                         Shop
                     </span>
-                </Link>
+                </InstantLink>
 
                 {/* Sell / Add */}
-                <Link
+                <InstantLink
                     href="/dashboard/seller/create"
-                    prefetch={true}
                     className="group flex flex-col items-center justify-center py-1 transition-transform active:scale-95"
                     aria-label="Add listing"
                 >
@@ -65,12 +64,11 @@ export default function MobileBottomNav({ user }) {
                     <span className={`text-[10px] tracking-tight leading-tight mt-0.5 transition-colors ${isActive('/dashboard/seller/create') ? 'text-[#1daddd] font-semibold' : 'text-gray-500 dark:text-gray-400 group-hover:text-gray-700 dark:group-hover:text-gray-300 font-medium'}`}>
                         Add
                     </span>
-                </Link>
+                </InstantLink>
 
                 {/* Messages / Chat */}
-                <Link 
-                    href="/dashboard/messages" 
-                    prefetch={true} 
+                <InstantLink
+                    href="/dashboard/messages"
                     className="group flex flex-col items-center justify-center py-1 transition-transform active:scale-95"
                     aria-label={unreadCount > 0 ? `Chat (${unreadCount > 99 ? '99+' : unreadCount} unread)` : 'Chat'}
                 >
@@ -88,18 +86,20 @@ export default function MobileBottomNav({ user }) {
                     <span className={`text-[10px] tracking-tight leading-tight mt-0.5 transition-colors ${isActive('/dashboard/messages') ? 'text-[#1daddd] font-semibold' : 'text-gray-500 dark:text-gray-400 group-hover:text-gray-700 dark:group-hover:text-gray-300 font-medium'}`}>
                         Chat
                     </span>
-                </Link>
+                </InstantLink>
 
                 {/* Profile */}
-                <Link href={profileLink} prefetch={true} className="group flex flex-col items-center justify-center py-1 transition-transform active:scale-95">
+                <InstantLink href={profileLink} className="group flex flex-col items-center justify-center py-1 transition-transform active:scale-95">
                     <div className={`flex items-center justify-center h-7 transition-colors ${isActive('/profile') || isActive('/login') ? 'text-[#1daddd]' : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300'}`}>
                         <DynamicLucideIcon name="account_circle" size={24} strokeWidth={isActive('/profile') || isActive('/login') ? 2.6 : 2} style={{ fontVariationSettings: isActive('/profile') || isActive('/login') ? "'FILL' 1, 'wght' 400" : "'FILL' 0, 'wght' 400" }} />
                     </div>
                     <span className={`text-[10px] tracking-tight leading-tight mt-0.5 transition-colors ${isActive('/profile') || isActive('/login') ? 'text-[#1daddd] font-semibold' : 'text-gray-500 dark:text-gray-400 group-hover:text-gray-700 dark:group-hover:text-gray-300 font-medium'}`}>
                         Profile
                     </span>
-                </Link>
+                </InstantLink>
             </div>
         </nav>
     );
 }
+
+

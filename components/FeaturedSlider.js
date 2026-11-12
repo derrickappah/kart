@@ -1,8 +1,8 @@
 'use client';
 
 import { useRef } from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
+import InstantLink from './InstantLink';
 import WishlistButton from './WishlistButton';
 import AdTracker from './AdTracker';
 import DynamicLucideIcon from './DynamicLucideIcon';
@@ -41,16 +41,15 @@ export default function FeaturedSlider({ products = [] }) {
                 <DynamicLucideIcon name="chevron_right" size={22} />
             </button>
 
-            <div 
+            <div
                 ref={sliderRef}
                 className="flex w-full overflow-x-auto px-5 lg:px-0 pb-6 no-scrollbar gap-4 lg:gap-5 scroll-smooth"
                 style={{ WebkitOverflowScrolling: 'touch' }}
             >
                 {products.map((product) => {
                     const cardContent = (
-                        <Link
+                        <InstantLink
                             href={`/marketplace/${product.id}`}
-                            prefetch={true}
                             className="min-w-[160px] w-[160px] lg:min-w-[195px] lg:w-[195px] group flex flex-col gap-2 relative h-full cursor-pointer shrink-0"
                         >
                             {/* 4:5 Aspect Ratio Image container with grey border */}
@@ -80,7 +79,7 @@ export default function FeaturedSlider({ products = [] }) {
                                     <p className="text-[10px] font-bold truncate uppercase">{product.campus || 'On Campus'}</p>
                                 </div>
                             </div>
-                        </Link>
+                        </InstantLink>
                     );
 
                     return product.advertisement_id ? (

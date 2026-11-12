@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
+import InstantLink from '@/components/InstantLink';
 import Image from 'next/image';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import { createClient } from '@/utils/supabase/client';
@@ -204,8 +205,7 @@ export default function SimilarItemsSlider({ category, currentProductId }) {
                         href={`/marketplace?category=${encodeURIComponent(category || '')}`}
                         prefetch={true}
                         className="text-primary text-sm font-bold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg px-2 py-1"
-                    >
-                        See All
+                    >                        See All
                     </Link>
                 </div>
             </div>
@@ -231,9 +231,8 @@ export default function SimilarItemsSlider({ category, currentProductId }) {
                 ) : (
                     <>
                         {products.map((p) => (
-                            <Link
+                            <InstantLink
                                 href={`/marketplace/${p.id}`}
-                                prefetch={true}
                                 key={p.id}
                                 className="group flex flex-col gap-1.5 relative shrink-0 snap-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl h-full"
                                 aria-label={`${toSentenceCase(p.title)} — ₵ ${formatPrice(p.price)}`}
@@ -271,7 +270,7 @@ export default function SimilarItemsSlider({ category, currentProductId }) {
                                         </div>
                                     )}
                                 </div>
-                            </Link>
+                            </InstantLink>
                         ))}
 
                         {/* Skeleton items while fetching next horizontal batch */}

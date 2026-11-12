@@ -8,9 +8,13 @@ const nextConfig = {
      * Keep server-rendered (and prefetched) route payloads in the client-side
      * router cache so revisits, back/forward and rapid tab switching are
      * instant instead of re-hitting the server every time.
+     *
+     * Dynamic entries are short-lived on purpose: personalised pages must not
+     * stay logged-out/stale for minutes after sign-in, while static entries can
+     * be reused freely because they only change on a deploy.
      */
     staleTimes: {
-      dynamic: 300,
+      dynamic: 60,
       static: 300,
     },
   },
