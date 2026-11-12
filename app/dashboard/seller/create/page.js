@@ -535,33 +535,154 @@ export default function CreateListingPage() {
     if (verificationStatus !== 'approved') {
         const isPending = verificationStatus === 'Pending';
         return (
-            <main className="bg-white dark:bg-[#242428] min-h-screen flex flex-col items-center justify-center p-6 text-center relative">
-                <button
-                    type="button"
-                    onClick={() => router.back()}
-                    className="absolute top-5 left-5 size-10 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-                    title="Close"
-                    aria-label="Close"
-                >
-                    <DynamicLucideIcon name="close" className="text-2xl" />
-                </button>
-                <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center text-primary mb-6">
-                    <DynamicLucideIcon name={isPending ? 'schedule' : 'verified_user'} className="text-4xl" />
+            <main className="min-h-screen bg-slate-50 dark:bg-[#181a1d] text-gray-900 dark:text-white flex flex-col justify-between p-4 sm:p-8 relative selection:bg-primary/20">
+                {/* Background decorative ambient glow */}
+                <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                    <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-primary/10 dark:bg-primary/5 rounded-full blur-3xl" />
                 </div>
-                <h2 className="text-2xl font-extrabold text-gray-900 dark:text-white mb-2 tracking-tight">
-                    {isPending ? 'Verification Pending' : 'Verification Required'}
-                </h2>
-                <p className="text-gray-500 dark:text-gray-400 mb-8 max-w-sm">
-                    {isPending
-                        ? 'Your verification request is currently under review. We will notify you once it has been approved.'
-                        : 'To keep our campus marketplace safe, we verify all sellers. Please complete your identity verification to start listing.'}
-                </p>
-                <Link
-                    href="/dashboard/settings/verify"
-                    className="w-full max-w-xs h-14 bg-primary hover:bg-[#159ac6] text-white rounded-xl font-bold flex items-center justify-center shadow-lg shadow-primary/25 active:scale-[0.98] transition-all"
-                >
-                    {isPending ? 'Check Progress' : 'Verify Identity'}
-                </Link>
+
+                {/* Top Navigation */}
+                <div className="w-full max-w-lg mx-auto flex items-center justify-between z-10">
+                    <button
+                        type="button"
+                        onClick={() => router.back()}
+                        className="size-11 rounded-full flex items-center justify-center text-gray-600 dark:text-gray-300 bg-white dark:bg-[#22262a] border border-gray-200/80 dark:border-white/10 shadow-sm hover:bg-gray-100 dark:hover:bg-white/10 transition-all active:scale-95"
+                        title="Go back"
+                        aria-label="Go back"
+                    >
+                        <DynamicLucideIcon name="arrow_back" size={20} aria-hidden="true" />
+                    </button>
+                    <span className="text-xs font-black uppercase tracking-widest text-gray-400 dark:text-gray-500">
+                        Seller Trust & Safety
+                    </span>
+                    <div className="size-11" aria-hidden="true" />
+                </div>
+
+                {/* Central Card */}
+                <div className="w-full max-w-lg mx-auto my-auto py-8 z-10 flex flex-col items-center text-center">
+                    {/* Badge / Icon Hero */}
+                    <div className="relative mb-6">
+                        <div className={`size-24 rounded-3xl flex items-center justify-center shadow-xl transition-all duration-300 ${
+                            isPending
+                                ? 'bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-amber-500/25 ring-8 ring-amber-500/10'
+                                : 'bg-gradient-to-br from-primary via-[#1da0ce] to-[#1281a8] text-white shadow-primary/30 ring-8 ring-primary/10'
+                        }`}>
+                            <DynamicLucideIcon
+                                name={isPending ? 'schedule' : 'verified_user'}
+                                size={44}
+                                aria-hidden="true"
+                            />
+                        </div>
+                        <div className={`absolute -bottom-1 -right-1 size-8 rounded-full border-2 border-white dark:border-[#181a1d] flex items-center justify-center text-white ${
+                            isPending ? 'bg-amber-600' : 'bg-emerald-500'
+                        }`}>
+                            <DynamicLucideIcon
+                                name={isPending ? 'pending' : 'lock'}
+                                size={14}
+                                aria-hidden="true"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Pill Status */}
+                    <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-4 border ${
+                        isPending
+                            ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/20'
+                            : 'bg-primary/10 text-primary border-primary/20'
+                    }`}>
+                        <span className={`size-2 rounded-full ${isPending ? 'bg-amber-500 animate-pulse' : 'bg-primary'}`} />
+                        {isPending ? 'Review In Progress' : 'Action Required'}
+                    </div>
+
+                    {/* Headline */}
+                    <h2 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-tight mb-3">
+                        {isPending ? 'Verification Pending' : 'Verification Required'}
+                    </h2>
+
+                    {/* Subtitle description */}
+                    <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 max-w-md leading-relaxed mb-8">
+                        {isPending
+                            ? 'Your student credentials are under administrative review. Once approved, you can immediately post and manage listings on campus.'
+                            : 'To keep our campus marketplace safe, authentic, and scam-free, all sellers must complete student identity verification before listing.'}
+                    </p>
+
+                    {/* Value Propositions / Why Verify */}
+                    <div className="w-full bg-white dark:bg-[#202428] rounded-2xl border border-gray-200/80 dark:border-white/10 p-4 sm:p-5 text-left space-y-3.5 shadow-sm mb-8">
+                        <div className="flex items-start gap-3">
+                            <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                                <DynamicLucideIcon name="shield_check" size={18} aria-hidden="true" />
+                            </div>
+                            <div>
+                                <h4 className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">
+                                    Verified Student Badge
+                                </h4>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                    Earn trusted buyer interest with a verified badge on your profile and listings.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="border-t border-gray-100 dark:border-white/5" />
+
+                        <div className="flex items-start gap-3">
+                            <div className="size-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                                <DynamicLucideIcon name="lock" size={18} aria-hidden="true" />
+                            </div>
+                            <div>
+                                <h4 className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">
+                                    Protected Escrow & Payouts
+                                </h4>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                    Safe transactions backed by KART campus escrow and seamless wallet withdrawals.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="border-t border-gray-100 dark:border-white/5" />
+
+                        <div className="flex items-start gap-3">
+                            <div className="size-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                                <DynamicLucideIcon name="schedule" size={18} aria-hidden="true" />
+                            </div>
+                            <div>
+                                <h4 className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">
+                                    Takes Less Than 2 Minutes
+                                </h4>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                    Quick student ID check and selfie scan to confirm your enrollment status.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="w-full flex flex-col gap-3">
+                        <Link
+                            href="/dashboard/settings/verify"
+                            className="w-full h-13 sm:h-14 bg-primary hover:bg-[#159ac6] active:scale-[0.99] text-white rounded-2xl font-bold text-base flex items-center justify-center gap-2 shadow-lg shadow-primary/25 transition-all"
+                        >
+                            <DynamicLucideIcon name={isPending ? 'schedule' : 'verified_user'} size={20} aria-hidden="true" />
+                            <span>{isPending ? 'Check Verification Status' : 'Verify Identity Now'}</span>
+                            <DynamicLucideIcon name="arrow_forward" size={18} aria-hidden="true" />
+                        </Link>
+
+                        <button
+                            type="button"
+                            onClick={() => router.back()}
+                            className="w-full h-11 text-xs sm:text-sm font-bold text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+                        >
+                            Return to Dashboard
+                        </button>
+                    </div>
+                </div>
+
+                {/* Bottom Trust Microcopy */}
+                <div className="w-full max-w-lg mx-auto text-center z-10 pt-4">
+                    <p className="text-[11px] text-gray-400 dark:text-gray-500 flex items-center justify-center gap-1.5">
+                        <DynamicLucideIcon name="lock" size={13} aria-hidden="true" />
+                        <span>Your identity documents are encrypted and kept strictly confidential.</span>
+                    </p>
+                </div>
             </main>
         );
     }
