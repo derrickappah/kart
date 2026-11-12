@@ -56,13 +56,27 @@ export default function Navbar({ user, profile: initialProfile }) {
             return;
         }
 
+        // Very small threshold + rAF throttle: the bar flips to transparent the
+        // instant the page is back near the top instead of waiting for the
+        // scroll to fully settle.
+        let frame = 0;
+        const update = () => {
+            frame = 0;
+            setIsScrolled(window.scrollY > 8);
+        };
         const handleScroll = () => {
-            setIsScrolled(window.scrollY > 20);
+            if (frame) return;
+            frame = requestAnimationFrame(update);
         };
 
-        handleScroll();
+        update();
         window.addEventListener('scroll', handleScroll, { passive: true });
-        return () => window.removeEventListener('scroll', handleScroll);
+        window.addEventListener('resize', handleScroll, { passive: true });
+        return () => {
+            window.removeEventListener('scroll', handleScroll);
+            window.removeEventListener('resize', handleScroll);
+            if (frame) cancelAnimationFrame(frame);
+        };
     }, [isHomePage]);
 
     // Close profile dropdown on outside click or route change
@@ -126,12 +140,20 @@ export default function Navbar({ user, profile: initialProfile }) {
 
     return (
         <header
-            className={`fixed top-0 left-0 right-0 z-50 ${isProductPage ? 'hidden lg:flex' : 'flex'} items-center justify-center h-16 transition-colors duration-300 ease-in-out ${
-                isTransparent
-                    ? 'bg-transparent lg:bg-white/95 lg:dark:bg-[#242428]/95 border-b border-transparent lg:border-gray-100 lg:dark:border-gray-800 shadow-none lg:shadow-sm'
-                    : 'bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 shadow-sm'
-            }`}
+            className={`fixed top-0 left-0 right-0 z-50 ${isProductPage ? 'hidden lg:flex' : 'flex'} items-center justify-center h-16`}
         >
+            {/*
+                Scroll fill lives on its own composited layer. Fading its opacity
+                (instead of swapping colours on the header) keeps the background,
+                blur, border and shadow perfectly in sync, and opacity fades are
+                GPU-composited so returning to the top is as quick as leaving it.
+            */}
+            <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 -z-10 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-md transition-opacity ease-out motion-reduce:duration-0 dark:border-gray-800 dark:bg-[#242428]/95 ${
+                    isTransparent ? 'opacity-0 duration-150' : 'opacity-100 duration-200'
+                }`}
+            />
             {/* MOBILE & TABLET NAVBAR (< lg): Strictly preserved */}
             {!isProductPage && (
                 <div className="flex lg:hidden items-center justify-between w-full max-w-md px-3 h-full">
@@ -148,7 +170,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                                     width={95}
                                     height={38}
                                     style={{ width: '95px', height: 'auto' }}
-                                    className={`object-contain transition-all duration-300 ${
+                                    className={`object-contain transition duration-200 ${
                                         isTransparent ? 'drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]' : ''
                                     }`}
                                     priority
