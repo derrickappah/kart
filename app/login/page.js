@@ -211,9 +211,9 @@ function LoginForm() {
 
                 {/* Headline Text */}
                 <div className="text-center">
-                    <h1 className="text-[#24282D] dark:text-white text-2xl font-bold leading-tight">Welcome back, Student</h1>
+                    <h1 className="text-[#24282D] dark:text-white text-2xl font-bold leading-tight">Welcome back</h1>
                     <p className="text-[#4f8596] mt-1.5 text-sm">
-                        {authMode === 'magic-link' ? 'Sign in password-free with a single click' : 'Log in to browse the campus marketplace'}
+                        {authMode === 'magic-link' ? 'Sign in password-free with a single click' : ''}
                     </p>
                 </div>
 
