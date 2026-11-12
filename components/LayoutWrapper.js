@@ -17,32 +17,13 @@ const supabase = createClient();
 
 const userFetcher = async () => {
     try {
-        const { data: { user }, error } = await supabase.auth.getUser();
-        if (user) return user;
-
-        // If getUser had a network/transient error, fall back to local session so user stays logged in
-        if (error) {
-            const isNetworkError =
-                error.message?.toLowerCase().includes('fetch') ||
-                error.message?.toLowerCase().includes('network') ||
-                error.name === 'AuthRetryableFetchError' ||
-                error.status === 0;
-
-            if (isNetworkError) {
-                const { data: { session } } = await supabase.auth.getSession();
-                if (session?.user) {
-                    return session.user;
-                }
-            }
-        }
+        // Local session read (no Auth network round trip) so the navbar paints
+        // from the cached session immediately; onAuthStateChange keeps it fresh.
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) return session.user;
         return null;
     } catch {
-        try {
-            const { data: { session } } = await supabase.auth.getSession();
-            return session?.user || null;
-        } catch {
-            return null;
-        }
+        return null;
     }
 };
 

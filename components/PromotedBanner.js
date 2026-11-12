@@ -118,6 +118,7 @@ export default function PromotedBanner({ products = [] }) {
                     </p>
                     <Link
                         href="/marketplace"
+                        prefetch={true}
                         className="mt-2 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-white text-gray-900 font-bold text-xs uppercase tracking-wider shadow-lg hover:bg-gray-100 active:scale-95 transition-all w-fit"
                     >
                         Browse Marketplace
@@ -214,6 +215,7 @@ export default function PromotedBanner({ products = [] }) {
             {/* Main Interactive Product Link Container */}
             <Link
                 href={`/marketplace/${currentProduct.id}`}
+                prefetch={true}
                 onClick={() => handleAdClick(currentProduct.advertisement_id)}
                 className="absolute inset-0 z-20 flex flex-col justify-end p-5 pb-8 pt-24 text-left group/card"
             >

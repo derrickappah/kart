@@ -65,6 +65,12 @@ export default function RootLayout({ children }) {
       <head>
         <meta name="google-site-verification" content="LLtTWQpLtmmIjT0Y_Pjk63Kx1xjEkTPyVlNn38--0lY" />
         <link rel="manifest" href="/manifest.json" />
+        {process.env.NEXT_PUBLIC_SUPABASE_URL && (
+          <>
+            <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />
+            <link rel="dns-prefetch" href={process.env.NEXT_PUBLIC_SUPABASE_URL} />
+          </>
+        )}
         <script
           dangerouslySetInnerHTML={{
             __html: `

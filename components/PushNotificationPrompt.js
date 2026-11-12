@@ -37,8 +37,8 @@ export default function PushNotificationPrompt() {
       }
 
       // Ensure user is logged in
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) return;
 
       // Slight delay so it doesn't immediately flash on load
       const timer = setTimeout(() => {

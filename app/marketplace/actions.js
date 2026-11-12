@@ -111,7 +111,9 @@ export async function fetchMarketplaceProducts({
 
         // Request limitNum + 1 items to verify if next page exists
         const [authRes, productsRes] = await Promise.all([
-            supabase.auth.getUser(),
+            // getSession() reads the cookie locally instead of making an Auth
+            // network call on every feed render.
+            supabase.auth.getSession(),
             getOrSet(filterKey, async () => {
                 const res = await query.range(from, to + 1);
                 if (res.error) throw new Error(res.error.message || 'Failed to retrieve listings');
@@ -129,7 +131,7 @@ export async function fetchMarketplaceProducts({
             };
         }
 
-        const user = authRes.data?.user;
+        const user = authRes.data?.session?.user;
         const [wishlistRes] = await Promise.all([
             user
                 ? supabase.from('wishlist').select('product_id').eq('user_id', user.id)

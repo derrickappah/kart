@@ -4,6 +4,15 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: '10mb',
     },
+    /**
+     * Keep server-rendered (and prefetched) route payloads in the client-side
+     * router cache so revisits, back/forward and rapid tab switching are
+     * instant instead of re-hitting the server every time.
+     */
+    staleTimes: {
+      dynamic: 300,
+      static: 300,
+    },
   },
   images: {
     dangerouslyAllowSVG: true,

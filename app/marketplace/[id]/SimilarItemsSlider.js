@@ -202,6 +202,7 @@ export default function SimilarItemsSlider({ category, currentProductId }) {
 
                     <Link
                         href={`/marketplace?category=${encodeURIComponent(category || '')}`}
+                        prefetch={true}
                         className="text-primary text-sm font-bold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg px-2 py-1"
                     >
                         See All
@@ -232,6 +233,7 @@ export default function SimilarItemsSlider({ category, currentProductId }) {
                         {products.map((p) => (
                             <Link
                                 href={`/marketplace/${p.id}`}
+                                prefetch={true}
                                 key={p.id}
                                 className="group flex flex-col gap-1.5 relative shrink-0 snap-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl h-full"
                                 aria-label={`${toSentenceCase(p.title)} — ₵ ${formatPrice(p.price)}`}
@@ -292,6 +294,7 @@ export default function SimilarItemsSlider({ category, currentProductId }) {
                         {!hasMore && products.length >= 4 && (
                             <Link
                                 href={`/marketplace?category=${encodeURIComponent(category || '')}`}
+                        prefetch={true}
                                 className="row-span-2 shrink-0 snap-start flex flex-col items-center justify-center gap-2 rounded-xl bg-gray-50 dark:bg-[#2a2a30] hover:bg-gray-100 dark:hover:bg-[#33333a] border border-dashed border-gray-300 dark:border-gray-700 text-center p-4 transition-all group my-auto min-h-[160px]"
                             >
                                 <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">

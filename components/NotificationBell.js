@@ -18,7 +18,8 @@ export default function NotificationBell({ isTransparent = false }) {
     let cancelled = false;
 
     const init = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!user || cancelled) {
         setLoading(false);
         return;

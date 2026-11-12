@@ -2,7 +2,7 @@ import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Suspense } from 'react';
-import { createClient } from '../utils/supabase/server';
+import { createPublicClient } from '../utils/supabase/public';
 import WishlistButton from "../components/WishlistButton";
 import StreakBadge from "../components/StreakBadge";
 import PromotedBanner from "../components/PromotedBanner";
@@ -28,7 +28,7 @@ function ProductCardSkeleton() {
   );
 }
 
-async function FeaturedSection({ wishlistIds, featuredProducts, latestProducts }) {
+async function FeaturedSection({ featuredProducts, latestProducts }) {
   const TARGET_FEATURED_COUNT = 10;
   const featuredIds = new Set(featuredProducts.map(p => p.id));
   const organicFill = latestProducts
@@ -43,14 +43,13 @@ async function FeaturedSection({ wishlistIds, featuredProducts, latestProducts }
       {/* Featured Section */}
       <div className="flex items-center justify-between px-5 lg:px-0 pt-4 pb-3">
         <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Featured for You</h2>
-        <Link href="/marketplace" className="text-sm font-semibold text-primary hover:text-primary-dark">See All</Link>
+        <Link href="/marketplace" prefetch={true} className="text-sm font-semibold text-primary hover:text-primary-dark">See All</Link>
       </div>
-      <FeaturedSlider products={displayFeatured} wishlistIds={wishlistIds} />
-
+      <FeaturedSlider products={displayFeatured} />
       {/* Recommended Section */}
       <div className="flex items-center justify-between px-5 lg:px-0 pt-6 pb-4">
         <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Recommended for You</h2>
-        <Link href="/marketplace" className="text-sm font-semibold text-primary hover:text-primary-dark">View New</Link>
+        <Link href="/marketplace" prefetch={true} className="text-sm font-semibold text-primary hover:text-primary-dark">View New</Link>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4 lg:gap-6 px-5 lg:px-0">
         {displayRecommended.map(product => {
@@ -58,6 +57,7 @@ async function FeaturedSection({ wishlistIds, featuredProducts, latestProducts }
             <Link
               key={product.id}
               href={`/marketplace/${product.id}`}
+              prefetch={true}
               className="group flex flex-col gap-2 relative h-full w-full cursor-pointer"
             >
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-gray-100 dark:bg-[#2d2d32] border dark:border-gray-700/50">
@@ -79,7 +79,7 @@ async function FeaturedSection({ wishlistIds, featuredProducts, latestProducts }
                     {product.condition}
                   </div>
                 )}
-                <WishlistButton productId={product.id} initialIsSaved={wishlistIds.includes(product.id)} />
+                <WishlistButton productId={product.id} />
               </div>
               <div className="flex flex-col gap-0.5 px-1">
                 <h3 className="text-sm font-bold text-gray-900 dark:text-white line-clamp-2 leading-snug">{toSentenceCase(product.title)}</h3>
@@ -98,13 +98,11 @@ async function FeaturedSection({ wishlistIds, featuredProducts, latestProducts }
 }
 
 export default async function Home() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  // Public client: no cookies() here, so this page stays statically
+  // prerendered / ISR-cached and is served from the edge in milliseconds.
+  const supabase = createPublicClient();
 
-  const [wishlistRes, adsData, latestData] = await Promise.all([
-    user
-      ? supabase.from('wishlist').select('product_id').eq('user_id', user.id)
-      : Promise.resolve({ data: [] }),
+  const [adsData, latestData] = await Promise.all([
     getOrSet('home:ads:active', async () => {
       const nowIso = new Date().toISOString();
       const { data } = await supabase
@@ -135,8 +133,6 @@ export default async function Home() {
     }, 60),
   ]);
 
-  const wishlistIds = wishlistRes.data?.map(item => item.product_id) || [];
-  
   // Format active promotions to match products shape with advertisement_id
   const activeAds = (adsData || [])
     .filter(ad => ad?.product && ad.product.id)
@@ -188,6 +184,7 @@ export default async function Home() {
               <Link
                 key={category.name}
                 href={`/marketplace?category=${encodeURIComponent(category.name)}`}
+                prefetch={true}
                 className="relative overflow-hidden rounded-2xl bg-[#EEF2F4] dark:bg-[#2A2E33] border border-gray-100/80 dark:border-gray-800/60 p-3.5 h-[116px] sm:h-32 lg:h-36 flex flex-col justify-between group active:scale-[0.98] hover:shadow-md transition-all block w-full"
                 aria-label={`Browse ${category.name}`}
               >
@@ -222,7 +219,7 @@ export default async function Home() {
             </div>
           </div>
         }>
-          <FeaturedSection wishlistIds={wishlistIds} featuredProducts={featuredProducts} latestProducts={latestProducts} />
+          <FeaturedSection featuredProducts={featuredProducts} latestProducts={latestProducts} />
         </Suspense>
       </div>
     </div>

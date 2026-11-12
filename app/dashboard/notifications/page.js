@@ -13,7 +13,8 @@ const PAGE_SIZE = 20;
 
 export default async function NotificationsPage() {
   const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const { data: { session }, error: authError } = await supabase.auth.getSession();
+  const user = session?.user;
 
   if (authError || !user) {
     redirect('/login');

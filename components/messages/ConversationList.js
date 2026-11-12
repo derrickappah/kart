@@ -19,7 +19,9 @@ const getMessagePreview = (content) => {
 
 const fetchConversations = async () => {
     try {
-        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        // Local session read keeps the inbox snappy (no auth round trip first).
+        const { data: { session }, error: userError } = await supabase.auth.getSession();
+        const user = session?.user;
         if (userError || !user) return { user: null, conversations: [] };
 
         const { data: convs, error } = await supabase

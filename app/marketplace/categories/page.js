@@ -24,6 +24,7 @@ export default function CategoriesPage() {
                             <li key={category.name}>
                                 <Link
                                     href={`/marketplace?category=${encodeURIComponent(category.name)}`}
+                                    prefetch={true}
                                     className="relative overflow-hidden rounded-2xl bg-[#EEF2F4] dark:bg-[#2A2E33] border border-gray-100/80 dark:border-gray-800/60 p-3.5 h-[116px] sm:h-32 lg:h-36 flex flex-col justify-between group active:scale-[0.98] hover:shadow-md transition-all block w-full"
                                     aria-label={`Browse ${category.name}`}
                                 >

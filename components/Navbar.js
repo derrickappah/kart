@@ -181,6 +181,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                     <nav className="flex items-center gap-1" aria-label="Desktop Navigation">
                         <Link
                             href="/marketplace"
+                            prefetch={true}
                             className={`h-10 px-3.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center ${
                                 isActive('/marketplace')
                                     ? 'text-primary bg-primary/10'
@@ -191,6 +192,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                         </Link>
                         <Link
                             href="/marketplace/categories"
+                            prefetch={true}
                             className={`h-10 px-3.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center ${
                                 isActive('/marketplace/categories')
                                     ? 'text-primary bg-primary/10'
@@ -293,6 +295,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                     {/* Post Listing CTA */}
                     <Link
                         href="/dashboard/seller/create"
+                        prefetch={true}
                         className="h-10 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-sm shadow-sm transition-all active:scale-95 shrink-0 flex items-center justify-center gap-2"
                     >
                         <DynamicLucideIcon name="add" size={18} />
@@ -302,6 +305,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                     {/* Chat with Unread Badge */}
                     <Link
                         href="/dashboard/messages"
+                        prefetch={true}
                         className="relative size-10 flex items-center justify-center rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors shrink-0"
                         aria-label={unreadCount > 0 ? `Messages (${unreadCount} unread)` : 'Messages'}
                     >
@@ -360,6 +364,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                                     <div className="py-1">
                                         <Link
                                             href="/profile"
+                                            prefetch={true}
                                             className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                                         >
                                             <DynamicLucideIcon name="account_circle" size={18} className="text-gray-400" />
@@ -367,6 +372,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                                         </Link>
                                         <Link
                                             href="/dashboard/seller"
+                                            prefetch={true}
                                             className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                                         >
                                             <DynamicLucideIcon name="storefront" size={18} className="text-gray-400" />
@@ -374,6 +380,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                                         </Link>
                                         <Link
                                             href="/dashboard/orders"
+                                            prefetch={true}
                                             className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                                         >
                                             <DynamicLucideIcon name="shopping_bag" size={18} className="text-gray-400" />
@@ -381,6 +388,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                                         </Link>
                                         <Link
                                             href="/dashboard/wallet"
+                                            prefetch={true}
                                             className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                                         >
                                             <DynamicLucideIcon name="account_balance_wallet" size={18} className="text-gray-400" />
@@ -388,6 +396,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                                         </Link>
                                         <Link
                                             href="/dashboard/settings"
+                                            prefetch={true}
                                             className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                                         >
                                             <DynamicLucideIcon name="settings" size={18} className="text-gray-400" />

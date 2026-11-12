@@ -164,6 +164,7 @@ export default function MarketplaceFeed({
                     const cardContent = (
                         <Link
                             href={`/marketplace/${p.id}`}
+                            prefetch={true}
                             className="group flex flex-col gap-2 relative h-full w-full"
                             aria-label={`${toSentenceCase(p.title)} — ₵ ${formatPrice(p.price)}`}
                         >

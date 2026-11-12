@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { createClient } from '@/utils/supabase/server';
+import { createPublicClient } from '@/utils/supabase/public';
 import ProductDetailsClient from './ProductDetailsClient';
 import ProductDetailsSkeleton from './ProductDetailsSkeleton';
 import Link from 'next/link';
@@ -23,7 +23,7 @@ export const dynamicParams = true;
  */
 async function getProductDetails(id) {
     return getOrSet(`product:${id}:details`, async () => {
-        const supabase = await createClient();
+        const supabase = createPublicClient();
         const [productRes, reviewsRes] = await Promise.all([
             supabase
                 .from('products')
@@ -121,11 +121,9 @@ export async function generateMetadata({ params }) {
 }
 
 async function ProductDetailsDataSection({ id }) {
-    const supabase = await createClient();
-    const [{ data: { user } }, product] = await Promise.all([
-        supabase.auth.getUser().catch(() => ({ data: { user: null } })),
-        getProductDetails(id)
-    ]);
+    // Public data only — ownership/wishlist hydrate on the client, so this page
+    // stays ISR-cacheable instead of being re-rendered per visitor.
+    const product = await getProductDetails(id);
 
     if (!product) {
         return (
@@ -233,7 +231,7 @@ async function ProductDetailsDataSection({ id }) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
             />
-            <ProductDetailsClient key={product.id} product={product} initialUser={user || null} />
+            <ProductDetailsClient key={product.id} product={product} initialUser={null} />
         </>
     );
 }

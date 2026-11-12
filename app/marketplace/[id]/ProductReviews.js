@@ -171,9 +171,9 @@ export default function ProductReviews({ productId, sellerId, productTitle, isOw
 
         // Refresh user in background if not yet set
         if (!currentUser) {
-            supabase.auth.getUser().then(({ data }) => {
-                if (data?.user) {
-                    setCurrentUser(data.user);
+            supabase.auth.getSession().then(({ data }) => {
+                if (data?.session?.user) {
+                    setCurrentUser(data.session.user);
                 }
             }).catch(() => {});
         }

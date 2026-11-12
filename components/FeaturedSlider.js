@@ -8,7 +8,7 @@ import AdTracker from './AdTracker';
 import DynamicLucideIcon from './DynamicLucideIcon';
 import { toSentenceCase, formatPrice } from '../utils/formatters';
 
-export default function FeaturedSlider({ products = [], wishlistIds = [] }) {
+export default function FeaturedSlider({ products = [] }) {
     const sliderRef = useRef(null);
 
     if (!products || products.length === 0) return null;
@@ -50,6 +50,7 @@ export default function FeaturedSlider({ products = [], wishlistIds = [] }) {
                     const cardContent = (
                         <Link
                             href={`/marketplace/${product.id}`}
+                            prefetch={true}
                             className="min-w-[160px] w-[160px] lg:min-w-[195px] lg:w-[195px] group flex flex-col gap-2 relative h-full cursor-pointer shrink-0"
                         >
                             {/* 4:5 Aspect Ratio Image container with grey border */}
@@ -67,7 +68,7 @@ export default function FeaturedSlider({ products = [], wishlistIds = [] }) {
                                         {product.condition}
                                     </div>
                                 )}
-                                <WishlistButton productId={product.id} initialIsSaved={wishlistIds.includes(product.id)} />
+                                <WishlistButton productId={product.id} />
                             </div>
 
                             {/* Identical metadata structure */}

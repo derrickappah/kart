@@ -2,12 +2,66 @@ self.addEventListener('install', function (event) {
   self.skipWaiting();
 });
 
+const STATIC_CACHE = 'kart-static-v1';
+const IMAGE_CACHE = 'kart-images-v1';
+
 self.addEventListener('activate', function (event) {
-  event.waitUntil(clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== STATIC_CACHE && key !== IMAGE_CACHE)
+            .map((key) => caches.delete(key))
+        )
+      )
+      .then(() => clients.claim())
+  );
 });
 
 self.addEventListener('fetch', function (event) {
-  // Required for PWA installability criteria
+  const request = event.request;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Hashed build assets never change: serve straight from cache, fill on miss.
+  if (url.pathname.startsWith('/_next/static/')) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
+
+  // Images: show the cached copy instantly, refresh in the background.
+  if (request.destination === 'image') {
+    event.respondWith(
+      caches.open(IMAGE_CACHE).then(async (cache) => {
+        const cached = await cache.match(request);
+        const network = fetch(request)
+          .then((response) => {
+            if (response.ok) cache.put(request, response.clone());
+            return response;
+          })
+          .catch(() => cached || Response.error());
+        return cached || network;
+      })
+    );
+  }
+
+  // Everything else (documents, RSC payloads, API) stays network-first so data
+  // never goes stale; HTTP caching already covers the repeat-visit case.
 });
 
 self.addEventListener('push', function (event) {

@@ -119,7 +119,9 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
         };
 
         const init = async () => {
-            const { data: { user } } = await supabase.auth.getUser();
+            // Local session read: no auth round trip before first paint.
+            const { data: { session } } = await supabase.auth.getSession();
+            const user = session?.user;
             if (active && user) {
                 setCurrentUser(user);
                 setIsOwner(user.id === product.seller_id);
@@ -127,7 +129,12 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
             if (user) {
                 await checkWishlist(user.id);
             }
-            await fetchProductRating();
+            // Server already computed the rating, only refetch when it is missing.
+            if (product.product_total_reviews === undefined) {
+                await fetchProductRating();
+            } else {
+                setLoadingRating(false);
+            }
         };
 
         init();
@@ -150,7 +157,8 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
     const handleWishlistToggle = async () => {
         setLoadingWishlist(true);
         const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
+        const { data: { session } } = await supabase.auth.getSession();
+        const user = session?.user;
         if (!user) {
             router.push('/login');
             setLoadingWishlist(false);
@@ -188,7 +196,8 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
         setLoadingChat(true);
         setInlineError(null);
         const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
+        const { data: { session } } = await supabase.auth.getSession();
+        const user = session?.user;
         if (!user) {
             router.push('/login');
             setLoadingChat(false);
