@@ -574,7 +574,7 @@ export default function CreateListingPage() {
                     <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 leading-relaxed mb-8">
                         {isPending
                             ? 'Your student credentials are under administrative review. We will notify you once approved so you can start listing.'
-                            : 'To keep our campus marketplace safe, we verify all sellers. Please complete your identity verification to start listing.'}
+                            : 'To keep our marketplace safe, we verify all sellers. Please complete your identity verification to start listing.'}
                     </p>
 
                     {/* Action */}
