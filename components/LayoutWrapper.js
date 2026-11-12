@@ -49,7 +49,7 @@ const profileStatusFetcher = async ([key, userId]) => {
 };
 
 export default function LayoutWrapper({ children }) {
-    const pathname = usePathname();
+    const pathname = usePathname() ?? '/';
     const router = useRouter();
     const { data: user, mutate } = useSWR('layout-user', userFetcher, {
         revalidateOnFocus: true,

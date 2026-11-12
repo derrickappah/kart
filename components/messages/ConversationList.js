@@ -133,8 +133,17 @@ export default function ConversationList({ isDesktopSplitView = false }) {
             mutate();
         };
 
+        const handleMessagesSearch = (event) => {
+            const q = event.detail?.query ?? '';
+            setSearchQuery(q);
+        };
+
         window.addEventListener('kart:messages-read', handleLocalRead);
-        return () => window.removeEventListener('kart:messages-read', handleLocalRead);
+        window.addEventListener('kart:messages-search', handleMessagesSearch);
+        return () => {
+            window.removeEventListener('kart:messages-read', handleLocalRead);
+            window.removeEventListener('kart:messages-search', handleMessagesSearch);
+        };
     }, [mutate]);
 
     // Real-time subscription that invalidates the SWR cache on new messages/conversations/read status changes
@@ -236,7 +245,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
             style={isDesktopSplitView ? undefined : { height: 'calc(100dvh - 4rem - max(66px, calc(50px + env(safe-area-inset-bottom, 0px))))' }}
         >
             <div className={`flex flex-col h-full overflow-hidden ${isDesktopSplitView ? 'w-full' : 'w-full max-w-[440px] mx-auto'}`}>
-                {isDesktopSplitView ? (
+                {isDesktopSplitView && (
                     <div className="flex-none px-5 py-3.5 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-[#242428]">
                         <div className="flex items-center justify-between mb-2.5">
                             <h2 className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">Messages</h2>
@@ -265,29 +274,6 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                             )}
                         </div>
                     </div>
-                ) : (
-                    <header className="flex-none z-40 px-4 py-3 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md border-b border-gray-100/50 dark:border-gray-800/30">
-                        {conversations.length > 0 ? (
-                            <SearchBar
-                                placeholder="Search conversations"
-                                showFilter={true}
-                                hideFilter={true}
-                                value={searchQuery}
-                                onChange={setSearchQuery}
-                                leftContent={
-                                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2">
-                                        Messages
-                                    </h3>
-                                }
-                            />
-                        ) : (
-                            <div className="h-14 flex items-center px-2">
-                                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                    Messages
-                                </h3>
-                            </div>
-                        )}
-                    </header>
                 )}
 
                 {!isDesktopSplitView && (

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export default function PageTransition({ children }) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '/';
   const [displayChildren, setDisplayChildren] = useState(children);
   const [isAnimating, setIsAnimating] = useState(false);
   const [prevPathname, setPrevPathname] = useState(pathname);

@@ -7,7 +7,7 @@ import loadingAnimation from '@/public/kartloading.json';
 
 export default function LoadingScreen({ message = "Loading KART...", fullScreen = false }) {
   const [mounted, setMounted] = useState(false);
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '/';
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

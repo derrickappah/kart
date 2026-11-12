@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useUnreadMessagesCount } from '@/app/hooks/useUnreadMessagesCount';
 
 export default function MobileBottomNav({ user }) {
-    const pathname = usePathname();
+    const pathname = usePathname() ?? '/';
     const { unreadCount } = useUnreadMessagesCount(user);
     const isAdminPage = pathname?.startsWith('/dashboard/admin');
 
