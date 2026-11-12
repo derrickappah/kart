@@ -2,12 +2,13 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
+import { getNormalizedPathname } from '@/utils/route';
 import Lottie from 'lottie-react';
 import loadingAnimation from '@/public/kartloading.json';
 
 export default function LoadingScreen({ message = "Loading KART...", fullScreen = false }) {
   const [mounted, setMounted] = useState(false);
-  const pathname = usePathname() ?? '/';
+  const pathname = getNormalizedPathname(usePathname());
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

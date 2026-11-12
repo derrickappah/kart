@@ -38,6 +38,7 @@ export default function CreateListingPage() {
         images: [],
         replaceIndex: null,
     });
+    const [showDiscardModal, setShowDiscardModal] = useState(false);
     const [touched, setTouched] = useState({
         title: false,
         price: false,
@@ -89,19 +90,42 @@ export default function CreateListingPage() {
         previewsRef.current = imagePreviews;
     }, [imagePreviews]);
 
+    const isDirty = Boolean(
+        formData.title?.trim() ||
+        formData.price !== '' ||
+        formData.category ||
+        (formData.condition && formData.condition !== 'New') ||
+        formData.description?.trim() ||
+        formData.campus ||
+        imageFiles.length > 0
+    );
+
+    const handleClose = () => {
+        if (loading || isSubmittingRef.current) return;
+        if (isDirty) {
+            setShowDiscardModal(true);
+        } else {
+            router.back();
+        }
+    };
+
+    const handleConfirmDiscard = () => {
+        setShowDiscardModal(false);
+        router.back();
+    };
+
     // Warn before unloading if changes are made
     useEffect(() => {
         const handleBeforeUnload = (e) => {
             if (isSubmittingRef.current) return;
-            const hasChanges = formData.title || formData.price || formData.description || imageFiles.length > 0;
-            if (hasChanges) {
+            if (isDirty) {
                 e.preventDefault();
                 e.returnValue = '';
             }
         };
         window.addEventListener('beforeunload', handleBeforeUnload);
         return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-    }, [formData, imageFiles]);
+    }, [isDirty]);
 
 
     // Check subscription, trial, and verification status on mount
@@ -484,7 +508,16 @@ export default function CreateListingPage() {
 
     if (!isSubscriptionFree && subscriptionStatus !== 'active' && freeListingsUsed >= 3) {
         return (
-            <main className="bg-white dark:bg-[#242428] min-h-screen flex flex-col items-center justify-center p-6 text-center">
+            <main className="bg-white dark:bg-[#242428] min-h-screen flex flex-col items-center justify-center p-6 text-center relative">
+                <button
+                    type="button"
+                    onClick={() => router.back()}
+                    className="absolute top-5 left-5 size-10 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                    title="Close"
+                    aria-label="Close"
+                >
+                    <DynamicLucideIcon name="close" className="text-2xl" />
+                </button>
                 <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center text-primary mb-6">
                     <DynamicLucideIcon name="lock" className="text-4xl" />
                 </div>
@@ -502,7 +535,16 @@ export default function CreateListingPage() {
     if (verificationStatus !== 'approved') {
         const isPending = verificationStatus === 'Pending';
         return (
-            <main className="bg-white dark:bg-[#242428] min-h-screen flex flex-col items-center justify-center p-6 text-center">
+            <main className="bg-white dark:bg-[#242428] min-h-screen flex flex-col items-center justify-center p-6 text-center relative">
+                <button
+                    type="button"
+                    onClick={() => router.back()}
+                    className="absolute top-5 left-5 size-10 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                    title="Close"
+                    aria-label="Close"
+                >
+                    <DynamicLucideIcon name="close" className="text-2xl" />
+                </button>
                 <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center text-primary mb-6">
                     <DynamicLucideIcon name={isPending ? 'schedule' : 'verified_user'} className="text-4xl" />
                 </div>
@@ -525,7 +567,32 @@ export default function CreateListingPage() {
     }
 
     return (
-        <main className="bg-white dark:bg-[#242428] font-display text-gray-900 dark:text-white min-h-screen flex flex-col pt-4">
+        <main className="bg-white dark:bg-[#242428] font-display text-gray-900 dark:text-white min-h-screen flex flex-col pt-3">
+            {/* Top Navigation Bar with Close / Cancel */}
+            <header className="sticky top-0 z-40 bg-white/90 dark:bg-[#242428]/90 backdrop-blur-md px-4 py-2 flex items-center justify-between max-w-[430px] mx-auto w-full border-b border-gray-100/80 dark:border-gray-800/80 mb-2">
+                <button
+                    type="button"
+                    onClick={handleClose}
+                    disabled={loading}
+                    className="size-10 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-95 transition-all disabled:opacity-50 -ml-2"
+                    title="Close"
+                    aria-label="Close creation"
+                >
+                    <DynamicLucideIcon name="close" className="text-2xl" />
+                </button>
+                <h1 className="text-base font-bold text-gray-900 dark:text-white tracking-tight">
+                    Create Listing
+                </h1>
+                <button
+                    type="button"
+                    onClick={handleClose}
+                    disabled={loading}
+                    className="text-xs font-semibold text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white px-2 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
+                >
+                    Cancel
+                </button>
+            </header>
+
             {/* Main Content Area */}
             <form onSubmit={handleSubmit} className="flex-1 pb-36 relative max-w-[430px] mx-auto w-full">
                 {/* Free Trial Banner */}
@@ -1089,6 +1156,57 @@ export default function CreateListingPage() {
                 onCropDone={handleCropDone}
                 onCancel={() => setCropModal({ isOpen: false, images: [], replaceIndex: null })}
             />
+
+            {/* Discard Confirmation Modal */}
+            {showDiscardModal && (
+                <div 
+                    className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="discard-title"
+                >
+                    <div 
+                        className="relative w-full max-w-[320px] bg-white dark:bg-[#1a1d21] rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 ring-1 ring-black/5 dark:ring-white/10"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {/* Decorative Top Accent */}
+                        <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-b from-amber-500/10 to-transparent pointer-events-none" />
+
+                        <div className="flex flex-col items-center pt-7 px-6 pb-6 relative z-10">
+                            {/* Icon Wrapper */}
+                            <div className="size-14 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4 ring-4 ring-amber-500/10">
+                                <DynamicLucideIcon name="warning" className="text-2xl" />
+                            </div>
+
+                            {/* Text Content */}
+                            <h2 id="discard-title" className="text-xl font-extrabold text-gray-900 dark:text-white text-center tracking-tight mb-2">
+                                Discard Listing?
+                            </h2>
+                            <p className="text-center text-gray-500 dark:text-gray-400 text-sm leading-relaxed mb-6">
+                                You have unsaved changes. If you leave now, the information you entered will be lost.
+                            </p>
+
+                            {/* Action Buttons */}
+                            <div className="w-full space-y-2.5">
+                                <button
+                                    type="button"
+                                    onClick={handleConfirmDiscard}
+                                    className="w-full h-11 flex items-center justify-center rounded-xl bg-red-500 hover:bg-red-600 active:scale-[0.98] transition-all text-white font-bold text-sm tracking-wide shadow-md shadow-red-500/20"
+                                >
+                                    Discard Changes
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDiscardModal(false)}
+                                    className="w-full h-11 flex items-center justify-center rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 active:scale-[0.98] transition-all text-gray-700 dark:text-gray-200 font-semibold text-sm"
+                                >
+                                    Keep Editing
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </main>
     );
 }

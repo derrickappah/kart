@@ -12,6 +12,7 @@ import FilterSidebar from './FilterSidebar';
 import PushNotificationPrompt from './PushNotificationPrompt';
 import { useRouter } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
+import { getNormalizedPathname, isHomeRoute } from '@/utils/route';
 
 const supabase = createClient();
 
@@ -49,7 +50,9 @@ const profileStatusFetcher = async ([key, userId]) => {
 };
 
 export default function LayoutWrapper({ children }) {
-    const pathname = usePathname() ?? '/';
+    const rawPathname = usePathname();
+    const pathname = getNormalizedPathname(rawPathname);
+    const isHomePage = isHomeRoute(rawPathname);
     const router = useRouter();
     const { data: user, mutate } = useSWR('layout-user', userFetcher, {
         revalidateOnFocus: true,
@@ -156,7 +159,7 @@ export default function LayoutWrapper({ children }) {
     const isMessagesDetailPage = pathname?.startsWith('/dashboard/messages/') && pathname !== '/dashboard/messages';
     const isMessagesPage = pathname === '/dashboard/messages';
 
-    const isHomePage = pathname === '/';
+    // isHomePage is already defined above via isHomeRoute(rawPathname)
     const isProfilePage = pathname === '/profile';
     const isDashboardShellPage = pathname === '/profile' ||
         pathname === '/dashboard/seller' ||

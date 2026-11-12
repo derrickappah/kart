@@ -12,11 +12,13 @@ import UserAvatar from './UserAvatar';
 import DynamicLucideIcon from './DynamicLucideIcon';
 import { useUnreadMessagesCount } from '@/app/hooks/useUnreadMessagesCount';
 import { createClient } from '../utils/supabase/client';
+import { getNormalizedPathname, isHomeRoute } from '@/utils/route';
 
 export default function Navbar({ user, profile: initialProfile }) {
-    const pathname = usePathname() ?? '/';
+    const rawPathname = usePathname();
+    const pathname = getNormalizedPathname(rawPathname);
     const router = useRouter();
-    const isHomePage = pathname === '/';
+    const isHomePage = isHomeRoute(rawPathname);
     const [isScrolled, setIsScrolled] = useState(false);
     const fillRef = useRef(null);
     const solidRef = useRef(false);
@@ -59,6 +61,7 @@ export default function Navbar({ user, profile: initialProfile }) {
         if (!isHomePage) {
             solidRef.current = false;
             setIsScrolled(false);
+            if (fillRef.current) fillRef.current.style.opacity = '1';
             return;
         }
 
@@ -77,18 +80,18 @@ export default function Navbar({ user, profile: initialProfile }) {
         // at the top. The React state below only drives the icon colours, where a
         // frame of lag is invisible because those already fade via
         // transition-colors.
-        const apply = () => {
-            const y = window.scrollY;
+        const apply = (force = false) => {
+            const y = typeof window !== 'undefined' ? window.scrollY : 0;
             const solid = solidRef.current ? y > TRANSPARENT_AT : y > SOLID_AT;
-            if (solid === solidRef.current) return;
+            if (!force && solid === solidRef.current) return;
             solidRef.current = solid;
             if (fillRef.current) fillRef.current.style.opacity = solid ? '1' : '0';
             setIsScrolled(solid);
         };
-        // No rAF hop: scroll events are already coalesced to one per frame.
-        const handleScroll = apply;
+        const handleScroll = () => apply(false);
 
-        apply();
+        // Force initial synchronization with actual scroll position on mount
+        apply(true);
         window.addEventListener('scroll', handleScroll, { passive: true });
         window.addEventListener('resize', handleScroll, { passive: true });
         return () => {

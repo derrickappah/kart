@@ -3,9 +3,12 @@ import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import InstantLink from './InstantLink';
 import { usePathname } from 'next/navigation';
 import { useUnreadMessagesCount } from '@/app/hooks/useUnreadMessagesCount';
+import { getNormalizedPathname, isHomeRoute } from '@/utils/route';
 
 export default function MobileBottomNav({ user }) {
-    const pathname = usePathname() ?? '/';
+    const rawPathname = usePathname();
+    const pathname = getNormalizedPathname(rawPathname);
+    const isHomePage = isHomeRoute(rawPathname);
     const { unreadCount } = useUnreadMessagesCount(user);
     const isAdminPage = pathname?.startsWith('/dashboard/admin');
 
@@ -23,7 +26,7 @@ export default function MobileBottomNav({ user }) {
     if (isProductPage || isEditingPage) return null;
 
     const isActive = (path) => {
-        if (path === '/') return pathname === '/';
+        if (path === '/') return isHomePage;
         return pathname?.startsWith(path);
     };
 
