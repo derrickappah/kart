@@ -19,6 +19,15 @@ export default function WishlistClient({ initialItems }) {
     const [isSearching, setIsSearching] = useState(false);
 
     useEffect(() => {
+        const handleWishlistSearch = (e) => {
+            const q = e.detail?.query ?? '';
+            setSearchQuery(q);
+        };
+        window.addEventListener('kart:wishlist-search', handleWishlistSearch);
+        return () => window.removeEventListener('kart:wishlist-search', handleWishlistSearch);
+    }, []);
+
+    useEffect(() => {
         if (!searchQuery.trim()) {
             setDebouncedQuery('');
             setIsSearching(false);
@@ -82,7 +91,7 @@ export default function WishlistClient({ initialItems }) {
             <div className="relative flex h-full min-h-screen w-full flex-col max-w-md mx-auto bg-white dark:bg-[#242428] shadow-2xl">
 
                 {/* Sticky Header with Home SearchBar */}
-                <header className="sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
+                <header className="hidden lg:block sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
                     <SearchBar
                         placeholder="Search saved items"
                         showFilter={true}

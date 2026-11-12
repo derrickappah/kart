@@ -30,7 +30,7 @@ export default function Navbar({ user, profile: initialProfile }) {
     const searchContainerRef = useRef(null);
     const searchInputRef = useRef(null);
 
-    const [mobileMessagesSearchQuery, setMobileMessagesSearchQuery] = useState('');
+    const [navSearchQuery, setNavSearchQuery] = useState('');
 
     const { unreadCount } = useUnreadMessagesCount(user);
     const supabase = createClient();
@@ -129,13 +129,37 @@ export default function Navbar({ user, profile: initialProfile }) {
     useEffect(() => {
         setProfileMenuOpen(false);
         setSearchExpanded(false);
-        setMobileMessagesSearchQuery('');
+        setNavSearchQuery('');
     }, [pathname]);
 
     // Check if we are on a product details page
     const isProductPage = pathname?.startsWith('/marketplace/') && pathname !== '/marketplace/categories';
     const isMarketplacePage = pathname === '/marketplace';
     const isMessagesPage = pathname === '/dashboard/messages';
+    const isWishlistPage = pathname === '/dashboard/wishlist';
+    const isNotificationsPage = pathname === '/dashboard/notifications';
+    const isOrdersPage = pathname === '/dashboard/orders';
+    const isSellerListingsPage = pathname === '/dashboard/seller/listings';
+
+    const isTopBarSearchPage = isMessagesPage || isWishlistPage || isNotificationsPage || isOrdersPage || isSellerListingsPage;
+
+    const getTopBarSearchPlaceholder = () => {
+        if (isMessagesPage) return 'Search conversations...';
+        if (isWishlistPage) return 'Search saved items...';
+        if (isNotificationsPage) return 'Search notifications...';
+        if (isOrdersPage) return 'Search your orders...';
+        if (isSellerListingsPage) return 'Search your listings...';
+        return 'Search...';
+    };
+
+    const getSearchEventName = () => {
+        if (isMessagesPage) return 'kart:messages-search';
+        if (isWishlistPage) return 'kart:wishlist-search';
+        if (isNotificationsPage) return 'kart:notifications-search';
+        if (isOrdersPage) return 'kart:orders-search';
+        if (isSellerListingsPage) return 'kart:seller-listings-search';
+        return null;
+    };
 
     const isTransparent = isHomePage && !isScrolled;
 
@@ -156,10 +180,11 @@ export default function Navbar({ user, profile: initialProfile }) {
         router.refresh();
     };
 
-    const handleMobileMessagesSearchChange = (val) => {
-        setMobileMessagesSearchQuery(val);
-        if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('kart:messages-search', { detail: { query: val } }));
+    const handleNavSearchChange = (val) => {
+        setNavSearchQuery(val);
+        const eventName = getSearchEventName();
+        if (typeof window !== 'undefined' && eventName) {
+            window.dispatchEvent(new CustomEvent(eventName, { detail: { query: val } }));
         }
     };
 
@@ -191,14 +216,14 @@ export default function Navbar({ user, profile: initialProfile }) {
                         <div className="w-full">
                             <SearchBar placeholder="Search campus finds" showFilter={true} />
                         </div>
-                    ) : isMessagesPage ? (
+                    ) : isTopBarSearchPage ? (
                         <div className="w-full">
                             <SearchBar
-                                placeholder="Search conversations..."
+                                placeholder={getTopBarSearchPlaceholder()}
                                 showFilter={true}
                                 hideFilter={true}
-                                value={mobileMessagesSearchQuery}
-                                onChange={handleMobileMessagesSearchChange}
+                                value={navSearchQuery}
+                                onChange={handleNavSearchChange}
                                 rightContent={<NotificationBell isTransparent={false} />}
                             />
                         </div>

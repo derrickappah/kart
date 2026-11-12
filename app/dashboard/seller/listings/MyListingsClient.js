@@ -23,6 +23,15 @@ export default function MyListingsClient({ initialProducts }) {
     const [activeMenuId, setActiveMenuId] = useState(null);
 
     useEffect(() => {
+        const handleSellerListingsSearch = (e) => {
+            const q = e.detail?.query ?? '';
+            setSearchQuery(q);
+        };
+        window.addEventListener('kart:seller-listings-search', handleSellerListingsSearch);
+        return () => window.removeEventListener('kart:seller-listings-search', handleSellerListingsSearch);
+    }, []);
+
+    useEffect(() => {
         if (!searchQuery.trim()) {
             setDebouncedQuery('');
             setIsSearching(false);
@@ -104,7 +113,18 @@ export default function MyListingsClient({ initialProducts }) {
                 <div className="relative flex h-full min-h-screen w-full flex-col max-w-md lg:max-w-none mx-auto bg-white dark:bg-[#242428] shadow-2xl lg:shadow-none lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl overflow-hidden">
 
                 {/* Sticky Header with Home SearchBar & Tabs */}
-                <header className="sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
+                <div className="flex lg:hidden items-center gap-2 overflow-x-auto no-scrollbar px-4 py-2.5 border-b border-gray-100/50 dark:border-gray-800/30">
+                    {tabs.map((tab) => (
+                        <button
+                            key={tab}
+                            onClick={() => setActiveTab(tab)}
+                            className={`chip ${activeTab === tab ? 'chip-active' : 'chip-inactive'} whitespace-nowrap`}
+                        >
+                            {tab}
+                        </button>
+                    ))}
+                </div>
+                <header className="hidden lg:block sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
                     <SearchBar
                         placeholder="Search your listings"
                         showFilter={true}

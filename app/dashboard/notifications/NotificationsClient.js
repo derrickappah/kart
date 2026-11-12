@@ -236,6 +236,15 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
   const [hasMore, setHasMore]             = useState(initialNotifications.length >= PAGE_SIZE);
   const [error, setError]                 = useState(null);
   const [newArrivals, setNewArrivals]     = useState(0); // for aria-live
+
+  useEffect(() => {
+    const handleNotificationsSearch = (e) => {
+      const q = e.detail?.query ?? '';
+      setSearchQuery(q);
+    };
+    window.addEventListener('kart:notifications-search', handleNotificationsSearch);
+    return () => window.removeEventListener('kart:notifications-search', handleNotificationsSearch);
+  }, []);
   const router = useRouter();
   // Stable ref for the realtime channel so cleanup is reliable regardless of timing
   const channelRef = useRef(null);
@@ -472,7 +481,30 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
       </div>
 
       {/* ── Sticky Header with Home SearchBar ───────────────────────────── */}
-      <header className="sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
+      <div className="flex lg:hidden items-center justify-between px-4 py-2 border-b border-gray-100/50 dark:border-gray-800/30">
+        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Notifications</span>
+        {unreadCount > 0 && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              markAllAsRead();
+            }}
+            disabled={loading}
+            aria-label="Mark all notifications as read"
+            className="flex items-center gap-1 text-xs font-bold text-primary hover:underline transition-all disabled:opacity-50"
+          >
+            {loading && (
+              <DynamicLucideIcon
+                name="progress_activity"
+                size={12}
+                className="animate-spin"
+              />
+            )}
+            Mark all read
+          </button>
+        )}
+      </div>
+      <header className="hidden lg:block sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
         <SearchBar
           placeholder="Search notifications"
           showFilter={true}

@@ -26,6 +26,15 @@ export default function OrdersClient({ orders }) {
   const [isSearching, setIsSearching] = useState(false);
 
   useEffect(() => {
+    const handleOrdersSearch = (e) => {
+      const q = e.detail?.query ?? '';
+      setSearchQuery(q);
+    };
+    window.addEventListener('kart:orders-search', handleOrdersSearch);
+    return () => window.removeEventListener('kart:orders-search', handleOrdersSearch);
+  }, []);
+
+  useEffect(() => {
     if (!searchQuery.trim()) {
       setDebouncedQuery('');
       setIsSearching(false);
@@ -67,7 +76,18 @@ export default function OrdersClient({ orders }) {
         <div className="max-w-[440px] lg:max-w-none mx-auto min-h-screen flex flex-col bg-white dark:bg-[#242428] lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl shadow-sm overflow-hidden">
 
           {/* ── Sticky Header with Home SearchBar ── */}
-          <header className="sticky top-16 z-40 px-4 lg:px-6 py-4 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md border-b border-gray-100/50 dark:border-gray-800/30">
+          <div className="flex lg:hidden items-center gap-2 overflow-x-auto no-scrollbar px-4 py-2.5 border-b border-gray-100/50 dark:border-gray-800/30">
+            {FILTERS.map((f) => (
+              <button
+                key={f}
+                onClick={() => setActiveFilter(f)}
+                className={`chip ${activeFilter === f ? 'chip-active' : 'chip-inactive'} whitespace-nowrap`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+          <header className="hidden lg:block sticky top-16 z-40 px-4 lg:px-6 py-4 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md border-b border-gray-100/50 dark:border-gray-800/30">
           <SearchBar
             placeholder="Search your orders"
             showFilter={true}
