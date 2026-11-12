@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { flushSync } from 'react-dom';
 import Image from 'next/image';
 import Link from 'next/link';
 import InstantLink from './InstantLink';
@@ -19,6 +18,8 @@ export default function Navbar({ user, profile: initialProfile }) {
     const router = useRouter();
     const isHomePage = pathname === '/';
     const [isScrolled, setIsScrolled] = useState(false);
+    const fillRef = useRef(null);
+    const solidRef = useRef(false);
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
     const profileMenuRef = useRef(null);
 
@@ -54,6 +55,7 @@ export default function Navbar({ user, profile: initialProfile }) {
 
     useEffect(() => {
         if (!isHomePage) {
+            solidRef.current = false;
             setIsScrolled(false);
             return;
         }
@@ -67,20 +69,24 @@ export default function Navbar({ user, profile: initialProfile }) {
         const TRANSPARENT_AT = 280;
         const SOLID_AT = 300;
 
-        const update = () => {
+        // The fill's opacity is written straight to the DOM instead of going
+        // through React: a React commit is 1-3 frames (or a scheduler task)
+        // behind the scroll event, which pushed the fade to *after* the arrival
+        // at the top. The React state below only drives the icon colours, where a
+        // frame of lag is invisible because those already fade via
+        // transition-colors.
+        const apply = () => {
             const y = window.scrollY;
-            // flushSync: commit in this frame. Without it React's scheduler adds
-            // ~2-3 frames (~45ms) of lag before the fill even starts moving.
-            flushSync(() => {
-                setIsScrolled((solid) => (solid ? y > TRANSPARENT_AT : y > SOLID_AT));
-            });
+            const solid = solidRef.current ? y > TRANSPARENT_AT : y > SOLID_AT;
+            if (solid === solidRef.current) return;
+            solidRef.current = solid;
+            if (fillRef.current) fillRef.current.style.opacity = solid ? '1' : '0';
+            setIsScrolled(solid);
         };
-        // No rAF hop: scroll events are already coalesced to one per frame, and
-        // scheduling a frame *from* a scroll event delays the update past the
-        // paint that shows the new scroll position.
-        const handleScroll = update;
+        // No rAF hop: scroll events are already coalesced to one per frame.
+        const handleScroll = apply;
 
-        update();
+        apply();
         window.addEventListener('scroll', handleScroll, { passive: true });
         window.addEventListener('resize', handleScroll, { passive: true });
         return () => {
@@ -159,10 +165,10 @@ export default function Navbar({ user, profile: initialProfile }) {
                 GPU-composited so returning to the top is as quick as leaving it.
             */}
             <div
+                ref={fillRef}
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 -z-10 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-md transition-opacity ease-out motion-reduce:duration-0 dark:border-gray-800 dark:bg-[#242428]/95 ${
-                    isTransparent ? 'opacity-0 duration-100' : 'opacity-100 duration-200'
-                }`}
+                style={{ opacity: isTransparent ? 0 : 1 }}
+                className="pointer-events-none absolute inset-0 -z-10 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-md transition-opacity duration-150 ease-out motion-reduce:duration-0 dark:border-gray-800 dark:bg-[#242428]/95"
             />
             {/* MOBILE & TABLET NAVBAR (< lg): Strictly preserved */}
             {!isProductPage && (
