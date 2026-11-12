@@ -7,6 +7,7 @@ export const revalidate = 0;
 import { signout } from '../../auth/actions';
 import ManualActivationButton from './ManualActivationButton';
 import SellerDashboardClient from './SellerDashboardClient';
+import { checkIsSubscriptionFree } from '@/lib/subscription';
 
 export default async function SellerDashboard() {
     const supabase = await createClient();
@@ -79,13 +80,15 @@ export default async function SellerDashboard() {
 
     // Free trial calculation
     const freeListingsUsed = Math.max(profile?.free_listings_used ?? 0, (listings || []).length);
+    const isSubscriptionFree = await checkIsSubscriptionFree();
 
     return (
         <SellerDashboardClient
             user={user}
             profile={profile}
             listings={listings}
-            isSubscribed={isSubscribed}
+            isSubscribed={isSubscribed || isSubscriptionFree}
+            isSubscriptionFree={isSubscriptionFree}
             subscription={subscription}
             pendingSubscriptions={pendingSubscriptions}
             totalEarnings={totalEarnings}

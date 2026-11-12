@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
+import { checkIsSubscriptionFree } from '@/lib/subscription';
 
 /**
  * Server Action to create a seller product listing.
@@ -80,7 +81,9 @@ export async function createListingAction(listingData) {
         const totalProductsCount = productsCountRes.count ?? 0;
         const effectiveListingsCount = Math.max(freeListingsUsed, totalProductsCount);
 
-        if (!activeSub && effectiveListingsCount >= 3) {
+        const isSubscriptionFree = await checkIsSubscriptionFree();
+
+        if (!isSubscriptionFree && !activeSub && effectiveListingsCount >= 3) {
             return { 
                 success: false, 
                 error: 'Free trial limit reached (3 of 3 listings used). Please subscribe to continue posting listings.' 

@@ -81,6 +81,7 @@ export async function POST(request) {
         }
 
         await deleteCache('plans:subscription');
+        await deleteCache('system:is_subscription_free');
         return NextResponse.json({ success: true, plan });
     } catch (error) {
         console.error('[Plans API] Unexpected error:', error);
@@ -134,6 +135,7 @@ export async function PUT(request) {
         }
 
         await deleteCache('plans:subscription');
+        await deleteCache('system:is_subscription_free');
         return NextResponse.json({ success: true, plan });
     } catch (error) {
         console.error('[Plans API] Unexpected error:', error);
@@ -193,6 +195,7 @@ export async function DELETE(request) {
         }
 
         await deleteCache('plans:subscription');
+        await deleteCache('system:is_subscription_free');
         return NextResponse.json({ success: true });
     } catch (error) {
         console.error('[Plans API] Unexpected error:', error);

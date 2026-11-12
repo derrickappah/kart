@@ -49,6 +49,9 @@ export default function SubscriptionClient({ plans = [], currentSubscription = n
                 } else {
                     window.location.href = data.authorization_url;
                 }
+            } else if (data.redirectUrl) {
+                // Direct activation for free ($0) plan
+                router.push(data.redirectUrl);
             } else {
                 throw new Error('No payment URL received');
             }
@@ -251,7 +254,7 @@ export default function SubscriptionClient({ plans = [], currentSubscription = n
                             >
                                 {loading ? 'Processing...' : (
                                     isActive ? (isCurrentPlan ? 'Current Plan' : 'Active Plan') :
-                                        (isPending ? 'Pending Payment' : (plan.price === 0 ? 'Get Started' : 'Upgrade Now'))
+                                        (isPending ? 'Pending Payment' : (parseFloat(plan.price || 0) <= 0 ? 'Activate Plan (Free)' : 'Upgrade Now'))
                                 )}
                             </button>
                         </div>

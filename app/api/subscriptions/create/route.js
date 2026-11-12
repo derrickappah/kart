@@ -62,6 +62,40 @@ export async function POST(request) {
     const endDate = new Date();
     endDate.setMonth(endDate.getMonth() + plan.duration_months);
 
+    // If plan price is 0 (or free), immediately activate subscription without payment gateway
+    const planPrice = parseFloat(plan.price || 0);
+    if (planPrice <= 0) {
+      const { data: freeSubscription, error: freeSubError } = await supabase
+        .from('subscriptions')
+        .insert({
+          user_id: user.id,
+          plan_id: plan.id,
+          status: 'Active',
+          start_date: startDate.toISOString(),
+          end_date: endDate.toISOString(),
+          auto_renew: false,
+          payment_reference: `free_plan_${Date.now()}`
+        })
+        .select()
+        .single();
+
+      if (freeSubError) {
+        console.error('Error activating free subscription:', freeSubError);
+        return NextResponse.json({ error: 'Failed to activate free subscription' }, { status: 500 });
+      }
+
+      const redirectUrl = isApp
+        ? `${process.env.NEXT_PUBLIC_APP_URL || (request.headers.get('origin') || 'http://localhost:3000')}/api/payment-redirect?path=checkout-success&subscriptionId=${freeSubscription.id}`
+        : `${process.env.NEXT_PUBLIC_APP_URL || (request.headers.get('origin') || 'http://localhost:3000')}/subscriptions/success?subscriptionId=${freeSubscription.id}`;
+
+      return NextResponse.json({
+        success: true,
+        redirectUrl,
+        subscriptionId: freeSubscription.id,
+        isFree: true
+      });
+    }
+
     // Create subscription record (pending payment)
     const { data: subscription, error: subError } = await supabase
       .from('subscriptions')

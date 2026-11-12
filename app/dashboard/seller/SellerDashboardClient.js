@@ -14,6 +14,7 @@ export default function SellerDashboardClient({
     profile,
     listings,
     isSubscribed,
+    isSubscriptionFree = false,
     subscription,
     pendingSubscriptions,
     totalEarnings,
@@ -218,7 +219,7 @@ export default function SellerDashboardClient({
                     </section>
 
                     {/* Subscriptions Status / Alerts */}
-                    {(visiblePendingSubs.length > 0 || !isSubscribed || daysUntilExpiry <= 7 || (!profile?.is_verified && profile?.verification_status !== 'Approved')) && (
+                    {(visiblePendingSubs.length > 0 || (!isSubscribed && !isSubscriptionFree) || (isSubscribed && !isSubscriptionFree && daysUntilExpiry <= 7) || (!profile?.is_verified && profile?.verification_status !== 'Approved')) && (
                         <section className="space-y-4">
                             <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 px-1 uppercase tracking-widest leading-none">Important Alerts</h3>
 

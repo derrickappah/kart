@@ -23,6 +23,7 @@ export default function CreateListingPage() {
     const [subscriptionStatus, setSubscriptionStatus] = useState(null);
     const [verificationStatus, setVerificationStatus] = useState(null);
     const [freeListingsUsed, setFreeListingsUsed] = useState(0);
+    const [isSubscriptionFree, setIsSubscriptionFree] = useState(false);
     const [checkingSubscription, setCheckingSubscription] = useState(true);
     const [sourceModal, setSourceModal] = useState({
         isOpen: false,
@@ -113,8 +114,8 @@ export default function CreateListingPage() {
                     return;
                 }
 
-                // Fetch subscriptions, profile, and products count in parallel
-                const [subsResult, profileResult, productsCountResult] = await Promise.all([
+                // Fetch subscriptions, profile, products count, and subscription plans in parallel
+                const [subsResult, profileResult, productsCountResult, plansResult] = await Promise.all([
                     supabase
                         .from('subscriptions')
                         .select('*, plan:subscription_plans(*)')
@@ -128,11 +129,17 @@ export default function CreateListingPage() {
                     supabase
                         .from('products')
                         .select('*', { count: 'exact', head: true })
-                        .eq('seller_id', user.id)
+                        .eq('seller_id', user.id),
+                    supabase
+                        .from('subscription_plans')
+                        .select('price')
                 ]);
 
                 const allSubscriptions = subsResult.data;
                 const profile = profileResult.data;
+                const plans = plansResult.data || [];
+                const allPlansFree = plans.length > 0 && plans.every(p => parseFloat(p.price || 0) <= 0);
+                setIsSubscriptionFree(allPlansFree);
                 const usedFromProfile = profile?.free_listings_used ?? 0;
                 const totalCreated = productsCountResult?.count ?? 0;
                 const effectiveUsed = Math.max(usedFromProfile, totalCreated);
@@ -475,7 +482,7 @@ export default function CreateListingPage() {
         return <LoadingScreen message="Checking access..." fullScreen={false} />;
     }
 
-    if (subscriptionStatus !== 'active' && freeListingsUsed >= 3) {
+    if (!isSubscriptionFree && subscriptionStatus !== 'active' && freeListingsUsed >= 3) {
         return (
             <main className="bg-white dark:bg-[#242428] min-h-screen flex flex-col items-center justify-center p-6 text-center">
                 <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center text-primary mb-6">
@@ -522,7 +529,7 @@ export default function CreateListingPage() {
             {/* Main Content Area */}
             <form onSubmit={handleSubmit} className="flex-1 pb-36 relative max-w-[430px] mx-auto w-full">
                 {/* Free Trial Banner */}
-                {subscriptionStatus !== 'active' && (
+                {!isSubscriptionFree && subscriptionStatus !== 'active' && (
                     <div className="mx-4 mb-4 p-3.5 bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-transparent border border-amber-500/30 rounded-2xl flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
