@@ -100,6 +100,15 @@ export default function LayoutWrapper({ children }) {
         }
     }, [profileStatus?.banned, pathname, router]);
 
+    /**
+     * Keep the pre-paint `has-session` hint honest. A stale/expired cookie would
+     * otherwise leave the guest buttons hidden behind a placeholder forever.
+     */
+    useEffect(() => {
+        if (user === undefined || typeof document === 'undefined') return;
+        document.documentElement.classList.toggle('has-session', Boolean(user));
+    }, [user]);
+
     // Maintenance mode redirect (skip for admins and exempt paths)
     useEffect(() => {
         const isExempt =

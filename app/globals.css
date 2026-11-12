@@ -38,6 +38,19 @@ html {
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * Auth-dependent chrome on statically cached pages.
+ * `has-session` is set by the inline script in the root layout, before first
+ * paint, so a signed-in refresh never flashes the guest buttons.
+ */
+html.has-session .guest-only {
+  display: none !important;
+}
+
+html:not(.has-session) .session-only {
+  display: none !important;
+}
+
 body {
   min-height: 100vh;
   max-width: 100vw;

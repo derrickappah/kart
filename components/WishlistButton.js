@@ -33,10 +33,11 @@ export default function WishlistButton({ productId, initialIsSaved }) {
 
         if (loading) return;
 
-        // Create client per-interaction to ensure fresh session context
+        // Read the session from the cookie-backed auth store (local, no network
+        // round trip) — the token itself is refreshed by middleware.
         const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.user) {
             router.push('/login');
             return;
         }

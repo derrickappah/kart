@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import useSWR from 'swr';
-import { createClient } from '@/utils/supabase/client';
+import { useSessionUserId } from './useSessionUserId';
 
 const WISHLIST_KEY = '/api/wishlist';
 const STORAGE_KEY = 'kart:wishlist-ids';
@@ -43,29 +43,9 @@ const fetcher = async (url) => {
  * the server render product grids without knowing who the visitor is.
  */
 export function useWishlistIds() {
-    const [supabase] = useState(() => createClient());
-    const [userId, setUserId] = useState(undefined);
-
-    useEffect(() => {
-        let active = true;
-        supabase.auth
-            .getSession()
-            .then(({ data }) => {
-                if (active) setUserId(data?.session?.user?.id ?? null);
-            })
-            .catch(() => {
-                if (active) setUserId(null);
-            });
-
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-            if (active) setUserId(session?.user?.id ?? null);
-        });
-
-        return () => {
-            active = false;
-            subscription.unsubscribe();
-        };
-    }, [supabase]);
+    // Shared tab-wide subscription — one session read no matter how many hearts
+    // are on screen.
+    const userId = useSessionUserId();
 
     const { data, mutate } = useSWR(userId ? WISHLIST_KEY : null, fetcher, {
         fallbackData: readStoredIds(),

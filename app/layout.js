@@ -74,6 +74,15 @@ export default function RootLayout({ children }) {
         <script
           dangerouslySetInnerHTML={{
             __html: `
+              // Session hint, applied before first paint: the home/marketplace
+              // HTML is static for everyone, so without this a signed-in refresh
+              // paints the guest navbar and swaps it once JS boots. CSS hides
+              // the guest controls and shows a sized placeholder instead.
+              try {
+                if (/(^|;\\s*)sb-[^=;]*-auth-token/.test(document.cookie)) {
+                  document.documentElement.classList.add('has-session');
+                }
+              } catch (e) {}
               window.deferredPWAInstallPrompt = null;
               window.addEventListener('beforeinstallprompt', function(e) {
                 e.preventDefault();

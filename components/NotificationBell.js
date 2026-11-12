@@ -2,40 +2,33 @@
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import { useEffect, useRef, useState } from 'react';
 import { createClient } from '../utils/supabase/client';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
 import { useRouter } from 'next/navigation';
 
 export default function NotificationBell({ isTransparent = false }) {
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading]         = useState(true);
   const router = useRouter();
 
   // Stable Supabase client: created once per component instance, never re-created.
   const [supabase] = useState(() => createClient());
+  const userId = useSessionUserId();
 
   useEffect(() => {
+    if (!userId) return;
+
     let insertChannel;
     let updateChannel;
     let cancelled = false;
 
     const init = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      const user = session?.user;
-      if (!user || cancelled) {
-        setLoading(false);
-        return;
-      }
-
       // Fetch initial unread count
       const { count } = await supabase
         .from('notifications')
         .select('*', { count: 'exact', head: true })
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .eq('is_read', false);
 
-      if (!cancelled) {
-        setUnreadCount(count || 0);
-        setLoading(false);
-      }
+      if (!cancelled) setUnreadCount(count || 0);
 
       // Subscribe to new notifications (INSERT)
       insertChannel = supabase
@@ -46,7 +39,7 @@ export default function NotificationBell({ isTransparent = false }) {
             event: 'INSERT',
             schema: 'public',
             table: 'notifications',
-            filter: `user_id=eq.${user.id}`,
+            filter: `user_id=eq.${userId}`,
           },
           () => {
             if (!cancelled) setUnreadCount((prev) => prev + 1);
@@ -63,14 +56,14 @@ export default function NotificationBell({ isTransparent = false }) {
             event: 'UPDATE',
             schema: 'public',
             table: 'notifications',
-            filter: `user_id=eq.${user.id}`,
+            filter: `user_id=eq.${userId}`,
           },
           async () => {
             if (cancelled) return;
             const { count: newCount } = await supabase
               .from('notifications')
               .select('*', { count: 'exact', head: true })
-              .eq('user_id', user.id)
+              .eq('user_id', userId)
               .eq('is_read', false);
             if (!cancelled) setUnreadCount(newCount || 0);
           }
@@ -81,14 +74,14 @@ export default function NotificationBell({ isTransparent = false }) {
             event: 'DELETE',
             schema: 'public',
             table: 'notifications',
-            filter: `user_id=eq.${user.id}`,
+            filter: `user_id=eq.${userId}`,
           },
           async () => {
             if (cancelled) return;
             const { count: newCount } = await supabase
               .from('notifications')
               .select('*', { count: 'exact', head: true })
-              .eq('user_id', user.id)
+              .eq('user_id', userId)
               .eq('is_read', false);
             if (!cancelled) setUnreadCount(newCount || 0);
           }
@@ -103,7 +96,7 @@ export default function NotificationBell({ isTransparent = false }) {
       if (insertChannel) supabase.removeChannel(insertChannel);
       if (updateChannel) supabase.removeChannel(updateChannel);
     };
-  }, [supabase]);
+  }, [supabase, userId]);
 
   // Badge label: cap display at 99 for readability, show the full count to screen readers
   const displayCount = unreadCount > 99 ? '99+' : String(unreadCount);
@@ -127,8 +120,8 @@ export default function NotificationBell({ isTransparent = false }) {
         className={isTransparent ? 'text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]' : 'text-gray-900 dark:text-white'}
       />
 
-      {/* Badge — shown once loading is done and there are unread items */}
-      {!loading && unreadCount > 0 && (
+      {/* Badge — only once the count is known and there are unread items */}
+      {unreadCount > 0 && (
         <span
           aria-hidden="true"
           className={`absolute flex items-center justify-center rounded-full bg-red-500 font-bold leading-none text-white ${

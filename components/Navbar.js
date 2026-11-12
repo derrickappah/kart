@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import Image from 'next/image';
 import Link from 'next/link';
 import InstantLink from './InstantLink';
@@ -57,18 +58,27 @@ export default function Navbar({ user, profile: initialProfile }) {
             return;
         }
 
-        // Very small threshold + rAF throttle: the bar flips to transparent the
-        // instant the page is back near the top instead of waiting for the
-        // scroll to fully settle.
-        let frame = 0;
+        // The hero sits under the bar for its whole height (~380-480px), so the
+        // bar can be transparent for all of it and only fill in once the hero has
+        // scrolled away. Using the hero as the trigger (instead of "y <= 20px")
+        // means the fade is already finished by the time you reach the top,
+        // instead of starting after you have arrived. The second threshold adds
+        // hysteresis so the bar cannot flicker at the boundary.
+        const TRANSPARENT_AT = 280;
+        const SOLID_AT = 300;
+
         const update = () => {
-            frame = 0;
-            setIsScrolled(window.scrollY > 8);
+            const y = window.scrollY;
+            // flushSync: commit in this frame. Without it React's scheduler adds
+            // ~2-3 frames (~45ms) of lag before the fill even starts moving.
+            flushSync(() => {
+                setIsScrolled((solid) => (solid ? y > TRANSPARENT_AT : y > SOLID_AT));
+            });
         };
-        const handleScroll = () => {
-            if (frame) return;
-            frame = requestAnimationFrame(update);
-        };
+        // No rAF hop: scroll events are already coalesced to one per frame, and
+        // scheduling a frame *from* a scroll event delays the update past the
+        // paint that shows the new scroll position.
+        const handleScroll = update;
 
         update();
         window.addEventListener('scroll', handleScroll, { passive: true });
@@ -76,7 +86,6 @@ export default function Navbar({ user, profile: initialProfile }) {
         return () => {
             window.removeEventListener('scroll', handleScroll);
             window.removeEventListener('resize', handleScroll);
-            if (frame) cancelAnimationFrame(frame);
         };
     }, [isHomePage]);
 
@@ -152,7 +161,7 @@ export default function Navbar({ user, profile: initialProfile }) {
             <div
                 aria-hidden="true"
                 className={`pointer-events-none absolute inset-0 -z-10 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-md transition-opacity ease-out motion-reduce:duration-0 dark:border-gray-800 dark:bg-[#242428]/95 ${
-                    isTransparent ? 'opacity-0 duration-150' : 'opacity-100 duration-200'
+                    isTransparent ? 'opacity-0 duration-100' : 'opacity-100 duration-200'
                 }`}
             />
             {/* MOBILE & TABLET NAVBAR (< lg): Strictly preserved */}
@@ -438,18 +447,29 @@ export default function Navbar({ user, profile: initialProfile }) {
                         </div>
                     ) : (
                         <div className="flex items-center gap-2 shrink-0">
-                            <Link
-                                href="/login"
-                                className="h-10 px-4 rounded-xl text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center justify-center"
-                            >
-                                Sign In
-                            </Link>
-                            <Link
-                                href="/signup"
-                                className="h-10 px-4 rounded-xl bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-sm font-bold shadow-sm hover:opacity-90 transition-opacity flex items-center justify-center"
-                            >
-                                Get Started
-                            </Link>
+                            {/*
+                                Sized placeholders, and the guest buttons behind
+                                `guest-only`. CSS picks one from the pre-paint
+                                `has-session` hint so a signed-in refresh shows
+                                the right shape instead of "Sign In" and a jump.
+                            */}
+                            <span aria-hidden="true" className="session-only inline-block h-10 w-10 rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" />
+                            <span aria-hidden="true" className="session-only inline-block h-10 w-10 rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" />
+                            <span aria-hidden="true" className="session-only inline-block h-10 w-[165px] rounded-full bg-gray-100 dark:bg-gray-800 animate-pulse" />
+                            <div className="guest-only flex items-center gap-2">
+                                <Link
+                                    href="/login"
+                                    className="h-10 px-4 rounded-xl text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center justify-center"
+                                >
+                                    Sign In
+                                </Link>
+                                <Link
+                                    href="/signup"
+                                    className="h-10 px-4 rounded-xl bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-sm font-bold shadow-sm hover:opacity-90 transition-opacity flex items-center justify-center"
+                                >
+                                    Get Started
+                                </Link>
+                            </div>
                         </div>
                     )}
                 </div>
