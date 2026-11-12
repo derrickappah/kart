@@ -567,34 +567,25 @@ export default function CreateListingPage() {
     }
 
     return (
-        <main className="bg-white dark:bg-[#242428] font-display text-gray-900 dark:text-white min-h-screen flex flex-col pt-3">
-            {/* Top Navigation Bar with Close / Cancel */}
-            <header className="sticky top-0 z-40 bg-white/90 dark:bg-[#242428]/90 backdrop-blur-md px-4 py-2 flex items-center justify-between max-w-[430px] mx-auto w-full border-b border-gray-100/80 dark:border-gray-800/80 mb-2">
-                <button
-                    type="button"
-                    onClick={handleClose}
-                    disabled={loading}
-                    className="size-10 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-95 transition-all disabled:opacity-50 -ml-2"
-                    title="Close"
-                    aria-label="Close creation"
-                >
-                    <DynamicLucideIcon name="close" className="text-2xl" />
-                </button>
-                <h1 className="text-base font-bold text-gray-900 dark:text-white tracking-tight">
-                    Create Listing
-                </h1>
-                <button
-                    type="button"
-                    onClick={handleClose}
-                    disabled={loading}
-                    className="text-xs font-semibold text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white px-2 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
-                >
-                    Cancel
-                </button>
-            </header>
-
+        <main className="bg-white dark:bg-[#242428] font-display text-gray-900 dark:text-white min-h-screen flex flex-col pt-4">
             {/* Main Content Area */}
             <form onSubmit={handleSubmit} className="flex-1 pb-36 relative max-w-[430px] mx-auto w-full">
+                {/* Header with Close Button */}
+                <div className="px-4 mb-2 flex items-center justify-between">
+                    <button
+                        type="button"
+                        onClick={handleClose}
+                        disabled={loading}
+                        className="size-10 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
+                        title="Close"
+                        aria-label="Close creation"
+                    >
+                        <DynamicLucideIcon name="close" className="text-2xl" />
+                    </button>
+                    <h1 className="text-lg font-extrabold text-gray-900 dark:text-white flex-1 text-center pr-10">
+                        Create Listing
+                    </h1>
+                </div>
                 {/* Free Trial Banner */}
                 {!isSubscriptionFree && subscriptionStatus !== 'active' && (
                     <div className="mx-4 mb-4 p-3.5 bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-transparent border border-amber-500/30 rounded-2xl flex items-center justify-between gap-3">
