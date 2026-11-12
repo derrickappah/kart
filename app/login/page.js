@@ -213,7 +213,7 @@ function LoginForm() {
                 <div className="text-center">
                     <h1 className="text-[#24282D] dark:text-white text-2xl font-bold leading-tight">Welcome back</h1>
                     <p className="text-[#4f8596] mt-1.5 text-sm">
-                        {authMode === 'magic-link' ? 'Sign in password-free with a single click' : ''}
+                        {authMode === 'magic-link' ? 'Sign in password-free with a single click' : 'Log in to browse the marketplace'}
                     </p>
                 </div>
 
