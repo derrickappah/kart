@@ -45,12 +45,21 @@ const ILLUSTRATIONS = {
     src: '/empty-states/wallet.png',
     alt: 'Empty wallet transactions illustration',
   },
+  verifyIdentity: {
+    src: '/empty-states/verify-identity.png',
+    alt: 'Identity verification illustration',
+  },
+  verificationPending: {
+    src: '/empty-states/verification-pending.png',
+    alt: 'Verification review in progress illustration',
+  },
 };
 
 const SIZE_CLASSES = {
   sm: 'w-28 h-28',
   md: 'w-32 h-32 sm:w-36 sm:h-36',
   lg: 'w-36 h-36 sm:w-40 sm:h-40',
+  xl: 'w-44 h-44 sm:w-52 sm:h-52',
 };
 
 /**
