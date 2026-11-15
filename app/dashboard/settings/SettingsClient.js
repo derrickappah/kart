@@ -7,21 +7,38 @@ import { signout } from '../../auth/actions';
 import DeleteAccountModal from '@/components/DeleteAccountModal';
 import { formatPhoneDisplay, getWhatsAppUrl } from '@/utils/phoneUtils';
 import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
+import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { clearAllUserCaches, usePersistedSWR } from '@/lib/clientCache';
+import { fetchSettingsBundle } from '@/lib/accountBundles';
 
-export default function SettingsClient({ initialProfile, initialUser, whatsappSupportNumber = '0500502158' }) {
+export default function SettingsClient({ initialProfile, initialUser, whatsappSupportNumber: initialWhatsappNumber }) {
   const router = useRouter();
+  const userId = useSessionUserId();
+  const { data: fetchedBundle, isBootstrapping } = usePersistedSWR(
+    'settings-bundle',
+    initialProfile !== undefined ? null : userId,
+    fetchSettingsBundle,
+    { requireAuth: initialProfile === undefined }
+  );
+
+  const activeProfile = initialProfile !== undefined ? initialProfile : fetchedBundle?.profile;
+  const activeUser = initialUser !== undefined ? initialUser : fetchedBundle?.user;
+  const whatsappSupportNumber = initialWhatsappNumber || fetchedBundle?.whatsappSupportNumber || '+233500502158';
+
   const [loading, setLoading] = useState({});
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
 
   // Profile form state
   const [profileData, setProfileData] = useState({
-    display_name: initialProfile?.display_name || initialUser?.user_metadata?.full_name || '',
-    email: initialProfile?.email || initialUser?.email || '',
-    phone: initialProfile?.phone || initialUser?.phone || '',
-    phone_verified: Boolean(initialProfile?.phone_verified),
-    campus: initialProfile?.campus || '',
+    display_name: activeProfile?.display_name || activeUser?.user_metadata?.full_name || '',
+    email: activeProfile?.email || activeUser?.email || '',
+    phone: activeProfile?.phone || activeUser?.phone || '',
+    phone_verified: Boolean(activeProfile?.phone_verified),
+    campus: activeProfile?.campus || '',
   });
+  const [prevActiveProfile, setPrevActiveProfile] = useState(activeProfile);
 
   // Deletion request state
   const [deletionRequest, setDeletionRequest] = useState(null);
@@ -29,7 +46,21 @@ export default function SettingsClient({ initialProfile, initialUser, whatsappSu
   const [loadingDeletion, setLoadingDeletion] = useState(true);
 
   // Delivery PIN configuration state
-  const [hasPin, setHasPin] = useState(!!initialProfile?.delivery_pin_hash);
+  const [hasPin, setHasPin] = useState(!!activeProfile?.delivery_pin_hash);
+
+  if (activeProfile !== prevActiveProfile) {
+    setPrevActiveProfile(activeProfile);
+    if (activeProfile || activeUser) {
+      setProfileData({
+        display_name: activeProfile?.display_name || activeUser?.user_metadata?.full_name || '',
+        email: activeProfile?.email || activeUser?.email || '',
+        phone: activeProfile?.phone || activeUser?.phone || '',
+        phone_verified: Boolean(activeProfile?.phone_verified),
+        campus: activeProfile?.campus || '',
+      });
+      setHasPin(!!activeProfile?.delivery_pin_hash);
+    }
+  }
 
   // PWA Install state
   const [deferredPrompt, setDeferredPrompt] = useState(null);
@@ -107,8 +138,10 @@ export default function SettingsClient({ initialProfile, initialUser, whatsappSu
     }
   };
 
-  // Fetch deletion request status and PIN status on mount
+  // Fetch deletion request status and PIN status once session is ready
   useEffect(() => {
+    if (initialProfile === undefined && !userId) return;
+
     const fetchDeletionStatus = async () => {
       try {
         const response = await fetch('/api/account/request-deletion');
@@ -137,7 +170,7 @@ export default function SettingsClient({ initialProfile, initialUser, whatsappSu
 
     fetchDeletionStatus();
     fetchPinStatus();
-  }, []);
+  }, [initialProfile, userId]);
 
   const handleDeletionSuccess = (request) => {
     setDeletionRequest(request);
@@ -145,8 +178,16 @@ export default function SettingsClient({ initialProfile, initialUser, whatsappSu
     setTimeout(() => setSuccess(null), 5000);
   };
 
+  if (initialProfile === undefined && (isBootstrapping || userId === null)) {
+    return (
+      <DesktopDashboardShell user={activeUser} profile={activeProfile}>
+        <DashboardShellSkeleton rows={5} />
+      </DesktopDashboardShell>
+    );
+  }
+
   return (
-    <DesktopDashboardShell user={initialUser} profile={initialProfile}>
+    <DesktopDashboardShell user={activeUser} profile={activeProfile}>
       <div className="bg-white dark:bg-[#242428] font-display text-slate-900 dark:text-white min-h-screen flex flex-col antialiased transition-colors duration-200">
 
         {/* Main Content */}
@@ -213,7 +254,7 @@ export default function SettingsClient({ initialProfile, initialUser, whatsappSu
                 <span className="text-base font-semibold text-slate-900 dark:text-white">Seller Verification</span>
               </div>
               <div className="flex items-center gap-2">
-                {(initialProfile?.is_verified || initialProfile?.verification_status === 'Approved') ? (
+                {(activeProfile?.is_verified || activeProfile?.verification_status === 'Approved') ? (
                   <div className="flex items-center gap-1 bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded-full border border-green-200 dark:border-green-900/50">
                     <DynamicLucideIcon name="verified" style={{ fontVariationSettings: "'FILL' 1" }} className="text-[14px] text-green-700 dark:text-green-400" />
                     <span className="text-xs font-bold text-green-700 dark:text-green-400">Verified</span>
@@ -443,7 +484,10 @@ export default function SettingsClient({ initialProfile, initialUser, whatsappSu
         {/* Footer Actions */}
         <div className="pt-4 pb-12 flex flex-col items-center gap-6">
           <button
-            onClick={() => signout()}
+            onClick={() => {
+              clearAllUserCaches();
+              signout();
+            }}
             className="w-full bg-white dark:bg-[#1E292B] border border-red-100 dark:border-red-900/30 text-red-600 dark:text-red-400 font-bold py-4 rounded-xl shadow-sm active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
           >
             <DynamicLucideIcon name="logout" className="text-lg" />

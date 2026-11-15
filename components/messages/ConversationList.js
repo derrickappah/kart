@@ -1,7 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import EmptyStateIllustration from '@/components/EmptyStateIllustration';
-import useSWR from 'swr';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { createClient } from '../../utils/supabase/client';
 import { broadcastMessagesRead } from '@/app/hooks/useUnreadMessagesCount';
@@ -11,6 +10,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import SearchBar from '../SearchBar';
 import { getAvatarUrl } from '@/utils/avatar';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { usePersistedSWR } from '@/lib/clientCache';
 
 const supabase = createClient();
 
@@ -18,76 +19,76 @@ const getMessagePreview = (content) => {
     return getMessageSnippet(content);
 };
 
-const fetchConversations = async () => {
+export const fetchConversations = async (userId) => {
     try {
-        // Local session read keeps the inbox snappy (no auth round trip first).
-        const { data: { session }, error: userError } = await supabase.auth.getSession();
-        const user = session?.user;
-        if (userError || !user) return { user: null, conversations: [] };
+        let activeUserId = userId;
+        if (!activeUserId) {
+            const { data: { session }, error: userError } = await supabase.auth.getSession();
+            if (userError || !session?.user) return { user: null, conversations: [] };
+            activeUserId = session.user.id;
+        }
 
         const { data: convs, error } = await supabase
             .from('conversations')
             .select('*')
-            .contains('participants', [user.id])
+            .contains('participants', [activeUserId])
             .order('updated_at', { ascending: false });
 
         let convsToProcess = [];
         if (error || !convs) {
             const { data: fallbackConvs } = await supabase.from('conversations').select('*').order('updated_at', { ascending: false });
-            convsToProcess = (fallbackConvs || []).filter(c => Array.isArray(c.participants) && c.participants.includes(user.id));
+            convsToProcess = (fallbackConvs || []).filter(c => Array.isArray(c.participants) && c.participants.includes(activeUserId));
         } else {
             convsToProcess = convs;
         }
 
-        if (!convsToProcess || convsToProcess.length === 0) return { user, conversations: [] };
+        if (!convsToProcess || convsToProcess.length === 0) return { user: { id: activeUserId }, conversations: [] };
 
-        const otherUserIds = [...new Set(convsToProcess.map(c => c.participants?.find(p => p !== user.id)).filter(Boolean))];
+        const convIds = convsToProcess.map(c => c.id);
+        const otherUserIds = [...new Set(convsToProcess.map(c => c.participants?.find(p => p !== activeUserId)).filter(Boolean))];
         const productIds = [...new Set(convsToProcess.map(c => c.product_id).filter(Boolean))];
 
-        const [profilesResult, productsResult] = await Promise.all([
+        // Single batched query across all conversations eliminates N+1 message waterfalls
+        const [profilesResult, productsResult, messagesResult] = await Promise.all([
             otherUserIds.length > 0
                 ? supabase.from('profiles').select('id, display_name, email, avatar_url').in('id', otherUserIds)
                 : Promise.resolve({ data: [] }),
             productIds.length > 0
                 ? supabase.from('products').select('id, title, image_url').in('id', productIds)
-                : Promise.resolve({ data: [] })
+                : Promise.resolve({ data: [] }),
+            supabase
+                .from('messages')
+                .select('conversation_id, content, created_at, sender_id, is_read')
+                .in('conversation_id', convIds)
+                .order('created_at', { ascending: false })
+                .limit(Math.max(100, convIds.length * 10)),
         ]);
 
         const profilesMap = (profilesResult.data || []).reduce((acc, p) => ({ ...acc, [p.id]: p }), {});
         const productsMap = (productsResult.data || []).reduce((acc, p) => ({ ...acc, [p.id]: p }), {});
 
-        const enrichedConvs = await Promise.all(convsToProcess.map(async (c) => {
-            const otherUserId = c.participants?.find(p => p !== user.id);
-            try {
-                const { data: msgs } = await supabase
-                    .from('messages')
-                    .select('content, created_at, sender_id, is_read')
-                    .eq('conversation_id', c.id)
-                    .order('created_at', { ascending: false })
-                    .limit(20);
-
-                const messageList = msgs || [];
-                const lastMsg = messageList[0] || null;
-                const unreadCount = messageList.filter(m => m.sender_id !== user.id && m.is_read !== true).length;
-
-                return {
-                    ...c,
-                    otherUser: profilesMap[otherUserId] || { display_name: 'Unknown User', email: '', avatar_url: null },
-                    product: productsMap[c.product_id] || null,
-                    lastMessage: lastMsg,
-                    unreadCount: unreadCount
-                };
-            } catch (err) {
-                console.error('Error fetching messages for conversation', c.id, err);
-                return {
-                    ...c,
-                    otherUser: profilesMap[otherUserId] || { display_name: 'Unknown User', email: '', avatar_url: null },
-                    product: productsMap[c.product_id] || null,
-                    lastMessage: null,
-                    unreadCount: 0
-                };
+        const lastMessageByConv = {};
+        const unreadByConv = {};
+        for (const msg of (messagesResult.data || [])) {
+            const cid = msg.conversation_id;
+            if (!lastMessageByConv[cid]) {
+                lastMessageByConv[cid] = msg;
             }
-        }));
+            if (msg.sender_id !== activeUserId && msg.is_read !== true) {
+                unreadByConv[cid] = (unreadByConv[cid] || 0) + 1;
+            }
+        }
+
+        const enrichedConvs = convsToProcess.map((c) => {
+            const otherUserId = c.participants?.find(p => p !== activeUserId);
+            return {
+                ...c,
+                otherUser: profilesMap[otherUserId] || { display_name: 'Unknown User', email: '', avatar_url: null },
+                product: productsMap[c.product_id] || null,
+                lastMessage: lastMessageByConv[c.id] || null,
+                unreadCount: unreadByConv[c.id] || 0,
+            };
+        });
 
         // Sort by the latest message timestamp (or conversation updated_at / created_at)
         enrichedConvs.sort((a, b) => {
@@ -96,7 +97,7 @@ const fetchConversations = async () => {
             return timeB - timeA;
         });
 
-        return { user, conversations: enrichedConvs };
+        return { user: { id: activeUserId }, conversations: enrichedConvs };
     } catch (err) {
         console.error('fetchConversations error:', err);
         return { user: null, conversations: [] };
@@ -105,14 +106,20 @@ const fetchConversations = async () => {
 
 export default function ConversationList({ isDesktopSplitView = false }) {
     const pathname = usePathname();
+    const userId = useSessionUserId();
     const [searchQuery, setSearchQuery] = useState('');
 
-    const { data, isLoading, mutate } = useSWR('conversations', fetchConversations, {
-        revalidateOnFocus: true,
-        revalidateOnMount: true,
-        revalidateOnReconnect: true,
-        dedupingInterval: 500,
-    });
+    const { data, isBootstrapping, mutate } = usePersistedSWR(
+        'conversations',
+        userId,
+        fetchConversations,
+        {
+            requireAuth: true,
+            revalidateOnFocus: true,
+            dedupingInterval: 2000,
+        }
+    );
+    const isLoading = isBootstrapping || userId === undefined;
 
     const conversations = data?.conversations || [];
 

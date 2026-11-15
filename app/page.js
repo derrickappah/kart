@@ -57,6 +57,7 @@ async function FeaturedSection({ featuredProducts, latestProducts }) {
             <InstantLink
               key={product.id}
               href={`/marketplace/${product.id}`}
+              productPreview={product}
               className="group flex flex-col gap-2 relative h-full w-full cursor-pointer"
             >
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-gray-100 dark:bg-[#2d2d32] border dark:border-gray-700/50">

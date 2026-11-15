@@ -3,8 +3,32 @@
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { usePersistedSWR } from '@/lib/clientCache';
+import { fetchSubscriptionsBundle } from '@/lib/accountBundles';
 
-export default function SubscriptionClient({ plans = [], currentSubscription = null, freeListingsUsed = 0 }) {
+export default function SubscriptionClient({
+    plans: initialPlans,
+    currentSubscription: initialCurrentSubscription,
+    freeListingsUsed: initialFreeListingsUsed,
+}) {
+    const userId = useSessionUserId();
+    const { data: fetchedBundle, isBootstrapping } = usePersistedSWR(
+        'subscriptions-bundle',
+        initialPlans !== undefined ? null : userId,
+        fetchSubscriptionsBundle,
+        { requireAuth: false }
+    );
+
+    const plans = initialPlans !== undefined ? initialPlans : (fetchedBundle?.plans || []);
+    const currentSubscription = initialCurrentSubscription !== undefined
+        ? initialCurrentSubscription
+        : (fetchedBundle?.currentSubscription || null);
+    const freeListingsUsed = initialFreeListingsUsed !== undefined
+        ? initialFreeListingsUsed
+        : (fetchedBundle?.freeListingsUsed || 0);
+
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [billingCycle, setBillingCycle] = useState('Monthly');
@@ -106,6 +130,10 @@ export default function SubscriptionClient({ plans = [], currentSubscription = n
         if (billingCycle === 'Annual') return plan.duration_months === 12;
         return true;
     });
+
+    if (initialPlans === undefined && isBootstrapping && !fetchedBundle) {
+        return <DashboardShellSkeleton rows={4} />;
+    }
 
     return (
         <div className="flex flex-col gap-6 px-6 py-4 pb-24">

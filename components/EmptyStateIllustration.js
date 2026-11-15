@@ -37,6 +37,10 @@ const ILLUSTRATIONS = {
     src: '/empty-states/reviews.png',
     alt: 'No reviews yet illustration',
   },
+  promotions: {
+    src: '/empty-states/promotions.png',
+    alt: 'No promoted items illustration',
+  },
 };
 
 const SIZE_CLASSES = {

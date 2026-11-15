@@ -13,6 +13,8 @@ import PushNotificationPrompt from './PushNotificationPrompt';
 import { useRouter } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 import { getNormalizedPathname, isHomeRoute } from '@/utils/route';
+import { clearAllUserCaches } from '@/lib/clientCache';
+import InstantNavWarmer from './InstantNavWarmer';
 
 const supabase = createClient();
 
@@ -86,6 +88,7 @@ export default function LayoutWrapper({ children }) {
                     router.refresh();
                 }, 100);
             } else if (event === 'SIGNED_OUT') {
+                clearAllUserCaches();
                 mutate(null, false);
                 router.refresh();
             }
@@ -193,6 +196,7 @@ export default function LayoutWrapper({ children }) {
         return (
             <>
                 <AppDeepLinkHandler />
+            <InstantNavWarmer />
                 {children}
             </>
         );
@@ -208,6 +212,7 @@ export default function LayoutWrapper({ children }) {
     return (
         <>
             <AppDeepLinkHandler />
+            <InstantNavWarmer />
             <div className={isEditingPage ? "hidden lg:block" : "block"}>
                 <Navbar user={currentUser} profile={profileStatus} />
             </div>

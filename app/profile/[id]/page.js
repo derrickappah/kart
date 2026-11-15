@@ -2,34 +2,112 @@
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
+import useSWR from 'swr';
 import { createClient } from '../../../utils/supabase/client';
 import { timeAgo } from '../../../utils/dateUtils';
-import LoadingScreen from '@/components/LoadingScreen';
+import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
 import FollowButton from '@/components/FollowButton';
 import FollowersListModal from '@/components/FollowersListModal';
 import { formatPrice } from '@/utils/formatters';
 import { formatPhoneDisplay, getWhatsAppUrl } from '@/utils/phoneUtils';
 import { getAvatarUrl } from '@/utils/avatar';
 
+const supabase = createClient();
+
+async function fetchPublicSellerProfile([, sellerId]) {
+    const [profileRes, listingsRes, reviewsRes, followsRes] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', sellerId).single(),
+        supabase
+            .from('products')
+            .select('*')
+            .eq('seller_id', sellerId)
+            .eq('status', 'Active')
+            .order('created_at', { ascending: false }),
+        supabase
+            .from('reviews')
+            .select('*')
+            .eq('seller_id', sellerId)
+            .order('created_at', { ascending: false }),
+        supabase
+            .from('follows')
+            .select('*', { count: 'exact', head: true })
+            .eq('following_id', sellerId),
+    ]);
+
+    if (profileRes.error) {
+        return {
+            profile: null,
+            activeListings: [],
+            reviews: [],
+            followersCount: 0,
+            reviewers: {},
+            reviewedProducts: {},
+        };
+    }
+
+    const reviewsData = reviewsRes.data || [];
+    const buyerIds = [...new Set(reviewsData.map(r => r.buyer_id).filter(Boolean))];
+    const productIds = [...new Set(reviewsData.map(r => r.product_id).filter(Boolean))];
+
+    const [buyersRes, reviewedProductsRes] = await Promise.all([
+        buyerIds.length > 0
+            ? supabase.from('profiles').select('id, display_name, username, avatar_url, is_verified').in('id', buyerIds)
+            : Promise.resolve({ data: [] }),
+        productIds.length > 0
+            ? supabase.from('products').select('id, title, price, images, image_url').in('id', productIds)
+            : Promise.resolve({ data: [] }),
+    ]);
+
+    const reviewers = (buyersRes.data || []).reduce((acc, buyer) => {
+        acc[buyer.id] = buyer;
+        return acc;
+    }, {});
+    const reviewedProducts = (reviewedProductsRes.data || []).reduce((acc, prod) => {
+        acc[prod.id] = prod;
+        return acc;
+    }, {});
+
+    return {
+        profile: profileRes.data,
+        activeListings: listingsRes.data || [],
+        reviews: reviewsData,
+        followersCount: followsRes.count ?? 0,
+        reviewers,
+        reviewedProducts,
+    };
+}
+
 export default function SellerProfilePage() {
     const router = useRouter();
     const params = useParams();
     const id = params.id;
-    const supabase = createClient();
-    const [loading, setLoading] = useState(true);
-    const [profile, setProfile] = useState(null);
-    const [activeListings, setActiveListings] = useState([]);
+    const currentUserId = useSessionUserId();
+    const currentUser = currentUserId ? { id: currentUserId } : null;
+
+    const { data: publicData, isLoading: loading } = useSWR(
+        id ? ['public-profile', id] : null,
+        fetchPublicSellerProfile,
+        { dedupingInterval: 30000, revalidateOnFocus: false }
+    );
+
+    const profile = publicData?.profile || null;
+    const activeListings = publicData?.activeListings || [];
+    const reviews = publicData?.reviews || [];
+    const reviewers = publicData?.reviewers || {};
+    const reviewedProducts = publicData?.reviewedProducts || {};
+    const [followersOverride, setFollowersOverride] = useState(null);
     const [activeTab, setActiveTab] = useState('listings'); // 'listings' or 'reviews'
-    const [reviews, setReviews] = useState([]);
-    const [reviewers, setReviewers] = useState({});
-    const [reviewedProducts, setReviewedProducts] = useState({});
     const [showContact, setShowContact] = useState(false);
     const [loadingChat, setLoadingChat] = useState(false);
-    const [followersCount, setFollowersCount] = useState(0);
     const [showFollowersModal, setShowFollowersModal] = useState(false);
-    const [currentUser, setCurrentUser] = useState(null);
+
+    const followersCount = followersOverride !== null && followersOverride.id === id
+        ? followersOverride.count
+        : (publicData?.followersCount || 0);
+    const setFollowersCount = (count) => setFollowersOverride({ id, count });
 
     const tagIcons = {
         'Fair Price': 'thumb_up',
@@ -51,110 +129,19 @@ export default function SellerProfilePage() {
         return { text: content, tags: [] };
     };
 
-    useEffect(() => {
-        const fetchProfileData = async () => {
-            if (!id) return;
-            setLoading(true);
-            try {
-                // Fetch current authenticated user
-                const { data: { user } } = await supabase.auth.getUser();
-                if (user) setCurrentUser(user);
-
-                // Fetch profile
-                const { data: profileData, error: profileError } = await supabase
-                    .from('profiles')
-                    .select('*')
-                    .eq('id', id)
-                    .single();
-
-                if (profileError) throw profileError;
-                setProfile(profileData);
-
-                // Fetch active listings
-                const { data: listingsData, error: listingsError } = await supabase
-                    .from('products')
-                    .select('*')
-                    .eq('seller_id', id)
-                    .eq('status', 'Active')
-                    .order('created_at', { ascending: false });
-
-                if (listingsError) throw listingsError;
-                setActiveListings(listingsData);
-
-                // Fetch reviews
-                const { data: reviewsData, error: reviewsError } = await supabase
-                    .from('reviews')
-                    .select('*')
-                    .eq('seller_id', id)
-                    .order('created_at', { ascending: false });
-
-                if (reviewsError) throw reviewsError;
-                setReviews(reviewsData || []);
-
-                // Fetch followers count
-                const { count: followsCount, error: followsError } = await supabase
-                    .from('follows')
-                    .select('*', { count: 'exact', head: true })
-                    .eq('following_id', id);
-
-                if (!followsError && followsCount !== null) {
-                    setFollowersCount(followsCount);
-                }
-
-                // Fetch reviewers profiles and reviewed products
-                if (reviewsData && reviewsData.length > 0) {
-                    const buyerIds = [...new Set(reviewsData.map(r => r.buyer_id).filter(Boolean))];
-                    if (buyerIds.length > 0) {
-                        const { data: buyersData } = await supabase
-                            .from('profiles')
-                            .select('id, display_name, username, avatar_url, is_verified')
-                            .in('id', buyerIds);
-
-                        if (buyersData) {
-                            const buyersMap = buyersData.reduce((acc, buyer) => {
-                                acc[buyer.id] = buyer;
-                                return acc;
-                            }, {});
-                            setReviewers(buyersMap);
-                        }
-                    }
-
-                    const productIds = [...new Set(reviewsData.map(r => r.product_id).filter(Boolean))];
-                    if (productIds.length > 0) {
-                        const { data: productsData } = await supabase
-                            .from('products')
-                            .select('id, title, price, images, image_url')
-                            .in('id', productIds);
-
-                        if (productsData) {
-                            const productsMap = productsData.reduce((acc, prod) => {
-                                acc[prod.id] = prod;
-                                return acc;
-                            }, {});
-                            setReviewedProducts(productsMap);
-                        }
-                    }
-                }
-
-            } catch (err) {
-                console.error('Error fetching seller profile:', err);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchProfileData();
-    }, [id, supabase]);
-
     const handleContactSeller = async () => {
         setLoadingChat(true);
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) {
+        let activeUserId = currentUserId;
+        if (!activeUserId) {
+            const { data: { session } } = await supabase.auth.getSession();
+            activeUserId = session?.user?.id || null;
+        }
+        if (!activeUserId) {
             router.push('/login');
             return;
         }
 
-        if (user.id === id) {
+        if (activeUserId === id) {
             alert("You cannot message yourself!");
             setLoadingChat(false);
             return;
@@ -164,7 +151,7 @@ export default function SellerProfilePage() {
             const { data: myConvs } = await supabase
                 .from('conversations')
                 .select('*')
-                .contains('participants', [user.id]);
+                .contains('participants', [activeUserId]);
 
             const existingConv = myConvs?.find(c => c.participants.includes(id));
 
@@ -174,7 +161,7 @@ export default function SellerProfilePage() {
                 const { data: newConv, error } = await supabase
                     .from('conversations')
                     .insert([{
-                        participants: [user.id, id]
+                        participants: [activeUserId, id]
                     }])
                     .select()
                     .single();
@@ -190,7 +177,13 @@ export default function SellerProfilePage() {
     };
 
     if (loading) {
-        return <LoadingScreen message="Loading profile..." fullScreen={false} />;
+        return (
+            <div className="bg-white dark:bg-[#242428] min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)]">
+                <div className="w-full max-w-lg mx-auto">
+                    <DashboardShellSkeleton rows={4} />
+                </div>
+            </div>
+        );
     }
 
     if (!profile) {

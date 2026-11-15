@@ -2,8 +2,9 @@ self.addEventListener('install', function (event) {
   self.skipWaiting();
 });
 
-const STATIC_CACHE = 'kart-static-v1';
-const IMAGE_CACHE = 'kart-images-v1';
+const STATIC_CACHE = 'kart-static-v2';
+const IMAGE_CACHE = 'kart-images-v2';
+const API_CACHE = 'kart-api-v1';
 
 self.addEventListener('activate', function (event) {
   event.waitUntil(
@@ -12,7 +13,7 @@ self.addEventListener('activate', function (event) {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== STATIC_CACHE && key !== IMAGE_CACHE)
+            .filter((key) => key !== STATIC_CACHE && key !== IMAGE_CACHE && key !== API_CACHE)
             .map((key) => caches.delete(key))
         )
       )
@@ -48,6 +49,23 @@ self.addEventListener('fetch', function (event) {
   if (request.destination === 'image') {
     event.respondWith(
       caches.open(IMAGE_CACHE).then(async (cache) => {
+        const cached = await cache.match(request);
+        const network = fetch(request)
+          .then((response) => {
+            if (response.ok) cache.put(request, response.clone());
+            return response;
+          })
+          .catch(() => cached || Response.error());
+        return cached || network;
+      })
+    );
+    return;
+  }
+
+  // Public storefront product feed API: serve cached copy immediately and refresh in background.
+  if (url.pathname === '/api/marketplace/products') {
+    event.respondWith(
+      caches.open(API_CACHE).then(async (cache) => {
         const cached = await cache.match(request);
         const network = fetch(request)
           .then((response) => {

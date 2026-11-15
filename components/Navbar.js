@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import InstantLink from './InstantLink';
+import { clearAllUserCaches } from '@/lib/clientCache';
 import { usePathname, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import SearchBar from './SearchBar';
@@ -174,6 +175,7 @@ export default function Navbar({ user, profile: initialProfile }) {
     };
 
     const handleSignOut = async () => {
+        clearAllUserCaches();
         await supabase.auth.signOut();
         setProfileMenuOpen(false);
         router.push('/login');
@@ -269,6 +271,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                     <nav className="flex items-center gap-1" aria-label="Desktop Navigation">
                         <InstantLink
                             href="/marketplace"
+                            prefetch={true}
                             className={`h-10 px-3.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center ${
                                 isActive('/marketplace')
                                     ? 'text-primary bg-primary/10'
@@ -279,6 +282,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                         </InstantLink>
                         <InstantLink
                             href="/marketplace/categories"
+                            prefetch={true}
                             className={`h-10 px-3.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center ${
                                 isActive('/marketplace/categories')
                                     ? 'text-primary bg-primary/10'
@@ -381,6 +385,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                     {/* Post Listing CTA */}
                     <InstantLink
                         href="/dashboard/seller/create"
+                        prefetch={true}
                         className="h-10 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-sm shadow-sm transition-all active:scale-95 shrink-0 flex items-center justify-center gap-2"
                     >
                         <DynamicLucideIcon name="add" size={18} />
@@ -390,6 +395,7 @@ export default function Navbar({ user, profile: initialProfile }) {
                     {/* Chat with Unread Badge */}
                     <InstantLink
                         href="/dashboard/messages"
+                        prefetch={true}
                         className="relative size-10 flex items-center justify-center rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors shrink-0"
                         aria-label={unreadCount > 0 ? `Messages (${unreadCount} unread)` : 'Messages'}
                     >

@@ -1,4 +1,25 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
+import { useParams } from 'next/navigation';
+import Image from 'next/image';
+import { getProductPreview } from '@/lib/clientCache';
+import { toSentenceCase, formatPrice } from '@/utils/formatters';
+
+const subscribeNoop = () => () => {};
+const getServerSnapshot = () => null;
+
 export function ProductDetailsSkeleton() {
+    const params = useParams();
+    const rawId = params?.id ? decodeURIComponent(String(params.id)) : null;
+    const preview = useSyncExternalStore(
+        subscribeNoop,
+        () => (rawId ? getProductPreview(rawId) : null),
+        getServerSnapshot
+    );
+
+    const previewImg = preview?.images?.[0] || preview?.image_url || null;
+
     return (
         <div className="bg-[#fafafa] dark:bg-[#22262a] text-[#0e181b] dark:text-white antialiased min-h-screen font-display product-details-page" aria-busy="true" aria-label="Loading product details">
             {/* Desktop Top Bar */}
@@ -21,9 +42,22 @@ export function ProductDetailsSkeleton() {
 
             <main className="max-w-6xl mx-auto px-0 md:px-4 py-0 md:py-6 pb-28 md:pb-8">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-0 md:gap-8 items-start">
-                    {/* Left Column: Hero Image & Thumbnails */}
+                    {/* Left Column: Hero Image (or seeded preview) & Thumbnails */}
                     <div className="md:col-span-7 flex flex-col gap-4 sticky top-0 md:static z-0">
-                        <div className="relative w-full aspect-[4/5] md:aspect-[4/3] rounded-none md:rounded-2xl overflow-hidden bg-gray-100 dark:bg-[#2f2f35] shadow-sm shimmer" />
+                        <div className="relative w-full aspect-[4/5] md:aspect-[4/3] rounded-none md:rounded-2xl overflow-hidden bg-gray-100 dark:bg-[#2f2f35] shadow-sm">
+                            {previewImg ? (
+                                <Image
+                                    src={previewImg}
+                                    alt={preview?.title || 'Product preview'}
+                                    fill
+                                    priority
+                                    sizes="(max-width: 768px) 100vw, 60vw"
+                                    className="object-cover"
+                                />
+                            ) : (
+                                <div className="w-full h-full shimmer" />
+                            )}
+                        </div>
                         <div className="hidden md:flex gap-3">
                             {Array.from({ length: 4 }).map((_, idx) => (
                                 <div key={idx} className="size-20 rounded-xl bg-gray-100 dark:bg-[#2f2f35] shimmer" />
@@ -36,18 +70,33 @@ export function ProductDetailsSkeleton() {
                         <div className="flex flex-col gap-5">
                             {/* Category & Time */}
                             <div className="flex items-center justify-between gap-2">
-                                <div className="h-4 w-20 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
+                                {preview?.category ? (
+                                    <span className="text-xs font-bold uppercase tracking-wider text-primary">{preview.category}</span>
+                                ) : (
+                                    <div className="h-4 w-20 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
+                                )}
                                 <div className="h-4 w-16 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
                             </div>
 
                             {/* Title & Price */}
-                            <div className="flex items-start justify-between gap-4 mt-1">
-                                <div className="flex-1 flex flex-col gap-2">
-                                    <div className="h-7 w-3/4 bg-gray-100 dark:bg-[#2f2f35] rounded-lg shimmer" />
-                                    <div className="h-7 w-1/2 bg-gray-100 dark:bg-[#2f2f35] rounded-lg shimmer" />
+                            {preview ? (
+                                <div className="flex items-start justify-between gap-4 mt-1">
+                                    <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white leading-tight">
+                                        {toSentenceCase(preview.title)}
+                                    </h1>
+                                    <p className="text-2xl font-black text-primary shrink-0">
+                                        ₵ {formatPrice(preview.price)}
+                                    </p>
                                 </div>
-                                <div className="h-8 w-24 bg-gray-100 dark:bg-[#2f2f35] rounded-lg shrink-0 shimmer" />
-                            </div>
+                            ) : (
+                                <div className="flex items-start justify-between gap-4 mt-1">
+                                    <div className="flex-1 flex flex-col gap-2">
+                                        <div className="h-7 w-3/4 bg-gray-100 dark:bg-[#2f2f35] rounded-lg shimmer" />
+                                        <div className="h-7 w-1/2 bg-gray-100 dark:bg-[#2f2f35] rounded-lg shimmer" />
+                                    </div>
+                                    <div className="h-8 w-24 bg-gray-100 dark:bg-[#2f2f35] rounded-lg shrink-0 shimmer" />
+                                </div>
+                            )}
 
                             {/* Rating Skeleton */}
                             <div className="flex items-center gap-2">
@@ -76,7 +125,11 @@ export function ProductDetailsSkeleton() {
                                 <div className="p-4 bg-white dark:bg-[#2c3136] rounded-2xl border border-black/5 dark:border-white/5 shadow-sm flex items-center gap-3">
                                     <div className="size-10 rounded-xl bg-gray-100 dark:bg-[#2f2f35] shrink-0 shimmer" />
                                     <div className="flex-1 flex flex-col gap-1.5">
-                                        <div className="h-4 w-28 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
+                                        {preview?.campus ? (
+                                            <span className="text-sm font-bold text-gray-900 dark:text-white">{preview.campus}</span>
+                                        ) : (
+                                            <div className="h-4 w-28 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
+                                        )}
                                         <div className="h-3 w-48 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
                                     </div>
                                 </div>

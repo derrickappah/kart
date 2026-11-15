@@ -5,12 +5,25 @@ import { createClient } from '../../../utils/supabase/client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
+import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { usePersistedSWR } from '@/lib/clientCache';
+import { fetchWalletBundle } from '@/lib/accountBundles';
 
 export default function WalletClient({ initialWallet, initialTransactions }) {
     const router = useRouter();
     const supabase = createClient();
-    const [wallet, setWallet] = useState(initialWallet);
-    const [transactions, setTransactions] = useState(initialTransactions || []);
+    const userId = useSessionUserId();
+    const { data: fetchedBundle, isBootstrapping, mutate: mutateWallet } = usePersistedSWR(
+        'wallet-bundle',
+        initialWallet !== undefined ? null : userId,
+        fetchWalletBundle,
+        { requireAuth: initialWallet === undefined }
+    );
+
+    const [walletOverride, setWalletOverride] = useState(null);
+    const wallet = walletOverride || initialWallet || fetchedBundle?.wallet || { balance: 0, pending_balance: 0 };
+    const transactions = initialTransactions !== undefined ? initialTransactions : (fetchedBundle?.transactions || []);
     const [showAllTransactions, setShowAllTransactions] = useState(false);
     const [showToast, setShowToast] = useState(false);
     const [toastMessage, setToastMessage] = useState('');
@@ -39,10 +52,11 @@ export default function WalletClient({ initialWallet, initialTransactions }) {
 
                     if (data.success) {
                         // Update wallet state immediately
-                        setWallet(prev => ({
-                            ...prev,
+                        setWalletOverride((prev) => ({
+                            ...(prev || wallet),
                             balance: data.balance
                         }));
+                        mutateWallet();
 
                         setToastMessage(`Success! GHS ${data.amount?.toFixed(2) || '0.00'} added to your wallet.`);
                         setShowToast(true);
@@ -98,6 +112,14 @@ export default function WalletClient({ initialWallet, initialTransactions }) {
                 return 'payments';
         }
     };
+
+    if (initialWallet === undefined && (isBootstrapping || userId === null)) {
+        return (
+            <DesktopDashboardShell>
+                <DashboardShellSkeleton rows={4} />
+            </DesktopDashboardShell>
+        );
+    }
 
     return (
         <DesktopDashboardShell>

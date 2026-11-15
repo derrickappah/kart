@@ -4,9 +4,17 @@ import { NextResponse } from 'next/server';
 export async function GET() {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
 
-    if (!user) {
+    let userId = null;
+    try {
+      const { data: claimsData } = await supabase.auth.getClaims();
+      userId = claimsData?.claims?.sub || null;
+    } catch {
+      const { data: { user } } = await supabase.auth.getUser();
+      userId = user?.id || null;
+    }
+
+    if (!userId) {
       return NextResponse.json({ unreadCount: 0, unreadConversations: [] });
     }
 
@@ -17,13 +25,13 @@ export async function GET() {
     const { data: directConvs, error: convError } = await adminClient
       .from('conversations')
       .select('id, participants')
-      .contains('participants', [user.id]);
+      .contains('participants', [userId]);
 
     if (convError || !directConvs || directConvs.length === 0) {
       const { data: allConvs } = await adminClient
         .from('conversations')
         .select('id, participants');
-      convs = (allConvs || []).filter(c => Array.isArray(c.participants) && c.participants.includes(user.id));
+      convs = (allConvs || []).filter(c => Array.isArray(c.participants) && c.participants.includes(userId));
     } else {
       convs = directConvs;
     }
@@ -34,18 +42,18 @@ export async function GET() {
 
     const convIds = convs.map(c => c.id);
 
-    // Fetch messages for these conversations to check unread status
-    const { data: allMsgs, error: msgError } = await adminClient
+    // Filter unread messages directly in SQL rather than scanning all historical messages
+    const { data: unreadMsgs, error: msgError } = await adminClient
       .from('messages')
-      .select('conversation_id, sender_id, is_read')
-      .in('conversation_id', convIds);
+      .select('conversation_id')
+      .in('conversation_id', convIds)
+      .neq('sender_id', userId)
+      .neq('is_read', true);
 
-    if (msgError || !allMsgs || allMsgs.length === 0) {
+    if (msgError || !unreadMsgs || unreadMsgs.length === 0) {
       return NextResponse.json({ unreadCount: 0, unreadConversations: [] });
     }
 
-    // Filter unread messages sent by others
-    const unreadMsgs = allMsgs.filter(m => m.sender_id !== user.id && m.is_read !== true);
     const unreadConversationIds = new Set(unreadMsgs.map(m => m.conversation_id));
 
     return NextResponse.json({

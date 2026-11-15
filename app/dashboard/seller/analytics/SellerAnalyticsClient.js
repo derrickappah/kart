@@ -3,23 +3,39 @@
 import { useState } from 'react';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import Link from 'next/link';
-import {
-    AreaChart,
-    Area,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip as RechartsTooltip,
-    ResponsiveContainer,
-} from 'recharts';
+import dynamic from 'next/dynamic';
+import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { usePersistedSWR } from '@/lib/clientCache';
+import { fetchSellerAnalyticsBundle } from '@/lib/accountBundles';
 
-export default function SellerAnalyticsClient({
-    orders = [],
-    totalViews,
-    totalShares,
-    totalLikes,
-    productStats = []
-}) {
+const SellerAreaChart = dynamic(
+    () => import('@/components/dashboard/SellerAreaChart'),
+    {
+        ssr: false,
+        loading: () => <div className="h-full w-full rounded-2xl bg-slate-100 dark:bg-slate-800/40 animate-pulse" />,
+    }
+);
+
+export default function SellerAnalyticsClient(props) {
+    const hasInitialProps = props.orders !== undefined || props.productStats !== undefined;
+    const userId = useSessionUserId();
+    const { data: fetchedBundle, isBootstrapping } = usePersistedSWR(
+        'seller-analytics-bundle',
+        hasInitialProps ? null : userId,
+        fetchSellerAnalyticsBundle,
+        { requireAuth: !hasInitialProps }
+    );
+
+    const active = hasInitialProps ? props : (fetchedBundle || {});
+    const {
+        orders = [],
+        totalViews = 0,
+        totalShares = 0,
+        totalLikes = 0,
+        productStats = []
+    } = active;
+
     const [period, setPeriod] = useState(30);
 
     // Calculate dates & filter orders by period
@@ -64,6 +80,16 @@ export default function SellerAnalyticsClient({
             label,
             val: dayTotal
         });
+    }
+
+    if (!hasInitialProps && (isBootstrapping || userId === null)) {
+        return (
+            <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen">
+                <div className="relative flex w-full flex-col max-w-md mx-auto">
+                    <DashboardShellSkeleton rows={5} />
+                </div>
+            </div>
+        );
     }
 
     return (
@@ -137,36 +163,7 @@ export default function SellerAnalyticsClient({
                         {/* Chart Container */}
                         <div className="w-full h-44 relative">
                             {chartData.length > 0 ? (
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <AreaChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                                        <defs>
-                                            <linearGradient id="sellerGtvGrad" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#1daddd" stopOpacity={0.25} />
-                                                <stop offset="95%" stopColor="#1daddd" stopOpacity={0} />
-                                            </linearGradient>
-                                        </defs>
-                                        <CartesianGrid stroke="rgba(255,255,255,0.04)" strokeDasharray="4 4" vertical={false} />
-                                        <XAxis dataKey="label" tick={{ fill: '#4b636c', fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} />
-                                        <YAxis tick={{ fill: '#4b636c', fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} width={40} />
-                                        <RechartsTooltip
-                                            contentStyle={{
-                                                backgroundColor: '#0f1c1f',
-                                                border: '1px solid rgba(255,255,255,0.08)',
-                                                borderRadius: '10px',
-                                                fontSize: '10px',
-                                                fontWeight: 700,
-                                                color: '#e2e8f0',
-                                                padding: '6px 10px',
-                                                boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
-                                                backdropFilter: 'blur(12px)'
-                                            }}
-                                            labelStyle={{ display: 'none' }}
-                                            itemStyle={{ color: '#e2e8f0', fontWeight: 700 }}
-                                            formatter={(v) => [`₵${Number(v).toFixed(2)}`, 'Earnings']}
-                                        />
-                                        <Area type="monotone" dataKey="val" stroke="#1daddd" strokeWidth={2.5} fill="url(#sellerGtvGrad)" dot={false} activeDot={{ r: 4 }} />
-                                    </AreaChart>
-                                </ResponsiveContainer>
+                                <SellerAreaChart data={chartData} showGrid={true} decimalPlaces={2} />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center text-slate-300 dark:text-slate-700">
                                     <span className="text-xs font-bold uppercase tracking-widest">No data available</span>

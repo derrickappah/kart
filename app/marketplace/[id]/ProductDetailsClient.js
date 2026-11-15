@@ -10,11 +10,13 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import { toSentenceCase, formatPrice, seededShuffle } from '@/utils/formatters';
 import { timeAgo } from '@/utils/dateUtils';
+import { useWishlistIds } from '@/app/hooks/useWishlistIds';
 
 export default function ProductDetailsClient({ product, initialUser = null }) {
     const [currentUser, setCurrentUser] = useState(initialUser);
     const [loadingChat, setLoadingChat] = useState(false);
-    const [isInWishlist, setIsInWishlist] = useState(false);
+    const { ids: wishlistIds, setSaved: setWishlistSaved } = useWishlistIds();
+    const isInWishlist = wishlistIds.includes(product.id);
     const [isOwner, setIsOwner] = useState(initialUser ? initialUser.id === product.seller_id : false);
     const [loadingWishlist, setLoadingWishlist] = useState(false);
     const [inlineError, setInlineError] = useState(null);
@@ -86,16 +88,6 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                 .catch(() => {});
         }
 
-        const checkWishlist = async (userId) => {
-            const { data: wishlistItem } = await supabase
-                .from('wishlist')
-                .select('id')
-                .eq('user_id', userId)
-                .eq('product_id', product.id)
-                .maybeSingle();
-            if (active) setIsInWishlist(!!wishlistItem);
-        };
-
         const fetchProductRating = async () => {
             try {
                 const { data: revData } = await supabase
@@ -125,9 +117,6 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
             if (active && user) {
                 setCurrentUser(user);
                 setIsOwner(user.id === product.seller_id);
-            }
-            if (user) {
-                await checkWishlist(user.id);
             }
             // Server already computed the rating, only refetch when it is missing.
             if (product.product_total_reviews === undefined) {
@@ -165,7 +154,7 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
             return;
         }
         const optimisticState = !isInWishlist;
-        setIsInWishlist(optimisticState);
+        setWishlistSaved(product.id, optimisticState);
         try {
             const endpoint = isInWishlist ? '/api/wishlist/remove' : '/api/wishlist/add';
             const response = await fetch(endpoint, {
@@ -174,7 +163,7 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                 body: JSON.stringify({ productId: product.id }),
             });
             if (!response.ok) {
-                setIsInWishlist(!optimisticState);
+                setWishlistSaved(product.id, !optimisticState);
                 setShareFeedback('Could not update wishlist.');
                 setTimeout(() => setShareFeedback(null), 2500);
             } else {
@@ -183,7 +172,7 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
             }
         } catch (error) {
             console.error('Wishlist error:', error);
-            setIsInWishlist(!optimisticState);
+            setWishlistSaved(product.id, !optimisticState);
             setShareFeedback('Network error. Try again.');
             setTimeout(() => setShareFeedback(null), 2500);
         } finally {

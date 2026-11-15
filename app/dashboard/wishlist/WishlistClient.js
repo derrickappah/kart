@@ -9,12 +9,26 @@ import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import SearchBar from '@/components/SearchBar';
 import { formatPrice } from '@/utils/formatters';
 import { getAvatarUrl } from '@/utils/avatar';
+import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { usePersistedSWR } from '@/lib/clientCache';
+import { fetchWishlistBundle } from '@/lib/accountBundles';
+import { useWishlistIds } from '@/app/hooks/useWishlistIds';
 
 export default function WishlistClient({ initialItems }) {
     const router = useRouter();
     const supabase = createClient();
-    const [items, setItems] = useState(initialItems || []);
-    const [prevInitialItems, setPrevInitialItems] = useState(initialItems);
+    const userId = useSessionUserId();
+    const { setSaved } = useWishlistIds();
+    const { data: fetchedItems, isBootstrapping, mutate: mutateWishlist } = usePersistedSWR(
+        'wishlist-bundle',
+        initialItems !== undefined ? null : userId,
+        fetchWishlistBundle,
+        { requireAuth: initialItems === undefined }
+    );
+    const resolvedInitial = initialItems !== undefined ? initialItems : (fetchedItems || []);
+    const [items, setItems] = useState(resolvedInitial);
+    const [prevInitialItems, setPrevInitialItems] = useState(resolvedInitial);
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedQuery, setDebouncedQuery] = useState('');
     const [isSearching, setIsSearching] = useState(false);
@@ -42,9 +56,9 @@ export default function WishlistClient({ initialItems }) {
         return () => clearTimeout(timer);
     }, [searchQuery]);
 
-    if (initialItems !== prevInitialItems) {
-        setPrevInitialItems(initialItems);
-        setItems(initialItems || []);
+    if (resolvedInitial !== prevInitialItems) {
+        setPrevInitialItems(resolvedInitial);
+        setItems(resolvedInitial || []);
     }
 
     // Safely extract the primary image
@@ -61,13 +75,17 @@ export default function WishlistClient({ initialItems }) {
     };
 
     const removeFromWishlist = async (wishlistItemId) => {
+        const targetItem = items.find((item) => item.id === wishlistItemId);
         const { error } = await supabase
             .from('wishlist')
             .delete()
             .eq('id', wishlistItemId);
 
         if (!error) {
-            setItems(items.filter(item => item.id !== wishlistItemId));
+            const nextItems = items.filter(item => item.id !== wishlistItemId);
+            setItems(nextItems);
+            if (targetItem?.product_id) setSaved(targetItem.product_id, false);
+            mutateWishlist(nextItems, false);
         }
     };
 
@@ -86,6 +104,16 @@ export default function WishlistClient({ initialItems }) {
 
         return titleMatch || descMatch || categoryMatch || campusMatch || priceMatch || sellerMatch;
     });
+
+    if (initialItems === undefined && (isBootstrapping || userId === null)) {
+        return (
+            <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)]">
+                <div className="relative flex w-full flex-col max-w-md mx-auto">
+                    <DashboardShellSkeleton rows={4} />
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className={`bg-white dark:bg-[#242428] font-display antialiased flex flex-col transition-colors duration-200 ${!isSearching && filteredItems.length === 0 ? 'h-[calc(100dvh-130px)] lg:h-[calc(100dvh-112px)] overflow-hidden overscroll-none' : 'min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)]'}`}>

@@ -7,26 +7,50 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import ManualActivationButton from './ManualActivationButton';
 import { formatPrice } from '../../../utils/formatters';
-import { AreaChart, Area, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer } from 'recharts';
+import dynamic from 'next/dynamic';
 import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
+import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { usePersistedSWR } from '@/lib/clientCache';
+import { fetchSellerHubBundle } from '@/lib/accountBundles';
 
-export default function SellerDashboardClient({
-    user,
-    profile,
-    listings,
-    isSubscribed,
-    isSubscriptionFree = false,
-    subscription,
-    pendingSubscriptions,
-    totalEarnings,
-    itemsSold,
-    activeListings,
-    daysUntilExpiry,
-    activePromotions,
-    chartData = [],
-    dayLabels = [],
-    freeListingsUsed = 0
-}) {
+const SellerAreaChart = dynamic(
+    () => import('@/components/dashboard/SellerAreaChart'),
+    {
+        ssr: false,
+        loading: () => <div className="h-full w-full rounded-2xl bg-slate-100 dark:bg-slate-800/40 animate-pulse" />,
+    }
+);
+
+export default function SellerDashboardClient(props) {
+    const hasInitialProps = props.user !== undefined || props.profile !== undefined;
+    const userId = useSessionUserId();
+    const { data: fetchedBundle, isBootstrapping } = usePersistedSWR(
+        'seller-hub-bundle',
+        hasInitialProps ? null : userId,
+        fetchSellerHubBundle,
+        { requireAuth: !hasInitialProps }
+    );
+
+    const active = hasInitialProps ? props : (fetchedBundle || {});
+    const {
+        user = null,
+        profile = null,
+        listings = [],
+        isSubscribed = false,
+        isSubscriptionFree = false,
+        subscription = null,
+        pendingSubscriptions = [],
+        totalEarnings = 0,
+        itemsSold = 0,
+        activeListings = 0,
+        daysUntilExpiry = 0,
+        activePromotions = 0,
+        chartData = [],
+        dayLabels = [],
+        freeListingsUsed = 0,
+    } = active;
+
     const router = useRouter();
     const rechartsData = chartData.map((val, idx) => ({ label: dayLabels[idx] || '', val }));
 
@@ -61,7 +85,7 @@ export default function SellerDashboardClient({
 
     const visiblePendingSubs = pendingSubscriptions?.filter(sub => !hiddenSubs.includes(sub.id)) || [];
 
-    const displayName = profile?.display_name || user.email.split('@')[0];
+    const displayName = profile?.display_name || user?.email?.split('@')[0] || 'Seller';
 
     // Greeting based on time of day
     const [greeting, setGreeting] = useState('Good Morning');
@@ -70,6 +94,14 @@ export default function SellerDashboardClient({
         if (hour >= 12 && hour < 17) setGreeting('Good Afternoon');
         else if (hour >= 17) setGreeting('Good Evening');
     }, []);
+
+    if (!hasInitialProps && (isBootstrapping || userId === null)) {
+        return (
+            <DesktopDashboardShell user={user} profile={profile}>
+                <DashboardShellSkeleton rows={5} />
+            </DesktopDashboardShell>
+        );
+    }
 
     return (
         <DesktopDashboardShell user={user} profile={profile}>
@@ -182,34 +214,7 @@ export default function SellerDashboardClient({
 
                             <div className="h-32 w-full relative">
                                 {chartData.length > 0 ? (
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <AreaChart data={rechartsData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                                            <defs>
-                                                <linearGradient id="sellerGtvGrad" x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="5%" stopColor="#1daddd" stopOpacity={0.25} />
-                                                    <stop offset="95%" stopColor="#1daddd" stopOpacity={0} />
-                                                </linearGradient>
-                                            </defs>
-                                            <XAxis dataKey="label" tick={{ fill: '#4b636c', fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} />
-                                            <YAxis tick={{ fill: '#4b636c', fontSize: 10, fontWeight: 700 }} axisLine={false} tickLine={false} width={40} />
-                                            <RechartsTooltip
-                                                contentStyle={{
-                                                    backgroundColor: '#0f1c1f',
-                                                    border: '1px solid rgba(255,255,255,0.08)',
-                                                    borderRadius: '10px',
-                                                    fontSize: '10px',
-                                                    fontWeight: 700,
-                                                    color: '#e2e8f0',
-                                                    padding: '6px 10px',
-                                                    boxShadow: '0 10px 30px rgba(0,0,0,0.5)'
-                                                }}
-                                                labelStyle={{ display: 'none' }}
-                                                itemStyle={{ color: '#e2e8f0', fontWeight: 700 }}
-                                                formatter={(v) => [`₵${Number(v).toLocaleString()}`, 'Earnings']}
-                                            />
-                                            <Area type="monotone" dataKey="val" stroke="#1daddd" strokeWidth={2.5} fill="url(#sellerGtvGrad)" dot={false} activeDot={{ r: 4 }} />
-                                        </AreaChart>
-                                    </ResponsiveContainer>
+                                    <SellerAreaChart data={rechartsData} showGrid={false} decimalPlaces={0} />
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center text-slate-300 dark:text-slate-700">
                                         <span className="text-xs font-bold uppercase tracking-widest">No data available</span>

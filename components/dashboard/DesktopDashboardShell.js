@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import InstantLink from '../InstantLink';
 import { usePathname } from 'next/navigation';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import UserAvatar from '@/components/UserAvatar';
@@ -70,9 +71,10 @@ export default function DesktopDashboardShell({ children, user = null, profile =
                                     {group.items.map((item) => {
                                         const active = isActive(item.href);
                                         return (
-                                            <Link
+                                            <InstantLink
                                                 key={item.href}
                                                 href={item.href}
+                                                prefetch={true}
                                                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                                                     active
                                                         ? 'bg-primary text-white shadow-sm shadow-primary/20'
@@ -85,7 +87,7 @@ export default function DesktopDashboardShell({ children, user = null, profile =
                                                     className={active ? 'text-white' : 'text-gray-400'}
                                                 />
                                                 <span>{item.label}</span>
-                                            </Link>
+                                            </InstantLink>
                                         );
                                     })}
                                 </div>
@@ -95,13 +97,14 @@ export default function DesktopDashboardShell({ children, user = null, profile =
 
                     {/* Pinned Bottom CTA */}
                     <div className="p-4 border-t border-gray-100 dark:border-gray-800 shrink-0">
-                        <Link
+                        <InstantLink
                             href="/dashboard/seller/create"
+                            prefetch={true}
                             className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-black uppercase tracking-wider shadow-sm hover:opacity-90 active:scale-95 transition-all"
                         >
                             <DynamicLucideIcon name="add" size={16} />
                             <span>Post New Item</span>
-                        </Link>
+                        </InstantLink>
                     </div>
                 </aside>
 

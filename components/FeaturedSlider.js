@@ -50,6 +50,7 @@ export default function FeaturedSlider({ products = [] }) {
                     const cardContent = (
                         <InstantLink
                             href={`/marketplace/${product.id}`}
+                            productPreview={product}
                             className="min-w-[160px] w-[160px] lg:min-w-[195px] lg:w-[195px] group flex flex-col gap-2 relative h-full cursor-pointer shrink-0"
                         >
                             {/* 4:5 Aspect Ratio Image container with grey border */}

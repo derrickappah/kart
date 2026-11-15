@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, cache } from 'react';
 import { createPublicClient } from '@/utils/supabase/public';
 import ProductDetailsClient from './ProductDetailsClient';
 import ProductDetailsSkeleton from './ProductDetailsSkeleton';
@@ -19,9 +19,9 @@ export const revalidate = 60;
 export const dynamicParams = true;
 
 /**
- * Cached product details fetcher (120s TTL)
+ * Cached product details fetcher (deduped per request via React cache + 120s Redis/memory TTL)
  */
-async function getProductDetails(id) {
+const getProductDetails = cache(async (id) => {
     return getOrSet(`product:${id}:details`, async () => {
         const supabase = createPublicClient();
         const [productRes, reviewsRes] = await Promise.all([
@@ -61,7 +61,7 @@ async function getProductDetails(id) {
 
         return product;
     }, 120);
-}
+});
 
 /**
  * generateMetadata — produces per-product SEO title, description, and OG tags

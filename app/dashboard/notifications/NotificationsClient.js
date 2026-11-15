@@ -7,6 +7,10 @@ import { useRouter } from 'next/navigation';
 import SearchBar from '@/components/SearchBar';
 import { formatPrice } from '@/utils/formatters';
 import SwipeableNotificationItem from './SwipeableNotificationItem';
+import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { usePersistedSWR } from '@/lib/clientCache';
+import { fetchNotificationsBundle } from '@/lib/accountBundles';
 
 // Stable Supabase client – created once per module, never re-created on render.
 const supabase = createClient();
@@ -226,17 +230,41 @@ function getTimeAgo(dateString) {
 const PAGE_SIZE = 20;
 
 export default function NotificationsClient({ initialNotifications, initialUnreadCount }) {
-  const [notifications, setNotifications] = useState(initialNotifications);
-  const [unreadCount, setUnreadCount]     = useState(initialUnreadCount);
+  const router = useRouter();
+  const userId = useSessionUserId();
+  const { data: fetchedBundle, isBootstrapping } = usePersistedSWR(
+    'notifications-bundle',
+    initialNotifications !== undefined ? null : userId,
+    fetchNotificationsBundle,
+    { requireAuth: initialNotifications === undefined }
+  );
+
+  const resolvedInitialNotifications = initialNotifications !== undefined
+    ? initialNotifications
+    : (fetchedBundle?.notifications || []);
+  const resolvedInitialUnreadCount = initialUnreadCount !== undefined
+    ? initialUnreadCount
+    : (fetchedBundle?.unreadCount || 0);
+
+  const [notifications, setNotifications] = useState(resolvedInitialNotifications);
+  const [unreadCount, setUnreadCount]     = useState(resolvedInitialUnreadCount);
+  const [prevSyncedBundle, setPrevSyncedBundle] = useState(fetchedBundle);
   const [searchQuery, setSearchQuery]     = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [isSearching, setIsSearching]     = useState(false);
   const [openItemId, setOpenItemId]       = useState(null);
   const [loading, setLoading]             = useState(false);
   const [loadingMore, setLoadingMore]     = useState(false);
-  const [hasMore, setHasMore]             = useState(initialNotifications.length >= PAGE_SIZE);
+  const [hasMore, setHasMore]             = useState(resolvedInitialNotifications.length >= PAGE_SIZE);
   const [error, setError]                 = useState(null);
   const [newArrivals, setNewArrivals]     = useState(0); // for aria-live
+
+  if (fetchedBundle !== prevSyncedBundle && fetchedBundle) {
+    setPrevSyncedBundle(fetchedBundle);
+    setNotifications(fetchedBundle.notifications || []);
+    setUnreadCount(fetchedBundle.unreadCount || 0);
+    setHasMore((fetchedBundle.notifications || []).length >= PAGE_SIZE);
+  }
 
   useEffect(() => {
     const handleNotificationsSearch = (e) => {
@@ -246,7 +274,6 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
     window.addEventListener('kart:notifications-search', handleNotificationsSearch);
     return () => window.removeEventListener('kart:notifications-search', handleNotificationsSearch);
   }, []);
-  const router = useRouter();
   // Stable ref for the realtime channel so cleanup is reliable regardless of timing
   const channelRef = useRef(null);
 
@@ -489,6 +516,14 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
       Mark all read
     </button>
   ) : null;
+
+  if (initialNotifications === undefined && (isBootstrapping || userId === null)) {
+    return (
+      <div className="bg-white dark:bg-[#242428] font-display min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)]">
+        <DashboardShellSkeleton rows={5} />
+      </div>
+    );
+  }
 
   return (
     <div className={`bg-white dark:bg-[#242428] font-display text-gray-900 dark:text-gray-100 flex flex-col antialiased ${!isSearching && filteredNotifications.length === 0 ? 'h-[calc(100dvh-130px)] lg:h-[calc(100dvh-112px)] overflow-hidden overscroll-none' : 'min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)]'}`}>

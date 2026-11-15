@@ -3,29 +3,59 @@ import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
+import useSWR from 'swr';
 import { createClient } from '@/utils/supabase/client';
 import Link from 'next/link';
 import { validateImage, compressProductImage, convertHeicToJpeg } from '@/utils/imageUtils';
 import { createListingAction } from './actions';
-import LoadingScreen from '@/components/LoadingScreen';
-import CategorySelector from '@/components/CategorySelector';
-import ImageCropModal from '@/components/ImageCropModal';
-import PhotoSourceModal from '@/components/PhotoSourceModal';
-import InAppCameraModal from '@/components/InAppCameraModal';
+import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { usePersistedSWR } from '@/lib/clientCache';
+import { fetchSellerAccessBundle } from '@/lib/accountBundles';
+
+const CategorySelector = dynamic(() => import('@/components/CategorySelector'), {
+    ssr: false,
+    loading: () => <div className="h-12 w-full rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" />,
+});
+const ImageCropModal = dynamic(() => import('@/components/ImageCropModal'), { ssr: false });
+const PhotoSourceModal = dynamic(() => import('@/components/PhotoSourceModal'), { ssr: false });
+const InAppCameraModal = dynamic(() => import('@/components/InAppCameraModal'), { ssr: false });
 
 export default function CreateListingPage() {
     const router = useRouter();
     const supabase = createClient();
+    const userId = useSessionUserId();
+    const { data: sellerAccess, isBootstrapping } = usePersistedSWR(
+        'seller-access',
+        userId,
+        fetchSellerAccessBundle,
+        { requireAuth: true }
+    );
+    const { data: cachedCampuses } = useSWR(
+        'campus-locations',
+        async () => {
+            const { data, error } = await supabase
+                .from('campus_locations')
+                .select('*')
+                .order('name', { ascending: true });
+            if (error) return [];
+            return data || [];
+        },
+        { dedupingInterval: 3600000, revalidateOnFocus: false }
+    );
+
     const [loading, setLoading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState('');
     const [error, setError] = useState(null);
     const [imageFiles, setImageFiles] = useState([]);
     const [imagePreviews, setImagePreviews] = useState([]);
-    const [subscriptionStatus, setSubscriptionStatus] = useState(null);
-    const [verificationStatus, setVerificationStatus] = useState(null);
-    const [freeListingsUsed, setFreeListingsUsed] = useState(0);
-    const [isSubscriptionFree, setIsSubscriptionFree] = useState(false);
-    const [checkingSubscription, setCheckingSubscription] = useState(true);
+    const subscriptionStatus = sellerAccess?.subscriptionStatus || null;
+    const verificationStatus = sellerAccess?.verificationStatus || null;
+    const freeListingsUsed = sellerAccess?.freeListingsUsed || 0;
+    const isSubscriptionFree = sellerAccess?.isSubscriptionFree || false;
+    const checkingSubscription = isBootstrapping || userId === null;
+    const campuses = cachedCampuses || [];
     const [sourceModal, setSourceModal] = useState({
         isOpen: false,
         replaceIndex: null,
@@ -64,27 +94,8 @@ export default function CreateListingPage() {
         campus: '',
     });
 
-    const [campuses, setCampuses] = useState([]);
     const [campusSearch, setCampusSearch] = useState('');
     const [showCampusDropdown, setShowCampusDropdown] = useState(false);
-
-    // Fetch official campuses from database
-    useEffect(() => {
-        const fetchCampuses = async () => {
-            try {
-                const { data, error } = await supabase
-                    .from('campus_locations')
-                    .select('*')
-                    .order('name', { ascending: true });
-                if (!error && data) {
-                    setCampuses(data);
-                }
-            } catch (err) {
-                console.error('Error fetching campuses:', err);
-            }
-        };
-        fetchCampuses();
-    }, [supabase]);
 
     // Sync previews ref
     useEffect(() => {
@@ -129,73 +140,12 @@ export default function CreateListingPage() {
     }, [isDirty]);
 
 
-    // Check subscription, trial, and verification status on mount
+    // Redirect signed-out visitors to login
     useEffect(() => {
-        const checkAccess = async () => {
-            try {
-                const { data: { user } } = await supabase.auth.getUser();
-                if (!user) {
-                    router.push('/login');
-                    return;
-                }
-
-                // Fetch subscriptions, profile, products count, and subscription plans in parallel
-                const [subsResult, profileResult, productsCountResult, plansResult] = await Promise.all([
-                    supabase
-                        .from('subscriptions')
-                        .select('*, plan:subscription_plans(*)')
-                        .eq('user_id', user.id)
-                        .order('created_at', { ascending: false }),
-                    supabase
-                        .from('profiles')
-                        .select('is_verified, verification_status, free_listings_used')
-                        .eq('id', user.id)
-                        .single(),
-                    supabase
-                        .from('products')
-                        .select('*', { count: 'exact', head: true })
-                        .eq('seller_id', user.id),
-                    supabase
-                        .from('subscription_plans')
-                        .select('price')
-                ]);
-
-                const allSubscriptions = subsResult.data;
-                const profile = profileResult.data;
-                const plans = plansResult.data || [];
-                const allPlansFree = plans.length > 0 && plans.every(p => parseFloat(p.price || 0) <= 0);
-                setIsSubscriptionFree(allPlansFree);
-                const usedFromProfile = profile?.free_listings_used ?? 0;
-                const totalCreated = productsCountResult?.count ?? 0;
-                const effectiveUsed = Math.max(usedFromProfile, totalCreated);
-                setFreeListingsUsed(effectiveUsed);
-
-                const subscription = allSubscriptions?.find(sub =>
-                    (sub.status === 'Active' || sub.status === 'active') &&
-                    new Date(sub.end_date) > new Date()
-                );
-
-                if (subscription) {
-                    setSubscriptionStatus('active');
-                } else {
-                    setSubscriptionStatus('expired');
-                }
-
-                if (profile) {
-                    const isVerified = profile.is_verified || profile.verification_status === 'Approved';
-                    setVerificationStatus(isVerified ? 'approved' : (profile.verification_status || 'none'));
-                } else {
-                    setVerificationStatus('none');
-                }
-            } catch (err) {
-                setSubscriptionStatus('expired');
-                setVerificationStatus('none');
-            } finally {
-                setCheckingSubscription(false);
-            }
-        };
-        checkAccess();
-    }, [router, supabase]);
+        if (userId === null) {
+            router.push('/login');
+        }
+    }, [userId, router]);
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -504,7 +454,13 @@ export default function CreateListingPage() {
     };
 
     if (checkingSubscription) {
-        return <LoadingScreen message="Checking access..." fullScreen={false} />;
+        return (
+            <main className="bg-white dark:bg-[#242428] min-h-screen">
+                <div className="max-w-md mx-auto">
+                    <DashboardShellSkeleton rows={5} />
+                </div>
+            </main>
+        );
     }
 
     if (!isSubscriptionFree && subscriptionStatus !== 'active' && freeListingsUsed >= 3) {

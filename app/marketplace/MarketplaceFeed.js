@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
+import useSWR from 'swr';
 import Link from 'next/link';
 import InstantLink from '@/components/InstantLink';
 import Image from 'next/image';
@@ -8,39 +10,127 @@ import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import WishlistButton from '@/components/WishlistButton';
 import AdTracker from '@/components/AdTracker';
+import MarketplaceSkeleton from './MarketplaceSkeleton';
 import { toSentenceCase, formatPrice } from '@/utils/formatters';
-import { fetchMarketplaceProducts } from './actions';
+
+function sanitizeTextParam(val) {
+    if (!val || typeof val !== 'string') return '';
+    return val.trim().slice(0, 200);
+}
+
+export function buildMarketplaceApiUrl(filterParams, page = 1, limit = 12) {
+    const sp = new URLSearchParams();
+    sp.set('page', String(page));
+    sp.set('limit', String(limit));
+    if (filterParams.search) sp.set('search', filterParams.search);
+    if (filterParams.campus) sp.set('campus', filterParams.campus);
+    if (filterParams.category) sp.set('category', filterParams.category);
+    if (filterParams.condition) sp.set('condition', filterParams.condition);
+    if (filterParams.minPrice !== null && filterParams.minPrice !== undefined) {
+        sp.set('minPrice', String(filterParams.minPrice));
+    }
+    if (filterParams.maxPrice !== null && filterParams.maxPrice !== undefined) {
+        sp.set('maxPrice', String(filterParams.maxPrice));
+    }
+    sp.set('sort', filterParams.sort || 'newest');
+    return `/api/marketplace/products?${sp.toString()}`;
+}
+
+export const marketplaceFeedFetcher = async (url) => {
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!res.ok) {
+        throw new Error('Failed to retrieve listings');
+    }
+    return res.json();
+};
 
 export default function MarketplaceFeed({
     initialProducts = [],
     initialHasMore = false,
-    initialWishlistIds = [],
     hasDbError = false,
-    filterParams = {},
-    searchQuery = '',
-    hasActiveFilters = false,
-    clearFiltersHref = '/marketplace'
 }) {
-    const [products, setProducts] = useState(initialProducts);
-    const [hasMore, setHasMore] = useState(initialHasMore);
-    const [page, setPage] = useState(1);
+    const searchParams = useSearchParams();
+
+    const searchQuery = sanitizeTextParam(searchParams.get('search'));
+    const campusQuery = sanitizeTextParam(searchParams.get('campus'));
+    const categoryParam = searchParams.get('category') || '';
+    const conditionParam = searchParams.get('condition') || '';
+    const minPriceRaw = parseFloat(searchParams.get('minPrice'));
+    const maxPriceRaw = parseFloat(searchParams.get('maxPrice'));
+    const minPrice = isNaN(minPriceRaw) || minPriceRaw < 0 ? null : minPriceRaw;
+    const maxPrice = isNaN(maxPriceRaw) || maxPriceRaw < 0 ? null : maxPriceRaw;
+    const sortOption = searchParams.get('sort') || 'newest';
+
+    const filterParams = useMemo(
+        () => ({
+            search: searchQuery,
+            campus: campusQuery,
+            category: categoryParam,
+            condition: conditionParam,
+            minPrice,
+            maxPrice,
+            sort: sortOption,
+        }),
+        [searchQuery, campusQuery, categoryParam, conditionParam, minPrice, maxPrice, sortOption]
+    );
+
+    const hasActiveFilters = Boolean(
+        categoryParam || conditionParam || minPrice !== null || maxPrice !== null || campusQuery
+    );
+    const isDefaultFeed = !hasActiveFilters && !searchQuery && sortOption === 'newest';
+    const clearFiltersHref = searchQuery
+        ? `/marketplace?search=${encodeURIComponent(searchQuery)}`
+        : '/marketplace';
+
+    const swrUrl = useMemo(() => buildMarketplaceApiUrl(filterParams, 1, 12), [filterParams]);
+
+    const { data: pageOneData, error: swrError, isLoading } = useSWR(
+        swrUrl,
+        marketplaceFeedFetcher,
+        {
+            fallbackData: isDefaultFeed && !hasDbError && initialProducts.length > 0
+                ? { products: initialProducts, hasMore: initialHasMore, error: null }
+                : undefined,
+            revalidateOnMount: !(isDefaultFeed && !hasDbError && initialProducts.length > 0),
+            revalidateOnFocus: false,
+            dedupingInterval: 30_000,
+        }
+    );
+
+    // Extra pages loaded via infinite scroll, keyed by filter url so changing filters resets automatically
+    const [extraPagesState, setExtraPagesState] = useState({
+        key: swrUrl,
+        products: [],
+        page: 1,
+        hasMore: undefined,
+    });
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [loadError, setLoadError] = useState(null);
-    const [wishlistIds, setWishlistIds] = useState(initialWishlistIds);
 
     const observerRef = useRef(null);
     const isFetchingRef = useRef(false);
 
-    // Reset feed whenever the initial props change (e.g. navigation, filter/search updates)
     useEffect(() => {
-        setProducts(initialProducts);
-        setHasMore(initialHasMore);
-        setPage(1);
-        setIsLoadingMore(false);
         setLoadError(null);
-        setWishlistIds(initialWishlistIds);
+        setIsLoadingMore(false);
         isFetchingRef.current = false;
-    }, [initialProducts, initialHasMore, initialWishlistIds, filterParams]);
+    }, [swrUrl]);
+
+    const activeExtra = extraPagesState.key === swrUrl
+        ? extraPagesState
+        : { key: swrUrl, products: [], page: 1, hasMore: undefined };
+
+    const baseProducts = pageOneData?.products || (isDefaultFeed ? initialProducts : []);
+    const baseHasMore = pageOneData?.hasMore ?? (isDefaultFeed ? initialHasMore : false);
+    const hasMore = activeExtra.hasMore !== undefined ? activeExtra.hasMore : baseHasMore;
+    const currentPage = activeExtra.page;
+
+    const products = useMemo(() => {
+        if (activeExtra.products.length === 0) return baseProducts;
+        const seen = new Set(baseProducts.map((p) => p.id));
+        const dedupedExtra = activeExtra.products.filter((p) => !seen.has(p.id));
+        return [...baseProducts, ...dedupedExtra];
+    }, [baseProducts, activeExtra.products]);
 
     const loadMoreProducts = useCallback(async () => {
         if (!hasMore || isLoadingMore || isFetchingRef.current) return;
@@ -49,32 +139,29 @@ export default function MarketplaceFeed({
         setIsLoadingMore(true);
         setLoadError(null);
 
-        const nextPage = page + 1;
+        const nextPage = currentPage + 1;
+        const targetKey = swrUrl;
 
         try {
-            const res = await fetchMarketplaceProducts({
-                page: nextPage,
-                limit: 12,
-                ...filterParams
-            });
+            const url = buildMarketplaceApiUrl(filterParams, nextPage, 12);
+            const res = await marketplaceFeedFetcher(url);
 
             if (res.error) {
                 setLoadError(res.error);
                 return;
             }
 
-            setProducts((prev) => {
-                const existingIds = new Set(prev.map((p) => p.id));
-                const newItems = res.products.filter((p) => !existingIds.has(p.id));
-                return [...prev, ...newItems];
+            setExtraPagesState((prev) => {
+                const prevProducts = prev.key === targetKey ? prev.products : [];
+                const existingIds = new Set(prevProducts.map((p) => p.id));
+                const newItems = (res.products || []).filter((p) => !existingIds.has(p.id));
+                return {
+                    key: targetKey,
+                    products: [...prevProducts, ...newItems],
+                    page: nextPage,
+                    hasMore: Boolean(res.hasMore),
+                };
             });
-
-            if (res.wishlistIds && res.wishlistIds.length > 0) {
-                setWishlistIds((prev) => Array.from(new Set([...prev, ...res.wishlistIds])));
-            }
-
-            setPage(nextPage);
-            setHasMore(res.hasMore);
         } catch (err) {
             console.error('Failed to load more products:', err);
             setLoadError('Failed to load more listings. Please try again.');
@@ -82,7 +169,7 @@ export default function MarketplaceFeed({
             setIsLoadingMore(false);
             isFetchingRef.current = false;
         }
-    }, [hasMore, isLoadingMore, page, filterParams]);
+    }, [hasMore, isLoadingMore, currentPage, swrUrl, filterParams]);
 
     // IntersectionObserver to trigger infinite scroll
     useEffect(() => {
@@ -99,19 +186,21 @@ export default function MarketplaceFeed({
             },
             {
                 root: null,
-                rootMargin: '300px', // Pre-fetch before user reaches the very bottom
-                threshold: 0.05
+                rootMargin: '300px',
+                threshold: 0.05,
             }
         );
 
         observer.observe(sentinel);
-
-        return () => {
-            observer.disconnect();
-        };
+        return () => observer.disconnect();
     }, [hasMore, isLoadingMore, loadError, loadMoreProducts]);
 
-    if (hasDbError) {
+    // Filtered query loading (no cached response yet)
+    if (!pageOneData && isLoading) {
+        return <MarketplaceSkeleton count={10} />;
+    }
+
+    if ((hasDbError && !pageOneData) || swrError || pageOneData?.error) {
         return (
             <div className="col-span-2 py-16 px-6 text-center flex flex-col items-center justify-center bg-red-50 dark:bg-red-950/20 border border-red-100 dark:border-red-900/30 rounded-3xl text-red-500">
                 <DynamicLucideIcon name="report" className="text-4xl mb-3 opacity-80" aria-hidden="true" />
@@ -148,12 +237,12 @@ export default function MarketplaceFeed({
                         : 'Check back soon — listings are added daily'}
                 </p>
                 {(searchQuery || hasActiveFilters) && (
-                    <Link
+                    <InstantLink
                         href={clearFiltersHref}
                         className="mt-4 text-primary font-bold text-sm hover:underline"
                     >
                         Clear all filters
-                    </Link>
+                    </InstantLink>
                 )}
             </div>
         );
@@ -166,6 +255,7 @@ export default function MarketplaceFeed({
                     const cardContent = (
                         <InstantLink
                             href={`/marketplace/${p.id}`}
+                            productPreview={p}
                             className="group flex flex-col gap-2 relative h-full w-full"
                             aria-label={`${toSentenceCase(p.title)} — ₵ ${formatPrice(p.price)}`}
                         >
@@ -177,10 +267,7 @@ export default function MarketplaceFeed({
                                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"
                                     className="object-cover transition-transform duration-500 group-hover:scale-105"
                                 />
-                                <WishlistButton
-                                    productId={p.id}
-                                    initialIsSaved={wishlistIds.includes(p.id)}
-                                />
+                                <WishlistButton productId={p.id} />
                                 {p.condition && (
                                     <div className="absolute bottom-2 left-2 px-2 py-1 bg-black/60 backdrop-blur-md rounded text-[10px] font-bold text-white uppercase tracking-wider">
                                         {p.condition}

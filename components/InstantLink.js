@@ -3,37 +3,36 @@
 import Link from 'next/link';
 import { useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { seedProductPreview } from '@/lib/clientCache';
 
 /**
- * Link that prefetches on intent instead of on viewport.
- *
- * `prefetch={true}` on a dynamic route starts a *full* server render (data
- * included) for every card in the viewport. Product grids have dozens of cards,
- * so on a first visit that meant 20+ concurrent RSC renders competing with the
- * page's own images/fonts and with each other.
- *
- * Here the route is only warmed when the user shows intent (pointer down, hover,
- * focus), which keeps the first paint cheap while a tap still gets the loading
- * shell before the click completes.
+ * Link that warms routes on intent (or upfront when `prefetch={true}` is passed)
+ * and optionally seeds a product preview snapshot so tapping a product card
+ * paints immediately before full server data resolves.
  */
 export default function InstantLink({
   href,
   children,
   prefetch = false,
+  productPreview = null,
   onPointerDown,
   onMouseEnter,
   onFocus,
+  onClick,
   ...rest
 }) {
   const router = useRouter();
   const warmed = useRef(false);
 
   const warm = useCallback(() => {
+    if (productPreview) {
+      seedProductPreview(productPreview);
+    }
     if (warmed.current) return;
     if (typeof href !== 'string' || !href.startsWith('/')) return;
     warmed.current = true;
     router.prefetch(href);
-  }, [href, router]);
+  }, [href, productPreview, router]);
 
   return (
     <Link
@@ -50,6 +49,12 @@ export default function InstantLink({
       onFocus={(event) => {
         warm();
         onFocus?.(event);
+      }}
+      onClick={(event) => {
+        if (productPreview) {
+          seedProductPreview(productPreview);
+        }
+        onClick?.(event);
       }}
       {...rest}
     >

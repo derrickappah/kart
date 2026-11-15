@@ -7,6 +7,10 @@ import Image from 'next/image';
 import SearchBar from '@/components/SearchBar';
 import { formatPrice } from '@/utils/formatters';
 import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
+import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { usePersistedSWR } from '@/lib/clientCache';
+import { fetchOrdersBundle } from '@/lib/accountBundles';
 
 const STATUS_CONFIG = {
   'pending':   { label: 'Pending',   color: '#F59E0B', bg: 'bg-amber-500/10',   text: 'text-amber-600 dark:text-amber-400',   border: 'border-amber-500/20'  },
@@ -20,7 +24,15 @@ const STATUS_CONFIG = {
 
 const FILTERS = ['All', 'Active', 'Completed', 'Cancelled'];
 
-export default function OrdersClient({ orders }) {
+export default function OrdersClient({ orders: initialOrders }) {
+  const userId = useSessionUserId();
+  const { data: fetchedOrders, isBootstrapping } = usePersistedSWR(
+    'orders-bundle',
+    initialOrders !== undefined ? null : userId,
+    fetchOrdersBundle,
+    { requireAuth: initialOrders === undefined }
+  );
+  const orders = initialOrders !== undefined ? initialOrders : (fetchedOrders || []);
   const [activeFilter, setActiveFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -70,6 +82,14 @@ export default function OrdersClient({ orders }) {
 
     return true;
   });
+
+  if (initialOrders === undefined && (isBootstrapping || userId === null)) {
+    return (
+      <DesktopDashboardShell>
+        <DashboardShellSkeleton rows={5} />
+      </DesktopDashboardShell>
+    );
+  }
 
   return (
     <DesktopDashboardShell>

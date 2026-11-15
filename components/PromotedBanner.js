@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
+import InstantLink from './InstantLink';
 import Image from 'next/image';
 import { toSentenceCase, formatPrice } from '../utils/formatters';
 import DynamicLucideIcon from './DynamicLucideIcon';
@@ -116,13 +116,14 @@ export default function PromotedBanner({ products = [] }) {
                     <p className="text-sm text-gray-200 font-medium leading-relaxed">
                         Discover textbooks, dorm essentials, electronics, and student deals nearby.
                     </p>
-                    <Link
+                    <InstantLink
                         href="/marketplace"
+                        prefetch={true}
                         className="mt-2 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-white text-gray-900 font-bold text-xs uppercase tracking-wider shadow-lg hover:bg-gray-100 active:scale-95 transition-all w-fit"
                     >
                         Browse Marketplace
                         <DynamicLucideIcon name="arrow_forward" size={15} />
-                    </Link>
+                    </InstantLink>
                 </div>
             </div>
         );
@@ -212,9 +213,10 @@ export default function PromotedBanner({ products = [] }) {
             )}
 
             {/* Main Interactive Product Link Container */}
-            <Link
+            <InstantLink
                 href={`/marketplace/${currentProduct.id}`}
                 prefetch={true}
+                productPreview={currentProduct}
                 onClick={() => handleAdClick(currentProduct.advertisement_id)}
                 className="absolute inset-0 z-20 flex flex-col justify-end p-5 pb-8 pt-24 text-left group/card"
             >
@@ -241,7 +243,7 @@ export default function PromotedBanner({ products = [] }) {
                         />
                     </div>
                 </div>
-            </Link>
+            </InstantLink>
 
             {/* Minimalist Centered Pill Indicators */}
             {validProducts.length > 1 && (

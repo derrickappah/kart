@@ -50,6 +50,8 @@ export async function middleware(request) {
 
   let response = nextWithRequestCookies(request)
 
+  let cookiesMutated = false
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
@@ -65,6 +67,7 @@ export async function middleware(request) {
           return request.cookies.getAll()
         },
         setAll(cookiesToSet) {
+          cookiesMutated = true
           cookiesToSet.forEach(({ name, value, options }) => request.cookies.set(name, value))
           response = nextWithRequestCookies(request)
           cookiesToSet.forEach(({ name, value, options }) =>
@@ -118,9 +121,10 @@ export async function middleware(request) {
     }
   }
 
-  // Let the CDN/browser reuse the HTML for a short window. Only responses that
-  // actually touched auth state get marked private-and-must-revalidate.
-  response.headers.set('x-middleware-cache', 'no-cache')
+  // Let the CDN/browser reuse static/ISR HTML unless cookies actually rotated or this is an API/admin route.
+  if (cookiesMutated || url.pathname.startsWith('/api/') || isAdminPath) {
+    response.headers.set('x-middleware-cache', 'no-cache')
+  }
 
   return response
 }

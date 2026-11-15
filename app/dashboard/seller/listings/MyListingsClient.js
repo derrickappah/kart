@@ -9,19 +9,38 @@ import { createClient } from '@/utils/supabase/client';
 import SearchBar from '@/components/SearchBar';
 import { formatPrice } from '@/utils/formatters';
 import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
+import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { usePersistedSWR } from '@/lib/clientCache';
+import { fetchSellerListingsBundle } from '@/lib/accountBundles';
 
 export default function MyListingsClient({ initialProducts }) {
     const router = useRouter();
     const supabase = createClient();
+    const userId = useSessionUserId();
+    const { data: fetchedProducts, isBootstrapping, mutate: mutateListings } = usePersistedSWR(
+        'seller-listings-bundle',
+        initialProducts !== undefined ? null : userId,
+        fetchSellerListingsBundle,
+        { requireAuth: initialProducts === undefined }
+    );
+    const resolvedInitial = initialProducts !== undefined ? initialProducts : (fetchedProducts || []);
+
     const [activeTab, setActiveTab] = useState('Active');
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedQuery, setDebouncedQuery] = useState('');
     const [isSearching, setIsSearching] = useState(false);
-    const [products, setProducts] = useState(initialProducts || []);
+    const [products, setProducts] = useState(resolvedInitial);
+    const [prevSyncedProducts, setPrevSyncedProducts] = useState(resolvedInitial);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [productToDelete, setProductToDelete] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [activeMenuId, setActiveMenuId] = useState(null);
+
+    if (resolvedInitial !== prevSyncedProducts) {
+        setPrevSyncedProducts(resolvedInitial);
+        setProducts(resolvedInitial || []);
+    }
 
     useEffect(() => {
         const handleSellerListingsSearch = (e) => {
@@ -64,7 +83,9 @@ export default function MyListingsClient({ initialProducts }) {
         try {
             const { error } = await supabase.from('products').delete().eq('id', productToDelete.id);
             if (error) throw error;
-            setProducts(products.filter(p => p.id !== productToDelete.id));
+            const nextProducts = products.filter(p => p.id !== productToDelete.id);
+            setProducts(nextProducts);
+            mutateListings(nextProducts, false);
             setIsDeleteModalOpen(false);
             setProductToDelete(null);
         } catch (error) {
@@ -107,6 +128,14 @@ export default function MyListingsClient({ initialProducts }) {
     };
 
     const tabs = ['Active', 'Sold', 'Expired'];
+
+    if (initialProducts === undefined && (isBootstrapping || userId === null)) {
+        return (
+            <DesktopDashboardShell>
+                <DashboardShellSkeleton rows={4} />
+            </DesktopDashboardShell>
+        );
+    }
 
     return (
         <DesktopDashboardShell>

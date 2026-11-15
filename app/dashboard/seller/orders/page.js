@@ -1,51 +1,33 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import EmptyStateIllustration from '@/components/EmptyStateIllustration';
-import { createClient } from '@/utils/supabase/client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { formatPrice } from '@/utils/formatters';
+import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { usePersistedSWR } from '@/lib/clientCache';
+import { fetchSellerOrdersBundle } from '@/lib/accountBundles';
 
 export default function SellerOrdersPage() {
   const router = useRouter();
-  const supabase = createClient();
-  const [loading, setLoading] = useState(true);
-  const [orders, setOrders] = useState([]);
-  const [error, setError] = useState(null);
+  const userId = useSessionUserId();
+  const { data: orders = [], isBootstrapping, error } = usePersistedSWR(
+    'seller-orders-bundle',
+    userId,
+    fetchSellerOrdersBundle,
+    { requireAuth: true }
+  );
 
   useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) {
-          router.push('/login');
-          return;
-        }
+    if (userId === null) {
+      router.push('/login');
+    }
+  }, [userId, router]);
 
-        const { data, error: fetchError } = await supabase
-          .from('orders')
-          .select(`
-            *,
-            product:products(id, title, images, image_url),
-            buyer:profiles!orders_buyer_id_profiles_fkey(display_name, email)
-          `)
-          .eq('seller_id', user.id)
-          .order('created_at', { ascending: false });
-
-        if (fetchError) throw fetchError;
-        setOrders(data || []);
-      } catch (err) {
-        console.error('Error loading orders:', err);
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchOrders();
-  }, [supabase, router]);
+  const loading = isBootstrapping || userId === undefined || userId === null;
 
   const statusColors = {
     Pending: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
@@ -79,15 +61,12 @@ export default function SellerOrdersPage() {
         <main className={`flex-1 flex flex-col px-4 space-y-6 ${orders.length > 0 ? 'py-8 pb-24' : 'py-4 pb-4'}`}>
           {error && (
             <div className="bg-red-500/10 border border-red-500/20 px-4 py-3 rounded-2xl text-red-500 text-[10px] font-black uppercase tracking-widest text-center">
-              Error loading orders: {error}
+              Error loading orders: {error.message || String(error)}
             </div>
           )}
 
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-20 animate-pulse space-y-4">
-              <div className="size-10 border-3 border-primary/20 border-t-primary rounded-full animate-spin"></div>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Loading orders...</p>
-            </div>
+            <DashboardShellSkeleton rows={4} />
           ) : orders.length === 0 ? (
             <div className="flex-1 flex items-center justify-center">
               <div className="w-full bg-white dark:bg-[#1e292b] p-6 sm:p-10 rounded-3xl shadow-soft border border-transparent dark:border-white/5 flex flex-col items-center text-center space-y-5 sm:space-y-6">

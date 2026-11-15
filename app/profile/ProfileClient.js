@@ -6,13 +6,56 @@ import { timeAgo } from '../../utils/dateUtils';
 import FollowersListModal from '@/components/FollowersListModal';
 import { getAvatarUrl } from '@/utils/avatar';
 import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { usePersistedSWR } from '@/lib/clientCache';
+import { fetchProfileBundle } from '@/lib/accountBundles';
+
+function ProfileSkeleton() {
+    return (
+        <div className="min-h-[calc(100dvh-130px)] w-full bg-white dark:bg-[#242428] px-4 lg:px-8 py-6">
+            <div className="mx-auto w-full max-w-3xl">
+                <div className="flex items-center gap-4">
+                    <div className="size-20 rounded-full bg-gray-100 dark:bg-[#2f2f35] shimmer" />
+                    <div className="space-y-2">
+                        <div className="h-6 w-40 rounded-full bg-gray-100 dark:bg-[#2f2f35] shimmer" />
+                        <div className="h-4 w-28 rounded-full bg-gray-100 dark:bg-[#2f2f35] shimmer" />
+                    </div>
+                </div>
+                <div className="mt-6 grid grid-cols-3 gap-3">
+                    {Array.from({ length: 3 }).map((_, i) => (
+                        <div key={i} className="h-16 rounded-2xl bg-gray-100 dark:bg-[#2f2f35] shimmer" />
+                    ))}
+                </div>
+                <div className="mt-6 space-y-3">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                        <div key={i} className="h-16 rounded-xl bg-gray-100 dark:bg-[#2f2f35] shimmer" />
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}
 
 export default function ProfileClient({ initialData }) {
     const [modalConfig, setModalConfig] = useState({ isOpen: false, type: 'followers' });
+    const userId = useSessionUserId();
+    const { data: fetchedData, isBootstrapping } = usePersistedSWR(
+        'profile-bundle',
+        initialData ? null : userId,
+        fetchProfileBundle,
+        { requireAuth: !initialData }
+    );
 
-    if (!initialData) return null;
+    const activeData = initialData || fetchedData;
 
-    const { user, profile, wallet, stats } = initialData;
+    if (!activeData) {
+        if (!initialData && (isBootstrapping || userId === null)) {
+            return <ProfileSkeleton />;
+        }
+        return null;
+    }
+
+    const { user, profile, wallet, stats } = activeData;
     const displayName = profile?.display_name || user?.email?.split('@')[0] || 'User';
 
     return (
