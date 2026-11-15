@@ -1,5 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import { createClient } from '@/utils/supabase/client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -89,9 +90,7 @@ export default function SellerOrdersPage() {
             </div>
           ) : orders.length === 0 ? (
             <div className="bg-white dark:bg-[#1e292b] p-10 rounded-3xl shadow-soft border border-transparent dark:border-white/5 text-center space-y-6">
-              <div className="size-20 bg-slate-50 dark:bg-white/5 rounded-2xl flex items-center justify-center mx-auto">
-                <DynamicLucideIcon name="shopping_cart_off" className="text-4xl text-slate-300 dark:text-slate-600" />
-              </div>
+              <EmptyStateIllustration name="orders" size="md" className="mb-2" priority />
               <div className="space-y-2">
                 <p className="text-sm font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">No orders yet</p>
                 <p className="text-[11px] text-slate-400 leading-relaxed font-medium">Your sales will appear here once someone buys your items.</p>

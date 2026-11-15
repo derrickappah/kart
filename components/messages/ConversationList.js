@@ -1,5 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import useSWR from 'swr';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { createClient } from '../../utils/supabase/client';
@@ -330,9 +331,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                 ) : filteredConversations.length === 0 ? (
                     searchQuery.trim() ? (
                         <div className="text-center py-16 px-6">
-                            <div className="size-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <DynamicLucideIcon name="search" className="text-slate-400 text-3xl" />
-                            </div>
+                            <EmptyStateIllustration name="search" size={isDesktopSplitView ? 'sm' : 'md'} className="mb-4" />
                             <h3 className="text-slate-900 dark:text-white font-bold mb-1">No matching messages</h3>
                             <p className="text-slate-500 text-sm mb-4">No conversations match &quot;{searchQuery}&quot;</p>
                             <button
@@ -344,9 +343,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                         </div>
                     ) : (
                         <div className="text-center py-12 px-6">
-                            <div className="size-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <DynamicLucideIcon name="inbox" className="text-slate-400 text-3xl" />
-                            </div>
+                            <EmptyStateIllustration name="messages" size={isDesktopSplitView ? 'sm' : 'lg'} className="mb-4" priority />
                             <h3 className="text-slate-900 dark:text-white font-bold mb-1">No messages yet</h3>
                             <p className="text-slate-500 text-sm">When you contact a seller, your conversation will appear here.</p>
                         </div>

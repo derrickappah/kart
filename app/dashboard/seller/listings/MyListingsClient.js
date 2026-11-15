@@ -1,5 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -261,9 +262,7 @@ export default function MyListingsClient({ initialProducts }) {
                         </div>
                     ) : debouncedQuery.trim() ? (
                         <div className="flex flex-col items-center justify-center py-20 text-slate-400 dark:text-slate-600">
-                            <div className="size-20 bg-slate-100 dark:bg-slate-800/50 rounded-full flex items-center justify-center mb-4">
-                                <DynamicLucideIcon name="search" className="text-4xl opacity-50" />
-                            </div>
+                            <EmptyStateIllustration name="search" size="md" className="mb-4" />
                             <p className="font-bold text-lg text-slate-900 dark:text-white mb-1">No matching listings</p>
                             <p className="text-sm mb-6 text-center text-slate-500 dark:text-slate-400">
                                 No {activeTab.toLowerCase()} listings match &quot;{debouncedQuery}&quot;
@@ -280,9 +279,7 @@ export default function MyListingsClient({ initialProducts }) {
                         </div>
                     ) : (
                         <div className="flex flex-col items-center justify-center py-24 text-slate-400 dark:text-slate-600">
-                            <div className="size-20 bg-slate-100 dark:bg-slate-800/50 rounded-full flex items-center justify-center mb-4">
-                                <DynamicLucideIcon name="inventory_2" className="text-4xl opacity-50" />
-                            </div>
+                            <EmptyStateIllustration name="listings" size="lg" className="mb-4" priority />
                             <p className="font-bold text-lg text-slate-900 dark:text-white mb-1">No {activeTab.toLowerCase()} listings</p>
                             <p className="text-sm mb-6 text-center">You don&apos;t have any items in this category yet.</p>
                             <Link href="/dashboard/seller/create" className="h-12 flex items-center justify-center px-8 rounded-xl bg-primary text-white font-bold text-sm shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all active:scale-[0.98]">

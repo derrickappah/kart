@@ -5,6 +5,7 @@ import Link from 'next/link';
 import InstantLink from '@/components/InstantLink';
 import Image from 'next/image';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import WishlistButton from '@/components/WishlistButton';
 import AdTracker from '@/components/AdTracker';
 import { toSentenceCase, formatPrice } from '@/utils/formatters';
@@ -133,7 +134,7 @@ export default function MarketplaceFeed({
     if (!products || products.length === 0) {
         return (
             <div className="col-span-full py-20 text-center flex flex-col items-center justify-center text-gray-500">
-                <DynamicLucideIcon name="search_off" className="text-6xl mb-4 opacity-20" aria-hidden="true" />
+                <EmptyStateIllustration name="search" size="lg" className="mb-4" priority />
                 <p className="font-semibold text-gray-700 dark:text-gray-300">
                     {searchQuery
                         ? `No results for "${searchQuery}"`

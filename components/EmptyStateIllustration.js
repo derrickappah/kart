@@ -1,0 +1,63 @@
+import Image from 'next/image';
+
+const ILLUSTRATIONS = {
+  wishlist: {
+    src: '/empty-states/wishlist.png',
+    alt: 'Empty wishlist illustration',
+  },
+  search: {
+    src: '/empty-states/search.png',
+    alt: 'No search results illustration',
+  },
+  messages: {
+    src: '/empty-states/messages.png',
+    alt: 'Empty messages illustration',
+  },
+  listings: {
+    src: '/empty-states/listings.png',
+    alt: 'Empty shop listings illustration',
+  },
+  orders: {
+    src: '/empty-states/orders.png',
+    alt: 'No orders yet illustration',
+  },
+  notifications: {
+    src: '/empty-states/notifications.png',
+    alt: 'No notifications illustration',
+  },
+};
+
+const SIZE_CLASSES = {
+  sm: 'w-28 h-28',
+  md: 'w-32 h-32 sm:w-36 sm:h-36',
+  lg: 'w-36 h-36 sm:w-40 sm:h-40',
+};
+
+/**
+ * Renders one of KART's 3D clay empty-state illustrations with consistent sizing.
+ */
+export default function EmptyStateIllustration({
+  name,
+  size = 'lg',
+  className = '',
+  priority = false,
+}) {
+  const asset = ILLUSTRATIONS[name];
+  if (!asset) return null;
+
+  return (
+    <div
+      className={`relative mx-auto select-none pointer-events-none ${SIZE_CLASSES[size] || SIZE_CLASSES.lg} ${className}`}
+      aria-hidden="true"
+    >
+      <Image
+        src={asset.src}
+        alt={asset.alt}
+        fill
+        sizes="(max-width: 640px) 144px, 160px"
+        priority={priority}
+        className="object-contain drop-shadow-sm"
+      />
+    </div>
+  );
+}

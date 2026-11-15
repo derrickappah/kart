@@ -1,5 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -358,9 +359,7 @@ export default function SellerDashboardClient({
 
                             {(!listings || listings.length === 0) && (
                                 <div className="text-center py-16 bg-white dark:bg-[#1e292b] rounded-3xl border-2 border-dashed border-slate-100 dark:border-white/5 shadow-soft">
-                                    <div className="size-16 bg-slate-50 dark:bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
-                                        <DynamicLucideIcon name="inventory_2" className="text-3xl text-slate-200 dark:text-slate-700" />
-                                    </div>
+                                    <EmptyStateIllustration name="listings" size="sm" className="mb-3" />
                                     <p className="text-[11px] font-bold text-slate-400 dark:text-slate-600 uppercase tracking-widest">No listings yet</p>
                                     <Link href="/dashboard/seller/create" className="text-primary text-[11px] font-bold uppercase tracking-widest mt-2 inline-block hover:underline">Start Selling</Link>
                                 </div>

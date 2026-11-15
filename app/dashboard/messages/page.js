@@ -2,6 +2,7 @@
 
 import ConversationList from '../../../components/messages/ConversationList';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 
 export default function InboxPage() {
     return (
@@ -13,9 +14,7 @@ export default function InboxPage() {
 
             {/* Desktop right pane placeholder when no conversation is selected */}
             <div className="hidden lg:flex flex-col items-center justify-center h-full text-center p-8 bg-gray-50/50 dark:bg-[#181a1d]">
-                <div className="size-20 rounded-3xl bg-primary/10 text-primary flex items-center justify-center mb-4 shadow-sm">
-                    <DynamicLucideIcon name="chat" size={36} />
-                </div>
+                <EmptyStateIllustration name="messages" size="lg" className="mb-4" priority />
                 <h3 className="text-xl font-black text-gray-900 dark:text-white mb-2">Your Messages</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 max-w-sm mb-6 leading-relaxed">
                     Select a conversation from the left to view listing details and chat in real-time with campus buyers and sellers.

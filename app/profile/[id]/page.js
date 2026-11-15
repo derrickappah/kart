@@ -1,5 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
@@ -388,8 +389,9 @@ export default function SellerProfilePage() {
                                     </Link>
                                 ))
                             ) : (
-                                <div className="col-span-2 text-center py-12 text-slate-500">
-                                    No active listings found.
+                                <div className="col-span-2 flex flex-col items-center justify-center text-center py-12 text-slate-500">
+                                    <EmptyStateIllustration name="listings" size="md" className="mb-3" />
+                                    <p className="text-sm font-medium">No active listings found.</p>
                                 </div>
                             )}
                         </div>

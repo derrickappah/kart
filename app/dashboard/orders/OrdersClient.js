@@ -1,5 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -214,9 +215,7 @@ export default function OrdersClient({ orders }) {
           ) : debouncedQuery.trim() ? (
             /* ── Empty Search State ── */
             <div className="flex flex-col items-center justify-center flex-1 py-20 text-center">
-              <div className="size-20 bg-slate-100 dark:bg-slate-800/50 rounded-full flex items-center justify-center mb-4">
-                <DynamicLucideIcon name="search" className="text-4xl opacity-50" />
-              </div>
+              <EmptyStateIllustration name="search" size="md" className="mb-4" />
               <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1">
                 No matching orders
               </h2>
@@ -236,11 +235,7 @@ export default function OrdersClient({ orders }) {
           ) : (
             /* ── Empty Filter State ── */
             <div className="flex flex-col items-center justify-center flex-1 py-24 text-center">
-              <div
-                className="size-24 rounded-3xl flex items-center justify-center mb-5 border bg-primary/10 border-primary/25"
-              >
-                <DynamicLucideIcon name="shopping_bag" className="text-4xl text-primary" />
-              </div>
+              <EmptyStateIllustration name="orders" size="lg" className="mb-5" priority />
               <h2 className="text-xl font-black text-slate-900 dark:text-white mb-2">
                 {activeFilter === 'All' ? 'No orders yet' : `No ${activeFilter} orders`}
               </h2>

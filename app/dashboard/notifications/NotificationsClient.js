@@ -1,5 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { useRouter } from 'next/navigation';
@@ -597,9 +598,7 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
               className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-gray-500 text-center"
               aria-label="No matching notifications"
             >
-              <div className="size-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-4">
-                <DynamicLucideIcon name="search" className="text-slate-400 text-3xl" />
-              </div>
+              <EmptyStateIllustration name="search" size="md" className="mb-4" />
               <p className="font-bold text-lg text-slate-900 dark:text-white mb-1">No matching notifications</p>
               <p className="text-sm mb-6 text-slate-500 dark:text-slate-400">
                 No notifications match &quot;{debouncedQuery}&quot;
@@ -620,12 +619,8 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
               className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-gray-500"
               aria-label="No notifications"
             >
-              <DynamicLucideIcon
-                name="notifications_off"
-                size={56}
-                className="mb-4 opacity-30"
-              />
-              <p className="font-semibold text-base">{"You're all caught up!"}</p>
+              <EmptyStateIllustration name="notifications" size="lg" className="mb-4" priority />
+              <p className="font-semibold text-base text-slate-900 dark:text-white">{"You're all caught up!"}</p>
               <p className="text-sm mt-1 text-gray-400">No notifications yet.</p>
             </div>
           )

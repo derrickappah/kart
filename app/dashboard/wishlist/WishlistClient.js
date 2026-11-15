@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import SearchBar from '@/components/SearchBar';
 import { formatPrice } from '@/utils/formatters';
 import { getAvatarUrl } from '@/utils/avatar';
@@ -228,9 +229,7 @@ export default function WishlistClient({ initialItems }) {
                         </div>
                     ) : debouncedQuery.trim() ? (
                         <div className="flex flex-col items-center justify-center py-20 text-slate-400 dark:text-slate-600">
-                            <div className="size-20 bg-slate-100 dark:bg-slate-800/50 rounded-full flex items-center justify-center mb-4">
-                                <DynamicLucideIcon name="search" className="text-4xl opacity-50" />
-                            </div>
+                            <EmptyStateIllustration name="search" size="md" className="mb-4" />
                             <p className="font-bold text-lg text-slate-900 dark:text-white mb-1">No matching saved items</p>
                             <p className="text-sm mb-6 text-center text-slate-500 dark:text-slate-400">
                                 No items in your wishlist match &quot;{debouncedQuery}&quot;
@@ -247,9 +246,7 @@ export default function WishlistClient({ initialItems }) {
                         </div>
                     ) : (
                         <div className="flex flex-col items-center justify-center py-24 text-slate-400 dark:text-slate-600">
-                            <div className="size-20 bg-slate-100 dark:bg-slate-800/50 rounded-full flex items-center justify-center mb-4">
-                                <DynamicLucideIcon name="favorite" className="text-4xl opacity-50" />
-                            </div>
+                            <EmptyStateIllustration name="wishlist" size="lg" className="mb-4" priority />
                             <p className="font-bold text-lg text-slate-900 dark:text-white mb-1">Your wishlist is empty</p>
                             <p className="text-sm mb-6">Explore the marketplace for items you love.</p>
                             <Link href="/marketplace" className="h-12 flex items-center justify-center px-8 rounded-xl bg-primary text-white font-bold text-sm shadow-lg shadow-primary/20 hover:bg-primary-dark transition-all active:scale-[0.98]">
