@@ -389,14 +389,14 @@ export default function SellerProfilePage() {
                                     </Link>
                                 ))
                             ) : (
-                                <div className="col-span-2 flex-1 flex flex-col items-center justify-center text-center py-8 text-slate-500">
-                                    <EmptyStateIllustration name="listings" size="md" className="mb-3" />
+                                <div className="col-span-2 flex-1 flex flex-col items-center justify-center text-center py-6 text-slate-500">
+                                    <EmptyStateIllustration name="activeListings" size="lg" className="mb-3" />
                                     <p className="text-sm font-medium">No active listings found.</p>
                                 </div>
                             )}
                         </div>
                     ) : (
-                        <div className="flex flex-col gap-4">
+                        <div className={`flex flex-col gap-4 ${reviews.length === 0 ? 'flex-1' : ''}`}>
                             {reviews.length > 0 ? (
                                 reviews.map((review) => {
                                     const reviewer = reviewers[review.buyer_id] || {};
@@ -494,11 +494,9 @@ export default function SellerProfilePage() {
                                     );
                                 })
                             ) : (
-                                <div className="text-center py-12 flex flex-col items-center justify-center gap-3">
-                                    <div className="size-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-                                        <DynamicLucideIcon name="rate_review" className="text-3xl" />
-                                    </div>
-                                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">No reviews yet</h3>
+                                <div className="flex-1 text-center py-6 flex flex-col items-center justify-center">
+                                    <EmptyStateIllustration name="reviews" size="lg" className="mb-3" />
+                                    <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">No reviews yet</h3>
                                     <p className="text-sm text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
                                         This seller hasn&apos;t received any reviews from buyers yet.
                                     </p>

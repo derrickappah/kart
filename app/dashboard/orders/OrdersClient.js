@@ -73,7 +73,7 @@ export default function OrdersClient({ orders }) {
 
   return (
     <DesktopDashboardShell>
-      <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-[calc(100dvh-130px)] lg:min-h-full lg:h-full flex flex-col">
+      <div className={`bg-white dark:bg-[#242428] font-display antialiased flex flex-col ${!isSearching && filteredOrders.length === 0 ? 'h-[calc(100dvh-130px)] overflow-hidden overscroll-none lg:h-full' : 'min-h-[calc(100dvh-130px)] lg:min-h-full lg:h-full'}`}>
         <div className="max-w-[440px] lg:max-w-none w-full mx-auto flex-1 flex flex-col bg-white dark:bg-[#242428] lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl shadow-sm overflow-hidden">
 
           {/* ── Sticky Header with Home SearchBar ── */}
@@ -113,7 +113,7 @@ export default function OrdersClient({ orders }) {
         </header>
 
         {/* ── Order List ── */}
-        <main className={`flex-1 flex flex-col gap-3 px-4 pt-4 ${filteredOrders.length > 0 ? 'pb-32' : 'pb-8'}`}>
+        <main className={`flex-1 flex flex-col gap-3 px-4 pt-4 ${filteredOrders.length > 0 ? 'pb-32' : 'pb-4'}`}>
           {/* Active search filter feedback */}
           {debouncedQuery.trim() && !isSearching && (
             <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1 mb-1">
@@ -214,7 +214,7 @@ export default function OrdersClient({ orders }) {
             </div>
           ) : debouncedQuery.trim() ? (
             /* ── Empty Search State ── */
-            <div className="flex flex-col items-center justify-center flex-1 py-8 text-center">
+            <div className="flex flex-col items-center justify-center flex-1 py-4 text-center">
               <EmptyStateIllustration name="search" size="md" className="mb-4" />
               <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1">
                 No matching orders
@@ -234,7 +234,7 @@ export default function OrdersClient({ orders }) {
             </div>
           ) : (
             /* ── Empty Filter State ── */
-            <div className="flex flex-col items-center justify-center flex-1 py-8 text-center">
+            <div className="flex flex-col items-center justify-center flex-1 py-4 text-center">
               <EmptyStateIllustration name="orders" size="lg" className="mb-5" priority />
               <h2 className="text-xl font-black text-slate-900 dark:text-white mb-2">
                 {activeFilter === 'All' ? 'No orders yet' : `No ${activeFilter} orders`}

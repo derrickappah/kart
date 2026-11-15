@@ -133,7 +133,7 @@ export default function MarketplaceFeed({
 
     if (!products || products.length === 0) {
         return (
-            <div className="flex-1 w-full col-span-full py-12 text-center flex flex-col items-center justify-center text-gray-500">
+            <div className="flex-1 w-full col-span-full py-4 text-center flex flex-col items-center justify-center text-gray-500">
                 <EmptyStateIllustration name="search" size="lg" className="mb-4" priority />
                 <p className="font-semibold text-gray-700 dark:text-gray-300">
                     {searchQuery
@@ -160,7 +160,7 @@ export default function MarketplaceFeed({
     }
 
     return (
-        <div className="flex flex-col gap-6 w-full">
+        <div className="flex flex-col gap-6 w-full pb-4 md:pb-8 lg:pb-0">
             <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 lg:gap-5 pb-2">
                 {products.map((p) => {
                     const cardContent = (

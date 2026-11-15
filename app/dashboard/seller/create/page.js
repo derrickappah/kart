@@ -536,7 +536,7 @@ export default function CreateListingPage() {
     if (verificationStatus !== 'approved') {
         const isPending = verificationStatus === 'Pending';
         return (
-            <div className="bg-white dark:bg-[#242428] font-display text-gray-900 dark:text-white min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)] flex flex-col justify-between p-6 sm:p-8 relative">
+            <div className="bg-white dark:bg-[#242428] font-display text-gray-900 dark:text-white h-dvh lg:h-[calc(100dvh-64px)] overflow-hidden overscroll-none flex flex-col justify-between p-5 sm:p-8 relative">
                 {/* Close / Back button */}
                 <div className="w-full max-w-sm mx-auto flex items-center justify-between">
                     <button
@@ -552,7 +552,7 @@ export default function CreateListingPage() {
                 </div>
 
                 {/* Main Content */}
-                <main className="w-full max-w-sm mx-auto my-auto flex flex-col items-center text-center py-6">
+                <main className="w-full max-w-sm mx-auto my-auto flex flex-col items-center text-center py-2">
                     {/* Icon */}
                     <EmptyStateIllustration name="verification" size="lg" className="mb-5" priority />
 
@@ -562,7 +562,7 @@ export default function CreateListingPage() {
                     </h1>
 
                     {/* Description */}
-                    <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 leading-relaxed mb-8">
+                    <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 leading-relaxed mb-6">
                         {isPending
                             ? 'Your student credentials are under administrative review. We will notify you once approved so you can start listing.'
                             : 'To keep our marketplace safe, we verify all sellers. Please complete your identity verification to start listing.'}

@@ -29,6 +29,14 @@ const ILLUSTRATIONS = {
     src: '/empty-states/verification.png',
     alt: 'Seller verification illustration',
   },
+  activeListings: {
+    src: '/empty-states/active-listings.png',
+    alt: 'No active listings illustration',
+  },
+  reviews: {
+    src: '/empty-states/reviews.png',
+    alt: 'No reviews yet illustration',
+  },
 };
 
 const SIZE_CLASSES = {

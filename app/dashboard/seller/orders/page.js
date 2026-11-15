@@ -63,7 +63,7 @@ export default function SellerOrdersPage() {
   };
 
   return (
-    <div className="bg-white dark:bg-[#242428] min-h-[calc(100dvh-130px)] lg:min-h-full lg:h-full flex flex-col font-display antialiased">
+    <div className={`bg-white dark:bg-[#242428] flex flex-col font-display antialiased ${!loading && orders.length === 0 ? 'h-[calc(100dvh-130px)] overflow-hidden overscroll-none lg:h-full' : 'min-h-[calc(100dvh-130px)] lg:min-h-full lg:h-full'}`}>
       <div className="max-w-md w-full mx-auto flex-1 flex flex-col bg-white dark:bg-[#242428] shadow-2xl overflow-hidden">
         {/* Header */}
         <header className="px-6 pt-10 pb-6 flex items-center justify-between sticky top-0 bg-white/90 dark:bg-[#242428]/90 backdrop-blur-md z-10 border-b border-gray-100 dark:border-gray-800">
@@ -76,7 +76,7 @@ export default function SellerOrdersPage() {
           </Link>
         </header>
 
-        <main className={`flex-1 flex flex-col px-4 py-8 space-y-6 ${orders.length > 0 ? 'pb-24' : 'pb-8'}`}>
+        <main className={`flex-1 flex flex-col px-4 space-y-6 ${orders.length > 0 ? 'py-8 pb-24' : 'py-4 pb-4'}`}>
           {error && (
             <div className="bg-red-500/10 border border-red-500/20 px-4 py-3 rounded-2xl text-red-500 text-[10px] font-black uppercase tracking-widest text-center">
               Error loading orders: {error}
@@ -90,7 +90,7 @@ export default function SellerOrdersPage() {
             </div>
           ) : orders.length === 0 ? (
             <div className="flex-1 flex items-center justify-center">
-              <div className="w-full bg-white dark:bg-[#1e292b] p-10 rounded-3xl shadow-soft border border-transparent dark:border-white/5 flex flex-col items-center text-center space-y-6">
+              <div className="w-full bg-white dark:bg-[#1e292b] p-6 sm:p-10 rounded-3xl shadow-soft border border-transparent dark:border-white/5 flex flex-col items-center text-center space-y-5 sm:space-y-6">
                 <EmptyStateIllustration name="orders" size="md" className="mb-2" priority />
                 <div className="space-y-2">
                   <p className="text-sm font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">No orders yet</p>
