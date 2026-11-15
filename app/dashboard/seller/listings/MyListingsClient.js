@@ -110,8 +110,8 @@ export default function MyListingsClient({ initialProducts }) {
 
     return (
         <DesktopDashboardShell>
-            <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen transition-colors duration-200">
-                <div className="relative flex h-full min-h-screen w-full flex-col max-w-md lg:max-w-none mx-auto bg-white dark:bg-[#242428] shadow-2xl lg:shadow-none lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl overflow-hidden">
+            <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-[calc(100dvh-130px)] lg:min-h-full lg:h-full flex flex-col transition-colors duration-200">
+                <div className="relative flex flex-1 w-full flex-col max-w-md lg:max-w-none mx-auto bg-white dark:bg-[#242428] shadow-2xl lg:shadow-none lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl overflow-hidden">
 
                 {/* Sticky Header with Home SearchBar & Tabs */}
                 <div className="flex lg:hidden items-center gap-2 overflow-x-auto no-scrollbar px-4 py-2.5 border-b border-gray-100/50 dark:border-gray-800/30">
@@ -150,7 +150,7 @@ export default function MyListingsClient({ initialProducts }) {
                 </header>
 
                 {/* Main Content */}
-                <main className="flex-1 px-4 py-6 space-y-6 pb-32">
+                <main className={`flex-1 flex flex-col px-4 py-6 space-y-6 ${filteredProducts.length > 0 ? 'pb-32' : 'pb-8'}`}>
                     {/* Active search filter feedback */}
                     {debouncedQuery.trim() && !isSearching && (
                         <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
@@ -261,7 +261,7 @@ export default function MyListingsClient({ initialProducts }) {
                             ))}
                         </div>
                     ) : debouncedQuery.trim() ? (
-                        <div className="flex flex-col items-center justify-center py-20 text-slate-400 dark:text-slate-600">
+                        <div className="flex-1 flex flex-col items-center justify-center text-center py-8 text-slate-400 dark:text-slate-600">
                             <EmptyStateIllustration name="search" size="md" className="mb-4" />
                             <p className="font-bold text-lg text-slate-900 dark:text-white mb-1">No matching listings</p>
                             <p className="text-sm mb-6 text-center text-slate-500 dark:text-slate-400">
@@ -278,7 +278,7 @@ export default function MyListingsClient({ initialProducts }) {
                             </button>
                         </div>
                     ) : (
-                        <div className="flex flex-col items-center justify-center py-24 text-slate-400 dark:text-slate-600">
+                        <div className="flex-1 flex flex-col items-center justify-center text-center py-8 text-slate-400 dark:text-slate-600">
                             <EmptyStateIllustration name="listings" size="lg" className="mb-4" priority />
                             <p className="font-bold text-lg text-slate-900 dark:text-white mb-1">No {activeTab.toLowerCase()} listings</p>
                             <p className="text-sm mb-6 text-center">You don&apos;t have any items in this category yet.</p>

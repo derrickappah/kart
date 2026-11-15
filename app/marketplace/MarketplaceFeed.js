@@ -133,7 +133,7 @@ export default function MarketplaceFeed({
 
     if (!products || products.length === 0) {
         return (
-            <div className="col-span-full py-20 text-center flex flex-col items-center justify-center text-gray-500">
+            <div className="flex-1 w-full col-span-full py-12 text-center flex flex-col items-center justify-center text-gray-500">
                 <EmptyStateIllustration name="search" size="lg" className="mb-4" priority />
                 <p className="font-semibold text-gray-700 dark:text-gray-300">
                     {searchQuery

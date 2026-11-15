@@ -25,6 +25,10 @@ const ILLUSTRATIONS = {
     src: '/empty-states/notifications.png',
     alt: 'No notifications illustration',
   },
+  verification: {
+    src: '/empty-states/verification.png',
+    alt: 'Seller verification illustration',
+  },
 };
 
 const SIZE_CLASSES = {

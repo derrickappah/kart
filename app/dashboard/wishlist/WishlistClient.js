@@ -88,8 +88,8 @@ export default function WishlistClient({ initialItems }) {
     });
 
     return (
-        <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen transition-colors duration-200">
-            <div className="relative flex h-full min-h-screen w-full flex-col max-w-md mx-auto bg-white dark:bg-[#242428] shadow-2xl">
+        <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)] flex flex-col transition-colors duration-200">
+            <div className="relative flex flex-1 w-full flex-col max-w-md mx-auto bg-white dark:bg-[#242428] shadow-2xl">
 
                 {/* Sticky Header with Home SearchBar */}
                 <header className="hidden lg:block sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
@@ -109,7 +109,7 @@ export default function WishlistClient({ initialItems }) {
                 </header>
 
                 {/* Main Content */}
-                <main className="flex-1 flex flex-col p-4 pb-32 space-y-4">
+                <main className={`flex-1 flex flex-col p-4 space-y-4 ${filteredItems.length > 0 ? 'pb-32' : 'pb-8'}`}>
                     {/* Active search filter feedback */}
                     {debouncedQuery.trim() && !isSearching && (
                         <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
@@ -228,7 +228,7 @@ export default function WishlistClient({ initialItems }) {
                             })}
                         </div>
                     ) : debouncedQuery.trim() ? (
-                        <div className="flex flex-col items-center justify-center py-20 text-slate-400 dark:text-slate-600">
+                        <div className="flex-1 flex flex-col items-center justify-center text-center py-8 text-slate-400 dark:text-slate-600">
                             <EmptyStateIllustration name="search" size="md" className="mb-4" />
                             <p className="font-bold text-lg text-slate-900 dark:text-white mb-1">No matching saved items</p>
                             <p className="text-sm mb-6 text-center text-slate-500 dark:text-slate-400">
@@ -245,7 +245,7 @@ export default function WishlistClient({ initialItems }) {
                             </button>
                         </div>
                     ) : (
-                        <div className="flex flex-col items-center justify-center py-24 text-slate-400 dark:text-slate-600">
+                        <div className="flex-1 flex flex-col items-center justify-center text-center py-8 text-slate-400 dark:text-slate-600">
                             <EmptyStateIllustration name="wishlist" size="lg" className="mb-4" priority />
                             <p className="font-bold text-lg text-slate-900 dark:text-white mb-1">Your wishlist is empty</p>
                             <p className="text-sm mb-6">Explore the marketplace for items you love.</p>

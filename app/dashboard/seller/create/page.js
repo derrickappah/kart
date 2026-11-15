@@ -1,5 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
@@ -535,7 +536,7 @@ export default function CreateListingPage() {
     if (verificationStatus !== 'approved') {
         const isPending = verificationStatus === 'Pending';
         return (
-            <div className="bg-white dark:bg-[#242428] font-display text-gray-900 dark:text-white min-h-screen flex flex-col justify-between p-6 sm:p-8 relative">
+            <div className="bg-white dark:bg-[#242428] font-display text-gray-900 dark:text-white min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)] flex flex-col justify-between p-6 sm:p-8 relative">
                 {/* Close / Back button */}
                 <div className="w-full max-w-sm mx-auto flex items-center justify-between">
                     <button
@@ -553,17 +554,7 @@ export default function CreateListingPage() {
                 {/* Main Content */}
                 <main className="w-full max-w-sm mx-auto my-auto flex flex-col items-center text-center py-6">
                     {/* Icon */}
-                    <div className={`size-20 rounded-2xl flex items-center justify-center mb-6 shadow-md transition-all ${
-                        isPending
-                            ? 'bg-amber-500 text-white shadow-amber-500/25'
-                            : 'bg-primary text-white shadow-primary/25'
-                    }`}>
-                        <DynamicLucideIcon
-                            name={isPending ? 'schedule' : 'verified_user'}
-                            size={36}
-                            aria-hidden="true"
-                        />
-                    </div>
+                    <EmptyStateIllustration name="verification" size="lg" className="mb-5" priority />
 
                     {/* Headline */}
                     <h1 className="text-2xl sm:text-[26px] font-bold text-gray-900 dark:text-white tracking-tight mb-2.5">

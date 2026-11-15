@@ -203,8 +203,8 @@ export default function SellerProfilePage() {
 
 
     return (
-        <div className="bg-white dark:bg-[#242428] text-slate-900 dark:text-slate-100 min-h-screen font-display">
-            <main className="max-w-lg mx-auto pb-4 md:pb-8 flex flex-col gap-4 pt-6">
+        <div className="bg-white dark:bg-[#242428] text-slate-900 dark:text-slate-100 min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)] flex flex-col font-display">
+            <main className="w-full max-w-lg mx-auto pb-4 md:pb-8 flex-1 flex flex-col gap-4 pt-6">
                 {/* Profile Header Section */}
                 <section className="flex items-center gap-4 px-4 animate-fade-in">
                     <div className="relative shrink-0">
@@ -370,9 +370,9 @@ export default function SellerProfilePage() {
                 </section>
 
                 {/* Content based on Active Tab */}
-                <section className="p-4">
+                <section className="p-4 flex-1 flex flex-col">
                     {activeTab === 'listings' ? (
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className={`grid grid-cols-2 gap-4 ${activeListings.length === 0 ? 'flex-1' : ''}`}>
                             {activeListings.length > 0 ? (
                                 activeListings.map((p) => (
                                     <Link href={`/marketplace/${p.id}`} key={p.id} className="group bg-white dark:bg-slate-900 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm transition-all hover:shadow-md">
@@ -389,7 +389,7 @@ export default function SellerProfilePage() {
                                     </Link>
                                 ))
                             ) : (
-                                <div className="col-span-2 flex flex-col items-center justify-center text-center py-12 text-slate-500">
+                                <div className="col-span-2 flex-1 flex flex-col items-center justify-center text-center py-8 text-slate-500">
                                     <EmptyStateIllustration name="listings" size="md" className="mb-3" />
                                     <p className="text-sm font-medium">No active listings found.</p>
                                 </div>

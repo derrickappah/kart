@@ -470,7 +470,7 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
   };
 
   return (
-    <div className="bg-white dark:bg-[#242428] font-display text-gray-900 dark:text-gray-100 min-h-screen flex flex-col antialiased">
+    <div className="bg-white dark:bg-[#242428] font-display text-gray-900 dark:text-gray-100 min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)] flex flex-col antialiased">
 
       {/* ── aria-live region for real-time announcements (screen readers) ── */}
       <div
@@ -565,7 +565,7 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
 
       {/* ── Main Content ─────────────────────────────────────────────────── */}
       <main
-        className="flex-1 w-full max-w-lg mx-auto px-4 pb-32 pt-4"
+        className={`flex-1 flex flex-col w-full max-w-lg mx-auto px-4 pt-4 ${filteredNotifications.length > 0 ? 'pb-32' : 'pb-8'}`}
         aria-label="Notifications list"
       >
         {/* Active search filter feedback */}
@@ -595,7 +595,7 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
           debouncedQuery.trim() ? (
             /* ── Empty search state ─────────────────────────────────────────── */
             <div
-              className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-gray-500 text-center"
+              className="flex-1 flex flex-col items-center justify-center py-8 text-gray-400 dark:text-gray-500 text-center"
               aria-label="No matching notifications"
             >
               <EmptyStateIllustration name="search" size="md" className="mb-4" />
@@ -616,7 +616,7 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
           ) : (
             /* ── Empty state ─────────────────────────────────────────────── */
             <div
-              className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-gray-500"
+              className="flex-1 flex flex-col items-center justify-center text-center py-8 text-gray-400 dark:text-gray-500"
               aria-label="No notifications"
             >
               <EmptyStateIllustration name="notifications" size="lg" className="mb-4" priority />

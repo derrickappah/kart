@@ -358,7 +358,7 @@ export default function SellerDashboardClient({
                             ))}
 
                             {(!listings || listings.length === 0) && (
-                                <div className="text-center py-16 bg-white dark:bg-[#1e292b] rounded-3xl border-2 border-dashed border-slate-100 dark:border-white/5 shadow-soft">
+                                <div className="flex flex-col items-center justify-center text-center py-14 px-6 bg-white dark:bg-[#1e292b] rounded-3xl border-2 border-dashed border-slate-100 dark:border-white/5 shadow-soft">
                                     <EmptyStateIllustration name="listings" size="sm" className="mb-3" />
                                     <p className="text-[11px] font-bold text-slate-400 dark:text-slate-600 uppercase tracking-widest">No listings yet</p>
                                     <Link href="/dashboard/seller/create" className="text-primary text-[11px] font-bold uppercase tracking-widest mt-2 inline-block hover:underline">Start Selling</Link>

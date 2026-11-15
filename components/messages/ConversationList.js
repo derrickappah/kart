@@ -299,7 +299,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                     onTouchMove={!isDesktopSplitView ? handleTouchMove : undefined}
                     onTouchEnd={!isDesktopSplitView ? handleTouchEnd : undefined}
                     onTouchCancel={!isDesktopSplitView ? handleTouchEnd : undefined}
-                    className={`flex-1 overflow-y-auto overscroll-contain relative ${isDesktopSplitView ? 'p-2.5 flex flex-col gap-1' : 'px-4 pt-2 pb-6'}`}
+                    className={`flex-1 flex flex-col overflow-y-auto overscroll-contain relative ${isDesktopSplitView ? 'p-2.5 gap-1' : 'px-4 pt-2 pb-6'}`}
                 >
                 {searchQuery.trim() && (
                     <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1 mb-3">
@@ -330,7 +330,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                     </div>
                 ) : filteredConversations.length === 0 ? (
                     searchQuery.trim() ? (
-                        <div className="text-center py-16 px-6">
+                        <div className="flex-1 flex flex-col items-center justify-center text-center py-8 px-6">
                             <EmptyStateIllustration name="search" size={isDesktopSplitView ? 'sm' : 'md'} className="mb-4" />
                             <h3 className="text-slate-900 dark:text-white font-bold mb-1">No matching messages</h3>
                             <p className="text-slate-500 text-sm mb-4">No conversations match &quot;{searchQuery}&quot;</p>
@@ -342,7 +342,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                             </button>
                         </div>
                     ) : (
-                        <div className="text-center py-12 px-6">
+                        <div className="flex-1 flex flex-col items-center justify-center text-center py-8 px-6">
                             <EmptyStateIllustration name="messages" size={isDesktopSplitView ? 'sm' : 'lg'} className="mb-4" priority />
                             <h3 className="text-slate-900 dark:text-white font-bold mb-1">No messages yet</h3>
                             <p className="text-slate-500 text-sm">When you contact a seller, your conversation will appear here.</p>
