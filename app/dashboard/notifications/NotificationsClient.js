@@ -469,6 +469,27 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
     setLoadingMore(false);
   };
 
+  const markAllReadButton = unreadCount > 0 ? (
+    <button
+      onClick={(e) => {
+        e.stopPropagation();
+        markAllAsRead();
+      }}
+      disabled={loading}
+      aria-label="Mark all notifications as read"
+      className="flex items-center gap-1 text-xs font-bold text-primary hover:underline transition-all disabled:opacity-50"
+    >
+      {loading && (
+        <DynamicLucideIcon
+          name="progress_activity"
+          size={12}
+          className="animate-spin"
+        />
+      )}
+      Mark all read
+    </button>
+  ) : null;
+
   return (
     <div className={`bg-white dark:bg-[#242428] font-display text-gray-900 dark:text-gray-100 flex flex-col antialiased ${!isSearching && filteredNotifications.length === 0 ? 'h-[calc(100dvh-130px)] lg:h-[calc(100dvh-112px)] overflow-hidden overscroll-none' : 'min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)]'}`}>
 
@@ -482,29 +503,11 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
       </div>
 
       {/* ── Sticky Header with Home SearchBar ───────────────────────────── */}
-      <div className="flex lg:hidden items-center justify-between px-4 py-2 border-b border-gray-100/50 dark:border-gray-800/30">
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Notifications</span>
-        {unreadCount > 0 && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              markAllAsRead();
-            }}
-            disabled={loading}
-            aria-label="Mark all notifications as read"
-            className="flex items-center gap-1 text-xs font-bold text-primary hover:underline transition-all disabled:opacity-50"
-          >
-            {loading && (
-              <DynamicLucideIcon
-                name="progress_activity"
-                size={12}
-                className="animate-spin"
-              />
-            )}
-            Mark all read
-          </button>
-        )}
-      </div>
+      {markAllReadButton && (
+        <div className="flex lg:hidden items-center justify-end px-4 py-2 border-b border-gray-100/50 dark:border-gray-800/30">
+          {markAllReadButton}
+        </div>
+      )}
       <header className="hidden lg:block sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
         <SearchBar
           placeholder="Search notifications"
@@ -514,30 +517,8 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
           onChange={setSearchQuery}
           isSearching={isSearching}
           leftContent={
-            <div className="flex items-center justify-between w-full pr-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2">
-                Notifications
-              </h3>
-              {unreadCount > 0 && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    markAllAsRead();
-                  }}
-                  disabled={loading}
-                  aria-label="Mark all notifications as read"
-                  className="flex items-center gap-1 text-xs font-bold text-primary hover:underline transition-all disabled:opacity-50"
-                >
-                  {loading && (
-                    <DynamicLucideIcon
-                      name="progress_activity"
-                      size={12}
-                      className="animate-spin"
-                    />
-                  )}
-                  Mark all read
-                </button>
-              )}
+            <div className="flex items-center justify-end w-full pr-2">
+              {markAllReadButton}
             </div>
           }
         />
