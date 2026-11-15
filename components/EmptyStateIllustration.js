@@ -53,6 +53,10 @@ const ILLUSTRATIONS = {
     src: '/empty-states/verification-pending.png',
     alt: 'Verification review in progress illustration',
   },
+  verifyEmail: {
+    src: '/empty-states/verify-email.png',
+    alt: 'Email verification illustration',
+  },
 };
 
 const SIZE_CLASSES = {

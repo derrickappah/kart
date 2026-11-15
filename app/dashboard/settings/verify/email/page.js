@@ -1,5 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
@@ -162,16 +163,14 @@ export default function EmailVerificationPage() {
     };
 
     return (
-        <div className="bg-white dark:bg-[#242428] font-display text-[#101819] dark:text-gray-100 flex flex-col min-h-screen antialiased transition-colors duration-200">
-            <main className="flex-1 flex flex-col items-center justify-center px-6 py-12 md:py-24">
+        <div className="bg-white dark:bg-[#242428] font-display text-[#101819] dark:text-gray-100 flex flex-col min-h-dvh lg:min-h-[calc(100dvh-64px)] antialiased transition-colors duration-200">
+            <main className="flex-1 flex flex-col items-center justify-center px-6 py-4">
                 <div className="w-full max-w-sm text-center animate-in fade-in slide-in-from-bottom-4 duration-700">
                     {/* Icon Container */}
-                    <div className="size-28 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto mb-10 text-primary shadow-sm">
-                        <DynamicLucideIcon name="mark_email_unread" style={{ fontSize: '56px' }} className="shrink-0" />
-                    </div>
+                    <EmptyStateIllustration name="verifyEmail" size="md" className="mx-auto mb-5" priority />
 
                     {/* Text Content */}
-                    <div className="space-y-4 mb-12">
+                    <div className="space-y-3 mb-7">
                         <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
                             Check your email
                         </h1>
@@ -186,7 +185,7 @@ export default function EmailVerificationPage() {
                     </div>
 
                     {/* OTP Inputs */}
-                    <div className="flex justify-center gap-3 mb-10">
+                    <div className="flex justify-center gap-3 mb-7">
                         {otp.map((digit, index) => (
                             <input
                                 key={index}
