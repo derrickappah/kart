@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Lottie from 'lottie-react';
 import { createClient } from '@/utils/supabase/client';
-import faceVerificationAnimation from '@/public/Face verification.json';
 import successAnimation from '@/public/Success.json';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import LoadingScreen from '@/components/LoadingScreen';
 
 export default function VerificationIntroPage() {
@@ -89,11 +89,9 @@ export default function VerificationIntroPage() {
 
     if (verificationRequest?.status === 'Pending') {
         return (
-            <div className="bg-white dark:bg-[#242428] font-display text-[#101819] dark:text-gray-100 flex flex-col min-h-screen antialiased transition-colors duration-200">
-                <main className="flex-1 flex flex-col items-center justify-center px-6 pb-24">
-                    <div className="size-20 bg-amber-500 text-white rounded-2xl flex items-center justify-center mx-auto shadow-lg shadow-amber-500/20 mb-8">
-                        <DynamicLucideIcon name="pending_actions" className="text-4xl" />
-                    </div>
+            <div className="bg-white dark:bg-[#242428] font-display text-[#101819] dark:text-gray-100 flex flex-col h-dvh lg:h-[calc(100dvh-64px)] overflow-hidden overscroll-none antialiased transition-colors duration-200">
+                <main className="flex-1 flex flex-col items-center justify-center px-6">
+                    <EmptyStateIllustration name="verificationPending" size="lg" className="mb-6" priority />
                     <div className="text-center max-w-sm">
                         <h1 className="text-gray-900 dark:text-white text-[32px] font-bold tracking-tight mb-4">
                             Review in Progress
@@ -138,18 +136,13 @@ export default function VerificationIntroPage() {
                         )}
                     </div>
                 )}
-                {/* Hero Illustration - Lottie Animation */}
-                <div className="relative mb-12 mt-4 group w-full max-w-[280px] aspect-square flex items-center justify-center">
+                {/* Hero Illustration */}
+                <div className="relative mb-8 mt-2 group w-full flex items-center justify-center">
                     {/* Animated Background Blob */}
-                    <div className="absolute inset-4 bg-primary/10 dark:bg-primary/5 rounded-full blur-3xl transform scale-110 group-hover:scale-125 transition-transform duration-1000"></div>
+                    <div className="size-48 bg-primary/10 dark:bg-primary/5 rounded-full blur-3xl absolute transform scale-110 group-hover:scale-125 transition-transform duration-1000"></div>
 
-                    {/* Lottie Container */}
-                    <div className="relative w-full h-full z-10 flex items-center justify-center">
-                        <Lottie
-                            animationData={faceVerificationAnimation}
-                            loop={true}
-                            className="w-full h-full scale-110"
-                        />
+                    <div className="relative z-10 flex items-center justify-center">
+                        <EmptyStateIllustration name="verifyIdentity" size="xl" priority />
                     </div>
                 </div>
 
@@ -159,7 +152,7 @@ export default function VerificationIntroPage() {
                         Build Trust with Buyers
                     </h1>
                     <p className="text-gray-600 dark:text-gray-400 text-base font-normal leading-relaxed">
-                        To keep our campus marketplace safe for everyone, we ask all sellers to verify their student status. It only takes 2 minutes.
+                        To keep our marketplace safe for everyone, we ask all sellers to verify their status. It only takes 2 minutes.
                     </p>
                 </div>
 
@@ -185,7 +178,7 @@ export default function VerificationIntroPage() {
                             </div>
                             <div className="flex flex-col flex-1">
                                 <p className="text-gray-900 dark:text-white text-base font-bold leading-tight">Photo ID Check</p>
-                                <p className="text-gray-600 dark:text-gray-400 text-sm font-normal leading-normal mt-0.5">Scan your student ID card</p>
+                                <p className="text-gray-600 dark:text-gray-400 text-sm font-normal leading-normal mt-0.5">Scan your ID card</p>
                             </div>
                             {/* Connector Line */}
                             <div className="absolute left-[2.25rem] top-[3.75rem] w-0.5 h-6 bg-gray-100 dark:bg-[#2c3b3e] -z-10"></div>
