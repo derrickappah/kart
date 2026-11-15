@@ -1,5 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 import { useState, useEffect, useMemo } from 'react';
 import { createClient } from '../../../utils/supabase/client';
 import Link from 'next/link';
@@ -123,15 +124,15 @@ export default function WalletClient({ initialWallet, initialTransactions }) {
 
     return (
         <DesktopDashboardShell>
-            <div className="bg-white dark:bg-[#242428] text-[#0e181b] dark:text-white font-display min-h-screen antialiased">
-                <main className="max-w-md lg:max-w-none mx-auto pb-32 lg:pb-12 bg-white dark:bg-[#242428] lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl shadow-sm p-0 lg:p-6">
+            <div className={`bg-white dark:bg-[#242428] text-[#0e181b] dark:text-white font-display antialiased flex flex-col ${displayedTransactions.length === 0 ? 'h-[calc(100dvh-130px)] overflow-hidden overscroll-none lg:h-full' : 'min-h-[calc(100dvh-130px)] lg:min-h-full lg:h-full'}`}>
+                <main className={`max-w-md lg:max-w-none w-full mx-auto flex-1 flex flex-col bg-white dark:bg-[#242428] lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl shadow-sm p-0 lg:p-6 ${displayedTransactions.length > 0 ? 'pb-32 lg:pb-12' : 'pb-4 lg:pb-6'}`}>
                 {/* Main Balance Card Section */}
                 <div className="p-4">
                     <div className="relative flex flex-col overflow-hidden rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] bg-white dark:bg-[#1a2b31] border border-slate-100 dark:border-slate-800 transition-all duration-300">
                         {/* Decorative background elements */}
                         <div className="absolute -top-12 -right-12 w-32 h-32 bg-[#1daddd]/10 rounded-full blur-3xl"></div>
 
-                        <div className="relative flex flex-col items-center justify-center gap-1 py-8 px-6">
+                        <div className={`relative flex flex-col items-center justify-center gap-1 px-6 ${displayedTransactions.length > 0 ? 'py-8' : 'py-5 sm:py-8'}`}>
                             <p className="text-[#4f8596] dark:text-slate-400 text-sm font-bold tracking-wide uppercase">Total Balance</p>
                             <div className="flex items-baseline gap-1">
                                 <span className="text-2xl font-black text-[#1daddd]">GHS</span>
@@ -165,7 +166,7 @@ export default function WalletClient({ initialWallet, initialTransactions }) {
                 </div>
 
                 {/* Recent Transactions Section Header */}
-                <div className="flex items-center justify-between px-5 pb-3 pt-6">
+                <div className={`flex items-center justify-between px-5 ${displayedTransactions.length > 0 ? 'pb-3 pt-6' : 'pb-2 pt-2 lg:pt-4'}`}>
                     <h2 className="text-[20px] font-black tracking-tight">
                         {showAllTransactions ? 'All Transactions' : 'Recent Transactions'}
                     </h2>
@@ -180,7 +181,7 @@ export default function WalletClient({ initialWallet, initialTransactions }) {
                 </div>
 
                 {/* Transaction List */}
-                <div className="px-4 space-y-2">
+                <div className={`px-4 space-y-2 ${displayedTransactions.length === 0 ? 'flex-1 flex flex-col' : ''}`}>
                     {displayedTransactions.length > 0 ? (
                         displayedTransactions.map((t) => {
                             const isCredit = t.transaction_type === 'Credit' || t.transaction_type === 'Refund';
@@ -209,8 +210,8 @@ export default function WalletClient({ initialWallet, initialTransactions }) {
                             );
                         })
                     ) : (
-                        <div className="text-center py-12 px-6 bg-white dark:bg-[#1a2b31] rounded-2xl border-2 border-dashed border-slate-100 dark:border-slate-800">
-                            <DynamicLucideIcon name="history" className="text-4xl text-slate-300 mb-2" />
+                        <div className="flex-1 flex flex-col items-center justify-center text-center py-4 sm:py-8 px-6 bg-white dark:bg-[#1a2b31] rounded-2xl border-2 border-dashed border-slate-100 dark:border-slate-800">
+                            <EmptyStateIllustration name="wallet" size="md" className="mb-2" priority />
                             <p className="text-slate-400 font-bold text-sm">No transactions yet</p>
                         </div>
                     )}

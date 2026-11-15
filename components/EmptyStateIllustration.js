@@ -41,6 +41,10 @@ const ILLUSTRATIONS = {
     src: '/empty-states/promotions.png',
     alt: 'No promoted items illustration',
   },
+  wallet: {
+    src: '/empty-states/wallet.png',
+    alt: 'Empty wallet transactions illustration',
+  },
 };
 
 const SIZE_CLASSES = {
