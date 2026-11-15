@@ -12,6 +12,7 @@ import { getFairRotatedPromotions, getDivergentFeaturedPromotions, getFairTimeSe
 import FeaturedSlider from "../components/FeaturedSlider";
 import { getOrSet } from '@/lib/cache';
 import { topFourCategories } from '../utils/categories';
+import { getRecommendedBadgeMap } from '../utils/recommendationBadges';
 
 export const revalidate = 60;
 
@@ -37,6 +38,7 @@ async function FeaturedSection({ featuredProducts, latestProducts }) {
 
   const displayFeatured = [...featuredProducts, ...organicFill];
   const displayRecommended = latestProducts.filter(p => !displayFeatured.some(f => f.id === p.id));
+  const recommendedBadgeMap = getRecommendedBadgeMap(displayRecommended);
 
   return (
     <>
@@ -53,6 +55,7 @@ async function FeaturedSection({ featuredProducts, latestProducts }) {
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4 lg:gap-6 px-5 lg:px-0">
         {displayRecommended.map(product => {
+          const badge = recommendedBadgeMap.get(product.id);
           return (
             <InstantLink
               key={product.id}
@@ -69,9 +72,23 @@ async function FeaturedSection({ featuredProducts, latestProducts }) {
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
 
-                {/* Tiny Streak Lottie Badge */}
-                <div className="absolute top-1.5 left-1.5 z-10 drop-shadow-[0_1px_3px_rgba(0,0,0,0.4)]">
-                  <StreakBadge className="size-6" />
+                {/* Recommendation Status Badge (Trending flame, Popular, New Arrival, Top Pick) */}
+                <div
+                  title={badge?.label || 'Trending'}
+                  aria-label={badge?.label || 'Trending'}
+                  className="absolute top-1.5 left-1.5 z-10 drop-shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
+                >
+                  {badge?.type === 'image' ? (
+                    <Image
+                      src={badge.src}
+                      alt={badge.label}
+                      width={26}
+                      height={26}
+                      className="size-6 sm:size-[26px] object-contain select-none"
+                    />
+                  ) : (
+                    <StreakBadge className="size-6" />
+                  )}
                 </div>
 
                 {product.condition && (
