@@ -13,6 +13,16 @@ function SuccessContent() {
     useEffect(() => {
         const adoptSession = async () => {
             const refreshToken = searchParams.get('refresh_token');
+            const nextParam = searchParams.get('next');
+            const redirectTarget =
+                nextParam &&
+                nextParam.startsWith('/') &&
+                !nextParam.startsWith('//') &&
+                !nextParam.startsWith('/login') &&
+                !nextParam.startsWith('/signup') &&
+                !nextParam.startsWith('/auth/')
+                    ? nextParam
+                    : '/profile';
 
             if (!refreshToken) {
                 setError('No authentication tokens received.');
@@ -29,7 +39,7 @@ function SuccessContent() {
 
                 if (!sessionError) {
                     console.log('Session adopted via refresh token! Redirecting...');
-                    router.push('/profile');
+                    router.push(redirectTarget);
                     router.refresh();
                 } else {
                     setError(sessionError.message || 'Failed to establish session.');

@@ -50,11 +50,13 @@ export default function AppDeepLinkHandler() {
                 else if (url.includes('auth-tokens')) {
                     console.log('Detected auth-tokens scheme. Parsing...');
                     
-                    // Failsafe parsing for refresh_token only
+                    // Failsafe parsing for refresh_token and optional next path
                     let refreshToken = '';
+                    let nextPath = '';
                     try {
                         const urlObj = new URL(url.replace(/^[a-zA-Z.-0-9]+:\/\/?/, 'http://localhost/'));
-                        refreshToken = urlObj.searchParams.get('refresh_token');
+                        refreshToken = urlObj.searchParams.get('refresh_token') || '';
+                        nextPath = urlObj.searchParams.get('next') || '';
                     } catch (e) {
                         const match = url.match(/[?&]refresh_token=([^&#]+)/);
                         if (match) refreshToken = match[1];
@@ -62,7 +64,9 @@ export default function AppDeepLinkHandler() {
                     
                     if (refreshToken) {
                         console.log('Detected refresh token, navigating to adoption page...');
-                        router.push(`/auth/success?refresh_token=${refreshToken}`);
+                        const params = new URLSearchParams({ refresh_token: refreshToken });
+                        if (nextPath) params.set('next', nextPath);
+                        router.push(`/auth/success?${params.toString()}`);
                     } else {
                         console.warn('No refresh token found in the URL:', url);
                     }

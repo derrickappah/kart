@@ -1,5 +1,6 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import GoogleSignInButton from '@/components/GoogleSignInButton';
 import Image from 'next/image';
 import Link from 'next/link';
 import { signup, resendConfirmationEmail } from '../auth/actions';
@@ -14,6 +15,7 @@ function SignupForm() {
     const next = searchParams.get('next');
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(false);
+    const [googleLoading, setGoogleLoading] = useState(false);
     const [loggingInInstead, setLoggingInInstead] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
 
@@ -171,12 +173,35 @@ function SignupForm() {
 
                 {/* Form Section */}
                 <div className="flex flex-col space-y-5">
+                    {error && (
+                        <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 p-3 rounded-xl text-sm text-center font-medium">
+                            {error}
+                        </div>
+                    )}
+
+                    {/* Google Sign-In */}
+                    <GoogleSignInButton
+                        next={next}
+                        referralCode={ref}
+                        label="Continue with Google"
+                        disabled={loading || loggingInInstead || googleLoading}
+                        onStart={() => {
+                            setError(null);
+                            setGoogleLoading(true);
+                        }}
+                        onError={(message) => {
+                            setGoogleLoading(false);
+                            setError(message);
+                        }}
+                    />
+
+                    <div className="flex items-center">
+                        <div className="flex-grow h-px bg-[#d0e1e6] dark:bg-gray-700" />
+                        <span className="px-4 text-[#4f8596] text-xs font-semibold tracking-wider uppercase">or</span>
+                        <div className="flex-grow h-px bg-[#d0e1e6] dark:bg-gray-700" />
+                    </div>
+
                     <form onSubmit={handleSubmit} className="flex flex-col space-y-5">
-                        {error && (
-                            <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 p-3 rounded-xl text-sm text-center font-medium">
-                                {error}
-                            </div>
-                        )}
 
                         {/* Full Name Field */}
                         <div className="flex flex-col space-y-2">
@@ -254,7 +279,7 @@ function SignupForm() {
                         <div className="pt-2 flex flex-col space-y-4">
                             <button
                                 type="submit"
-                                disabled={loading || loggingInInstead}
+                                disabled={loading || loggingInInstead || googleLoading}
                                 className="w-full btn-primary h-14 text-lg flex items-center justify-center gap-2"
                             >
                                 {loading ? (
@@ -270,7 +295,7 @@ function SignupForm() {
                             <Link
                                 href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'}
                                 onClick={() => setLoggingInInstead(true)}
-                                className={`bg-[#24282D] dark:bg-white/10 hover:bg-[#24282D]/90 text-white font-bold py-4 rounded-xl transition-all active:scale-[0.98] text-base flex items-center justify-center gap-2 ${loading || loggingInInstead ? 'pointer-events-none opacity-50' : ''}`}
+                                className={`bg-[#24282D] dark:bg-white/10 hover:bg-[#24282D]/90 text-white font-bold py-4 rounded-xl transition-all active:scale-[0.98] text-base flex items-center justify-center gap-2 ${loading || loggingInInstead || googleLoading ? 'pointer-events-none opacity-50' : ''}`}
                             >
                                 {loggingInInstead ? (
                                     <Loader2 className="animate-spin h-5 w-5" />
@@ -288,7 +313,7 @@ function SignupForm() {
                     <p className="text-[#4f8596] text-sm text-center px-8">
                         Already have an account?{' '}
                         <Link 
-                            className={`font-semibold underline ml-1 ${loading || loggingInInstead ? 'pointer-events-none opacity-50' : ''}`} 
+                            className={`font-semibold underline ml-1 ${loading || loggingInInstead || googleLoading ? 'pointer-events-none opacity-50' : ''}`} 
                             href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'}
                             onClick={() => setLoggingInInstead(true)}
                         >
