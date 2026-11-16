@@ -54,12 +54,13 @@ export default function UserDetailsClient({
 
         setLoading(true);
         try {
-            const { error } = await supabase
-                .from('profiles')
-                .update({ is_admin: nextStatus })
-                .eq('id', profileState.id);
-
-            if (error) throw error;
+            const res = await fetch('/api/admin/users/role', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: profileState.id, isAdmin: nextStatus }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed to update admin status');
 
             setProfileState(prev => ({ ...prev, is_admin: nextStatus }));
             router.refresh();
