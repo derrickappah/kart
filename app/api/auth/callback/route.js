@@ -1,9 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
-import { getAdventurerAvatarUrl } from '@/utils/avatar'
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+import { ensureUserProfile } from '@/utils/ensureProfile'
 
 function sanitizeNext(next) {
     if (
@@ -122,79 +120,19 @@ export async function GET(request) {
 
         if (sessionData?.session) {
             const user = sessionData.session.user
+            const { banned } = await ensureUserProfile({
+                user,
+                supabase,
+                referredBy: ref,
+            })
 
-            if (user?.id) {
-                const { data: profile } = await supabase
-                    .from('profiles')
-                    .select('id, banned, display_name, avatar_url, referred_by')
-                    .eq('id', user.id)
-                    .maybeSingle()
-
-                if (profile?.banned) {
-                    await supabase.auth.signOut()
-                    const bannedResponse = NextResponse.redirect(`${origin}/login?error=banned`)
-                    cookiesToApply.forEach(({ name, value, options }) => {
-                        bannedResponse.cookies.set(name, value, options)
-                    })
-                    return bannedResponse
-                }
-
-                // Ensure OAuth users have display_name, avatar_url, and optional referral recorded
-                try {
-                    const { createServiceRoleClient } = await import('@/utils/supabase/server')
-                    const adminSupabase = createServiceRoleClient()
-
-                    const oauthName =
-                        user.user_metadata?.full_name ||
-                        user.user_metadata?.name ||
-                        user.email?.split('@')[0] ||
-                        null
-                    const oauthAvatar =
-                        user.user_metadata?.avatar_url ||
-                        user.user_metadata?.picture ||
-                        getAdventurerAvatarUrl(oauthName || user.email || user.id)
-
-                    const profileUpdates = {}
-                    if (profile && !profile.display_name && oauthName) {
-                        profileUpdates.display_name = oauthName
-                    }
-                    if (profile && !profile.avatar_url && oauthAvatar) {
-                        profileUpdates.avatar_url = oauthAvatar
-                    }
-
-                    const isValidReferral = ref && UUID_RE.test(ref) && ref !== user.id
-                    if (profile && !profile.referred_by && isValidReferral) {
-                        profileUpdates.referred_by = ref
-                    }
-
-                    if (Object.keys(profileUpdates).length > 0) {
-                        await adminSupabase
-                            .from('profiles')
-                            .update(profileUpdates)
-                            .eq('id', user.id)
-                    }
-
-                    if (isValidReferral && (!profile || !profile.referred_by)) {
-                        const { data: existingRef } = await adminSupabase
-                            .from('referrals_tracking')
-                            .select('id')
-                            .eq('referee_id', user.id)
-                            .maybeSingle()
-
-                        if (!existingRef) {
-                            await adminSupabase
-                                .from('referrals_tracking')
-                                .insert({
-                                    referrer_id: ref,
-                                    referee_id: user.id,
-                                    status: 'Pending',
-                                })
-                        }
-                    }
-                } catch (syncError) {
-                    // Non-fatal: do not block login if profile sync/referral fails
-                    console.error('[auth/callback] Profile sync failed:', syncError.message)
-                }
+            if (banned) {
+                await supabase.auth.signOut()
+                const bannedResponse = NextResponse.redirect(`${origin}/login?error=banned`)
+                cookiesToApply.forEach(({ name, value, options }) => {
+                    bannedResponse.cookies.set(name, value, options)
+                })
+                return bannedResponse
             }
 
             // Short-Token Handoff: only pass the refresh_token to avoid URL length issues

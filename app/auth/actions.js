@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '../../utils/supabase/server'
 import { getAdventurerAvatarUrl } from '../../utils/avatar'
+import { ensureUserProfile } from '../../utils/ensureProfile'
 
 function getSiteUrl() {
     const rawUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
@@ -72,15 +73,14 @@ export async function login(formData) {
         }
     }
 
-    // Edge Case: Check if the user is banned in profiles
+    // Ensure profile exists and check if the user is banned
     if (signInData?.user) {
-        const { data: profile } = await supabase
-            .from('profiles')
-            .select('banned')
-            .eq('id', signInData.user.id)
-            .maybeSingle()
+        const { banned } = await ensureUserProfile({
+            user: signInData.user,
+            supabase,
+        })
 
-        if (profile?.banned) {
+        if (banned) {
             await supabase.auth.signOut()
             return {
                 error: 'Your account has been suspended. If you believe this is a mistake, please contact support.',
