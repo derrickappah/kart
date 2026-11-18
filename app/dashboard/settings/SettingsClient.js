@@ -3,13 +3,13 @@ import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { signout } from '../../auth/actions';
+import { instantSignOut } from '@/utils/supabase/client';
 import DeleteAccountModal from '@/components/DeleteAccountModal';
 import { formatPhoneDisplay, getWhatsAppUrl } from '@/utils/phoneUtils';
 import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
 import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
 import { useSessionUserId } from '@/app/hooks/useSessionUserId';
-import { clearAllUserCaches, usePersistedSWR } from '@/lib/clientCache';
+import { usePersistedSWR } from '@/lib/clientCache';
 import { fetchSettingsBundle } from '@/lib/accountBundles';
 
 export default function SettingsClient({ initialProfile, initialUser, whatsappSupportNumber: initialWhatsappNumber }) {
@@ -64,6 +64,10 @@ export default function SettingsClient({ initialProfile, initialUser, whatsappSu
 
   // PWA Install state
   const [deferredPrompt, setDeferredPrompt] = useState(null);
+
+  useEffect(() => {
+    router.prefetch('/login');
+  }, [router]);
 
   // Listen for PWA install prompt events
   useEffect(() => {
@@ -484,9 +488,11 @@ export default function SettingsClient({ initialProfile, initialUser, whatsappSu
         {/* Footer Actions */}
         <div className="pt-4 pb-12 flex flex-col items-center gap-6">
           <button
+            type="button"
+            onPointerDown={() => router.prefetch('/login')}
             onClick={() => {
-              clearAllUserCaches();
-              signout();
+              instantSignOut();
+              router.replace('/login');
             }}
             className="w-full bg-white dark:bg-[#1E292B] border border-red-100 dark:border-red-900/30 text-red-600 dark:text-red-400 font-bold py-4 rounded-xl shadow-sm active:scale-[0.98] transition-transform flex items-center justify-center gap-2"
           >

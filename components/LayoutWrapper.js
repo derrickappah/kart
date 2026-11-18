@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import useSWR from 'swr';
-import { createClient } from '../utils/supabase/client';
+import { consumeSuppressSignOutRefresh, createClient } from '../utils/supabase/client';
 import Navbar from './Navbar';
 import MobileBottomNav from './MobileBottomNav';
 import AppDeepLinkHandler from './AppDeepLinkHandler';
@@ -90,7 +90,9 @@ export default function LayoutWrapper({ children }) {
             } else if (event === 'SIGNED_OUT') {
                 clearAllUserCaches();
                 mutate(null, false);
-                router.refresh();
+                if (!consumeSuppressSignOutRefresh() && (typeof window === 'undefined' || window.location.pathname !== '/login')) {
+                    router.refresh();
+                }
             }
         });
 
