@@ -1,6 +1,6 @@
 export default function DashboardShellSkeleton({ rows = 5 }) {
     return (
-        <div className="min-h-[calc(100dvh-130px)] w-full bg-white dark:bg-[#242428] px-4 lg:px-8 py-6" aria-busy="true">
+        <div className="min-h-[calc(100dvh-130px)] w-full bg-white dark:bg-[#242428] px-4 sm:px-6 lg:px-8 py-6" aria-busy="true">
             <div className="mx-auto w-full max-w-5xl">
                 <div className="h-8 w-52 rounded-full bg-gray-100 dark:bg-[#2f2f35] shimmer" />
                 <div className="mt-2 h-4 w-72 rounded-full bg-gray-100 dark:bg-[#2f2f35] shimmer" />

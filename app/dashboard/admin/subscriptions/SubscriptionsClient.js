@@ -87,7 +87,7 @@ export default function SubscriptionsClient({ initialSubscriptions, stats = {} }
     return (
         <div className="space-y-8">
             {/* Revenue Pulse Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
                 {[
                     { label: 'Active Licenses', value: stats.active, color: 'green-500', icon: 'verified', sub: 'Projected monthly' },
                     { label: 'Pending Settlement', value: stats.pending, color: 'amber-500', icon: 'pending', sub: 'Awaiting activation' },

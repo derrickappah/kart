@@ -51,14 +51,14 @@ export default async function Marketplace() {
     };
 
     return (
-        <div className="bg-white dark:bg-[#242428] min-h-[calc(100dvh-130px)] lg:min-h-0 lg:h-full font-display antialiased flex flex-col">
+        <div className="bg-white dark:bg-[#242428] min-h-[calc(100dvh-130px)] md:min-h-0 md:h-full font-display antialiased flex flex-col">
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
             />
-            <div className="w-full max-w-md lg:max-w-none mx-auto lg:mx-0 relative flex flex-1 flex-col min-h-0 lg:h-full shadow-2xl lg:shadow-none bg-white dark:bg-[#242428] px-0">
-                {/* 2-Column Responsive Layout: Edge-to-Edge Filter Sidebar (Desktop) + Product Feed */}
-                <div className="flex flex-1 min-h-0 lg:h-full lg:overflow-hidden">
+            <div className="w-full max-w-none mx-0 relative flex flex-1 flex-col min-h-0 md:h-full bg-white dark:bg-[#242428] px-0">
+                {/* 2-Column Responsive Layout: Edge-to-Edge Filter Sidebar (Desktop lg+) + Product Feed */}
+                <div className="flex flex-1 min-h-0 md:h-full md:overflow-hidden">
                     <Suspense
                         fallback={
                             <div className="hidden lg:block w-72 xl:w-80 h-full border-r border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/20 animate-pulse shrink-0" />
@@ -67,7 +67,7 @@ export default async function Marketplace() {
                         <DesktopFilterSidebar />
                     </Suspense>
 
-                    <div className="px-4 lg:px-8 py-3 lg:py-6 flex-1 min-w-0 flex flex-col lg:h-full lg:overflow-y-auto">
+                    <div className="px-4 sm:px-6 lg:px-8 py-3 md:py-5 lg:py-6 flex-1 min-w-0 flex flex-col md:h-full md:overflow-y-auto">
                         <Suspense fallback={<MarketplaceSkeleton count={10} />}>
                             <MarketplaceFeed
                                 initialProducts={products}

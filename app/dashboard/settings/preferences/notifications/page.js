@@ -271,7 +271,7 @@ export default function NotificationSettingsPage() {
   return (
     <div className="bg-slate-50 dark:bg-[#242428] font-display text-slate-900 dark:text-white min-h-screen flex flex-col antialiased">
       {/* Header */}
-      <header className="px-4 pt-6 flex items-center gap-4 max-w-md mx-auto w-full">
+      <header className="px-4 pt-6 flex items-center gap-4 max-w-2xl mx-auto w-full">
         <button
           onClick={() => router.back()}
           aria-label="Go back"
@@ -283,7 +283,7 @@ export default function NotificationSettingsPage() {
       </header>
 
       {/* Main content */}
-      <main className="flex-1 px-4 pt-8 pb-20 space-y-6 max-w-md mx-auto w-full">
+      <main className="flex-1 px-4 pt-8 pb-20 space-y-6 max-w-2xl mx-auto w-full">
         {loading ? (
           <div className="space-y-4">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 ml-2">Loading Preferences</h2>

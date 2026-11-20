@@ -102,14 +102,16 @@ export default function PayoutDetailsPage() {
 
     return (
         <div className="bg-white dark:bg-[#242428] font-display text-slate-900 dark:text-white min-h-screen flex flex-col antialiased">
-            <header className="px-4 pt-6 pb-2 flex items-center gap-4 sticky top-0 bg-white/80 dark:bg-[#242428]/80 backdrop-blur-md z-10">
-                <button onClick={() => router.back()} className="size-10 flex items-center justify-center rounded-full bg-white dark:bg-[#1E292B] shadow-sm">
-                    <DynamicLucideIcon name="arrow_back" />
-                </button>
-                <h1 className="text-xl font-bold">Payout Details</h1>
+            <header className="px-4 pt-6 pb-2 sticky top-0 bg-white/80 dark:bg-[#242428]/80 backdrop-blur-md z-10">
+                <div className="max-w-2xl mx-auto w-full flex items-center gap-4">
+                    <button onClick={() => router.back()} className="size-10 flex items-center justify-center rounded-full bg-white dark:bg-[#1E292B] shadow-sm">
+                        <DynamicLucideIcon name="arrow_back" />
+                    </button>
+                    <h1 className="text-xl font-bold">Payout Details</h1>
+                </div>
             </header>
 
-            <main className="flex-1 px-4 pt-4 pb-20 max-w-md mx-auto w-full">
+            <main className="flex-1 px-4 pt-4 pb-20 max-w-2xl mx-auto w-full">
                 <form onSubmit={handleSave} className="space-y-8">
                     {/* Bank Transfer Section */}
                     <section className="space-y-4">

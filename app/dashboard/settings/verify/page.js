@@ -73,7 +73,7 @@ export default function VerificationIntroPage() {
                 </main>
 
                 <footer className="p-6 pb-12 sm:pb-16">
-                    <div className="max-w-md mx-auto w-full">
+                    <div className="max-w-lg mx-auto w-full">
                         <button
                             onClick={() => router.push('/dashboard/settings')}
                             className="w-full h-14 bg-primary hover:bg-[#1e6a7a] active:scale-[0.98] transition-all duration-200 text-white font-bold text-lg rounded-xl shadow-lg shadow-primary/25 flex items-center justify-center gap-2"
@@ -105,7 +105,7 @@ export default function VerificationIntroPage() {
                     </div>
                 </main>
                 <footer className="p-6 pb-12 sm:pb-16">
-                    <div className="max-w-md mx-auto w-full">
+                    <div className="max-w-lg mx-auto w-full">
                         <button
                             onClick={() => router.push('/dashboard/settings')}
                             className="w-full h-14 bg-primary hover:bg-[#1e6a7a] active:scale-[0.98] transition-all duration-200 text-white font-bold text-lg rounded-xl shadow-lg shadow-primary/25 flex items-center justify-center gap-2"
@@ -124,7 +124,7 @@ export default function VerificationIntroPage() {
             {/* Main Scrollable Content */}
             <main className="flex-1 overflow-y-auto w-full flex flex-col items-center px-6 pt-12 pb-32 no-scrollbar">
                 {verificationRequest?.status === 'Rejected' && (
-                    <div className="w-full max-w-md bg-red-500/10 dark:bg-red-500/5 ring-1 ring-red-500/20 p-5 rounded-2xl mb-8 space-y-3">
+                    <div className="w-full max-w-lg bg-red-500/10 dark:bg-red-500/5 ring-1 ring-red-500/20 p-5 rounded-2xl mb-8 space-y-3">
                         <div className="flex items-center gap-2 text-red-600 dark:text-red-500">
                             <DynamicLucideIcon name="error" className="text-lg font-bold" />
                             <h3 className="text-xs font-black uppercase tracking-wider">Previous Request Rejected</h3>
@@ -157,7 +157,7 @@ export default function VerificationIntroPage() {
                 </div>
 
                 {/* Steps Card */}
-                <div className="w-full max-w-md bg-white dark:bg-[#1e292b] rounded-2xl shadow-soft p-1 border border-transparent dark:border-gray-800">
+                <div className="w-full max-w-lg bg-white dark:bg-[#1e292b] rounded-2xl shadow-soft p-1 border border-transparent dark:border-gray-800">
                     <div className="flex flex-col">
                         {/* Step 1 */}
                         <div className="relative flex items-center gap-4 p-4 rounded-xl transition-colors hover:bg-gray-50 dark:hover:bg-white/5">
@@ -199,7 +199,7 @@ export default function VerificationIntroPage() {
 
             {/* Bottom Action Area */}
             <footer className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-[#f6f7f8] via-[#f6f7f8] to-transparent dark:from-[#111d21] dark:via-[#111d21] pb-12 sm:pb-16 z-30">
-                <div className="max-w-md mx-auto w-full flex flex-col gap-4">
+                <div className="max-w-lg mx-auto w-full flex flex-col gap-4">
                     {/* Primary Button */}
                     <Link href="/dashboard/settings/verify/email" className="w-full h-14 bg-primary hover:bg-[#1e6a7a] active:scale-[0.98] transition-all duration-200 text-white font-bold text-lg rounded-xl shadow-lg shadow-primary/25 flex items-center justify-center gap-2 group">
                         <span>Start Verification</span>

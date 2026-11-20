@@ -17,7 +17,7 @@ export default function SuccessClient({ seller, product }) {
                 <div className="absolute top-1/3 -left-12 w-48 h-48 bg-[#1daddd]/20 rounded-full blur-3xl pointer-events-none"></div>
 
                 {/* Main Content Area */}
-                <main className="flex-1 flex flex-col items-center justify-center px-6 pt-12 pb-8 w-full max-w-md mx-auto z-10">
+                <main className="flex-1 flex flex-col items-center justify-center px-6 pt-12 pb-8 w-full max-w-lg mx-auto z-10">
 
                     {/* Illustration Container */}
                     <div className="relative mb-6 group w-full flex justify-center">
@@ -65,7 +65,7 @@ export default function SuccessClient({ seller, product }) {
                 </main>
 
                 {/* Action Area (Bottom aligned) */}
-                <footer className="w-full max-w-md mx-auto px-6 pb-8 z-10">
+                <footer className="w-full max-w-lg mx-auto px-6 pb-8 z-10">
                     <div className="flex flex-col gap-3">
                         {/* Primary Action */}
                         <Link href="/" className="group relative flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl h-14 px-8 bg-[#1daddd] text-white text-lg font-bold shadow-[0_10px_40px_-10px_rgba(0,0,0,0.08)] transition-all duration-300 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]">

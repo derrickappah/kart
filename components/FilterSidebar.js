@@ -364,7 +364,7 @@ export default function FilterSidebar() {
 
             {/* Modal Body / Bottom Drawer container */}
             <div
-                className={`relative w-full max-w-lg bg-white dark:bg-[#1E2227] rounded-t-[32px] sm:rounded-[32px] shadow-2xl border-t sm:border border-gray-100 dark:border-gray-800 flex flex-col max-h-[90vh] overflow-hidden ${
+                className={`relative w-full max-w-lg md:max-w-xl bg-white dark:bg-[#1E2227] rounded-t-[32px] sm:rounded-[32px] shadow-2xl border-t sm:border border-gray-100 dark:border-gray-800 flex flex-col max-h-[90vh] overflow-hidden ${
                     !dragY && !animatingOut ? 'animate-slide-up' : ''
                 }`}
                 style={

@@ -456,7 +456,7 @@ export default function CreateListingPage() {
     if (checkingSubscription) {
         return (
             <main className="bg-white dark:bg-[#242428] min-h-screen">
-                <div className="max-w-md mx-auto">
+                <div className="max-w-2xl md:max-w-3xl mx-auto sm:px-4">
                     <DashboardShellSkeleton rows={5} />
                 </div>
             </main>
@@ -551,7 +551,7 @@ export default function CreateListingPage() {
     return (
         <main className="bg-white dark:bg-[#242428] font-display text-gray-900 dark:text-white min-h-screen flex flex-col pt-4">
             {/* Main Content Area */}
-            <form onSubmit={handleSubmit} className="flex-1 pb-36 relative max-w-[430px] mx-auto w-full">
+            <form onSubmit={handleSubmit} className="flex-1 pb-36 relative max-w-2xl md:max-w-3xl mx-auto w-full sm:px-4">
                 {/* Header with Close Button */}
                 <div className="px-4 mb-2 flex items-center justify-between">
                     <button
@@ -603,7 +603,7 @@ export default function CreateListingPage() {
 
                 {/* Photo Upload Section */}
                 <section className="p-4">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                         {imagePreviews.map((url, index) => (
                             <div key={url + index} className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-gray-100 dark:border-gray-800 shadow-sm animate-fade-in group bg-white dark:bg-gray-800">
                                 <img 
@@ -1090,7 +1090,7 @@ export default function CreateListingPage() {
 
                 {/* Sticky Bottom Action Bar */}
                 <footer className="fixed bottom-0 left-0 right-0 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] bg-white/90 dark:bg-[#242428]/90 backdrop-blur-md border-t border-gray-100 dark:border-gray-800 z-[100]">
-                    <div className="max-w-[430px] mx-auto w-full">
+                    <div className="max-w-2xl md:max-w-3xl mx-auto w-full sm:px-4">
                         <button
                             type="submit"
                             disabled={loading}

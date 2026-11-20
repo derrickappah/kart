@@ -514,7 +514,7 @@ export default function WithdrawalsClient({ initialRequests, stats = {}, error: 
 
             <div className="bg-white/70 dark:bg-[#182125]/70 backdrop-blur-md rounded-2xl border border-[#dce3e5] dark:border-[#2d3b41] overflow-hidden shadow-sm">
               <div className="overflow-x-auto scrollbar-thin">
-                <table className="w-full text-left border-collapse min-w-[800px] md:min-w-0">
+                <table className="w-full text-left border-collapse min-w-[800px] lg:min-w-0">
                 <thead className="bg-background-light dark:bg-[#212b30]/50 border-b border-[#dce3e5] dark:border-[#2d3b41]">
                   <tr>
                     <th className="px-6 py-4 text-[10px] font-black text-[#4b636c] uppercase tracking-widest">Payee Identity</th>

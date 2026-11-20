@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import EmptyStateIllustration from '@/components/EmptyStateIllustration';
+import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
 import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
 import { useSessionUserId } from '@/app/hooks/useSessionUserId';
 import { usePersistedSWR } from '@/lib/clientCache';
@@ -20,11 +21,13 @@ export default function PromotionsClient() {
 
     if (isBootstrapping || userId === null) {
         return (
-            <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen">
-                <div className="relative flex w-full flex-col max-w-md mx-auto">
-                    <DashboardShellSkeleton rows={4} />
+            <DesktopDashboardShell>
+                <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen md:min-h-0">
+                    <div className="relative flex w-full flex-col max-w-2xl md:max-w-none mx-auto">
+                        <DashboardShellSkeleton rows={4} />
+                    </div>
                 </div>
-            </div>
+            </DesktopDashboardShell>
         );
     }
 
@@ -34,16 +37,17 @@ export default function PromotionsClient() {
     const totalClicks = ads.reduce((sum, ad) => sum + (ad.clicks || 0), 0);
 
     return (
-        <div className={`bg-white dark:bg-[#242428] font-display antialiased transition-colors duration-200 flex flex-col ${ads.length === 0 ? 'h-[calc(100dvh-130px)] lg:h-[calc(100dvh-64px)] overflow-hidden overscroll-none' : 'min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-64px)]'}`}>
-            <div className="relative flex flex-1 w-full flex-col max-w-md mx-auto bg-white dark:bg-[#242428] shadow-2xl overflow-hidden">
+        <DesktopDashboardShell>
+            <div className={`bg-white dark:bg-[#242428] font-display antialiased transition-colors duration-200 flex flex-col ${ads.length === 0 ? 'h-[calc(100dvh-130px)] md:h-full overflow-hidden overscroll-none' : 'min-h-[calc(100dvh-130px)] md:min-h-full md:h-full'}`}>
+                <div className="relative flex flex-1 w-full flex-col max-w-2xl md:max-w-none mx-auto bg-white dark:bg-[#242428] md:border md:border-gray-100 dark:md:border-gray-800 md:rounded-3xl overflow-hidden">
 
-                <main className={`flex-1 flex flex-col px-4 ${ads.length > 0 ? 'py-8 space-y-6 pb-32 overflow-y-auto no-scrollbar' : 'py-4 space-y-4'}`}>
-                    <div className="space-y-1">
-                        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 ml-1">Promotions</h3>
-                    </div>
+                    <main className={`flex-1 flex flex-col px-4 sm:px-6 lg:px-8 ${ads.length > 0 ? 'py-6 md:py-8 space-y-6 pb-28 md:pb-8 overflow-y-auto no-scrollbar' : 'py-4 space-y-4'}`}>
+                        <div className="space-y-1">
+                            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 ml-1">Promotions</h3>
+                        </div>
 
-                    {/* Activity Overview */}
-                    <section className="grid grid-cols-2 gap-3">
+                        {/* Activity Overview */}
+                        <section className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 xl:grid-cols-4 gap-3">
                         <div className="bg-white dark:bg-[#1e292b] p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800/80">
                             <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1 block">Active Promos</span>
                             <p className="text-2xl font-black text-slate-900 dark:text-white">{activeAds.length}</p>
@@ -137,8 +141,9 @@ export default function PromotionsClient() {
                         )}
                     </div>
 
-                </main>
+                    </main>
+                </div>
             </div>
-        </div>
+        </DesktopDashboardShell>
     );
 }

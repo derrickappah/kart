@@ -107,9 +107,9 @@ export default function PromotedBanner({ products = [] }) {
     // Editorial Fallback when no products exist
     if (validProducts.length === 0) {
         return (
-            <div className="relative w-full h-[380px] sm:h-[420px] pt-20 overflow-hidden bg-gradient-to-br from-[#0c1821] via-[#102a43] to-[#1daddd]/40 flex flex-col justify-end p-6 select-none lg:rounded-3xl lg:mt-4">
+            <div className="relative w-full h-[380px] sm:h-[420px] md:h-[440px] pt-20 overflow-hidden bg-gradient-to-br from-[#0c1821] via-[#102a43] to-[#1daddd]/40 flex flex-col justify-end p-6 select-none sm:rounded-2xl md:rounded-3xl sm:mt-3 lg:mt-4">
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/30 via-transparent to-transparent pointer-events-none" />
-                <div className="relative z-10 flex flex-col gap-3 max-w-sm">
+                <div className="relative z-10 flex flex-col gap-3 max-w-sm md:max-w-md">
                     <h1 className="text-3xl font-black text-white tracking-tight leading-tight drop-shadow-md">
                         Buy & sell effortlessly across campus
                     </h1>
@@ -142,7 +142,7 @@ export default function PromotedBanner({ products = [] }) {
             onBlur={() => setIsPaused(false)}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="relative w-full h-[420px] sm:h-[460px] lg:h-[480px] lg:rounded-3xl lg:mt-4 overflow-hidden bg-gray-100 dark:bg-gray-900 select-none group"
+            className="relative w-full h-[420px] sm:h-[440px] md:h-[460px] lg:h-[480px] sm:rounded-2xl md:rounded-3xl sm:mt-3 lg:mt-4 overflow-hidden bg-gray-100 dark:bg-gray-900 select-none group"
             aria-live={isPaused ? 'off' : 'polite'}
         >
             {/* Background Slides */}

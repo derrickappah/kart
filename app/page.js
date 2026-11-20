@@ -43,17 +43,17 @@ async function FeaturedSection({ featuredProducts, latestProducts }) {
   return (
     <>
       {/* Featured Section */}
-      <div className="flex items-center justify-between px-5 lg:px-0 pt-4 pb-3">
+      <div className="flex items-center justify-between px-5 sm:px-0 pt-4 pb-3">
         <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Featured for You</h2>
         <InstantLink href="/marketplace" className="text-sm font-semibold text-primary hover:text-primary-dark">See All</InstantLink>
       </div>
       <FeaturedSlider products={displayFeatured} />
       {/* Recommended Section */}
-      <div className="flex items-center justify-between px-5 lg:px-0 pt-6 pb-4">
+      <div className="flex items-center justify-between px-5 sm:px-0 pt-6 pb-4">
         <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Recommended for You</h2>
         <InstantLink href="/marketplace" className="text-sm font-semibold text-primary hover:text-primary-dark">View New</InstantLink>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4 lg:gap-6 px-5 lg:px-0">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5 lg:gap-6 px-5 sm:px-0">
         {displayRecommended.map(product => {
           const badge = recommendedBadgeMap.get(product.id);
           return (
@@ -181,12 +181,12 @@ export default async function Home() {
 
   return (
     <div className="bg-white dark:bg-[#242428] text-gray-900 dark:text-gray-50 font-display antialiased min-h-screen">
-      <div className="relative flex h-full min-h-screen w-full flex-col overflow-x-hidden pb-4 md:pb-8 max-w-md lg:max-w-7xl mx-auto bg-white dark:bg-[#242428] lg:px-6">
+      <div className="relative flex h-full min-h-screen w-full flex-col overflow-x-hidden pb-4 md:pb-8 max-w-7xl mx-auto bg-white dark:bg-[#242428] sm:px-5 md:px-6">
         <PromotedBanner products={heroProducts} />
 
         {/* Shop by Category Section */}
         <section className="pt-6 pb-2" aria-label="Shop by category">
-          <div className="flex items-center justify-between px-5 lg:px-0 mb-3">
+          <div className="flex items-center justify-between px-5 sm:px-0 mb-3">
             <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Shop by Category</h2>
             <InstantLink
               href="/marketplace/categories"
@@ -196,7 +196,7 @@ export default async function Home() {
             </InstantLink>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 px-5 lg:px-0">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 px-5 sm:px-0">
             {topFourCategories.map((category) => (
               <InstantLink
                 key={category.name}
@@ -228,7 +228,7 @@ export default async function Home() {
 
         {/* Heavy products section is streamed separately — page renders above instantly */}
         <Suspense fallback={
-          <div className="px-5 lg:px-0">
+          <div className="px-5 sm:px-0">
             <div className="h-7 w-40 bg-gray-100 dark:bg-gray-800 animate-pulse rounded-full mb-4" />
             <div className="flex gap-4 overflow-hidden pb-6">
               {[1,2,3,4].map(i => <ProductCardSkeleton key={i} />)}

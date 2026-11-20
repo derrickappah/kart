@@ -136,9 +136,9 @@ export default function SubscriptionClient({
     }
 
     return (
-        <div className="flex flex-col gap-6 px-6 py-4 pb-24">
+        <div className="flex flex-col gap-6 px-4 sm:px-6 lg:px-8 py-4 pb-24 max-w-5xl mx-auto w-full">
             {/* Billing Toggle */}
-            <div className="flex py-6">
+            <div className="flex py-6 max-w-md mx-auto w-full">
                 <div className="flex h-12 flex-1 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
                     <label className={`flex cursor-pointer h-full grow items-center justify-center overflow-hidden rounded-lg px-2 ${billingCycle === 'Monthly' ? 'bg-white dark:bg-slate-700 shadow-sm text-[#0e171b] dark:text-white' : 'text-slate-500 dark:text-slate-400'} text-sm font-bold transition-all`}>
                         <span className="truncate">Monthly</span>
@@ -241,7 +241,7 @@ export default function SubscriptionClient({
             )}
 
             {/* Pricing Cards */}
-            <div className="flex flex-col gap-6">
+            <div className={`grid grid-cols-1 gap-6 ${filteredPlans.length >= 3 ? 'md:grid-cols-2 lg:grid-cols-3' : filteredPlans.length === 2 ? 'md:grid-cols-2 max-w-3xl mx-auto w-full' : 'max-w-md mx-auto w-full'}`}>
                 {filteredPlans.map((plan) => {
                     const isCurrentPlan = currentSubscription?.plan_id === plan.id;
                     return (

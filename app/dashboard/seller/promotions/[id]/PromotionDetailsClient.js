@@ -104,9 +104,9 @@ export default function PromotionDetailsClient({ ad, chartData: initialChartData
 
     return (
         <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen transition-colors duration-200">
-            <div className="relative flex h-full min-h-screen w-full flex-col max-w-md mx-auto bg-white dark:bg-[#242428] shadow-2xl overflow-hidden">
+            <div className="relative flex h-full min-h-screen w-full flex-col max-w-3xl mx-auto bg-white dark:bg-[#242428] overflow-hidden">
 
-                <main className="flex-1 px-4 py-8 space-y-6 pb-32 overflow-y-auto no-scrollbar">
+                <main className="flex-1 px-4 sm:px-6 py-8 space-y-6 pb-32 overflow-y-auto no-scrollbar">
                     <div className="space-y-1">
                         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 ml-1">Promotion Details</h3>
                     </div>

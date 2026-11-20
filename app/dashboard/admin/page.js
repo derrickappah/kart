@@ -241,7 +241,7 @@ export default async function AdminDashboard() {
             </div>
 
             {/* KPI Stats Grid */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
                 <div className="group relative bg-white/70 dark:bg-[#182125]/70 backdrop-blur-md p-5 sm:p-6 rounded-2xl border border-[#dce3e5] dark:border-[#2d3b41] hover:scale-[1.02] hover:shadow-xl hover:shadow-[#1daddd]/5 hover:border-[#1daddd]/30 dark:hover:border-[#1daddd]/30 transition-all duration-300 cursor-default overflow-hidden">
                     <div className="absolute top-0 right-0 w-24 h-24 bg-[#1daddd]/5 rounded-bl-full translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform duration-500"></div>
                     <div className="flex justify-between items-start mb-4">

@@ -45,7 +45,7 @@ export default function ReviewsClient({ initialReviews, stats = {} }) {
     return (
         <div className="space-y-8">
             {/* Reputation Pulse Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
                 {[
                     { label: 'Marketplace Trust', value: stats.average || '0.0', color: 'primary', icon: 'stars', sub: 'Average sentiment' },
                     { label: 'Total Feedback', value: stats.total || 0, color: 'blue-500', icon: 'forum', sub: 'Cumulative reviews' },

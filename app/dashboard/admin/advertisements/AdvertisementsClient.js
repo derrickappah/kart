@@ -116,7 +116,7 @@ export default function AdvertisementsClient({ initialAdvertisements, stats = {}
     return (
         <div className="space-y-8">
             {/* Growth Pulse Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
                 {[
                     { label: 'Active Campaigns', value: stats.active, color: 'green-500', icon: 'campaign', sub: 'Live impressions' },
                     { label: 'Total Engagement', value: stats.clicks, color: 'primary', icon: 'touch_app', sub: `${stats.views} total views` },

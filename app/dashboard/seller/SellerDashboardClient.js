@@ -105,11 +105,11 @@ export default function SellerDashboardClient(props) {
 
     return (
         <DesktopDashboardShell user={user} profile={profile}>
-            <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen transition-colors duration-200">
-                <div className="relative flex h-full min-h-screen w-full flex-col max-w-md lg:max-w-none mx-auto bg-white dark:bg-[#242428] shadow-2xl lg:shadow-none lg:border lg:border-gray-100 lg:dark:border-gray-800 lg:rounded-3xl overflow-hidden">
+            <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen md:min-h-0 transition-colors duration-200">
+                <div className="relative flex h-full min-h-screen md:min-h-0 w-full flex-col max-w-2xl md:max-w-none mx-auto bg-white dark:bg-[#242428] md:border md:border-gray-100 md:dark:border-gray-800 md:rounded-3xl overflow-hidden">
 
                     {/* Main Content Area */}
-                    <main className="flex-1 w-full flex flex-col px-4 lg:px-8 py-8 pb-32 lg:pb-12 space-y-8 overflow-y-auto no-scrollbar">
+                    <main className="flex-1 w-full flex flex-col px-4 sm:px-6 lg:px-8 py-6 md:py-8 pb-28 md:pb-8 lg:pb-12 space-y-8 overflow-y-auto no-scrollbar">
 
                     {/* Greeting & Header */}
                     <div className="px-1 flex items-center justify-between">
@@ -336,7 +336,7 @@ export default function SellerDashboardClient(props) {
                             <Link href="/dashboard/seller/listings" className="text-primary text-[11px] font-bold uppercase tracking-widest hover:text-primary-dark transition-colors">Manage All</Link>
                         </div>
 
-                        <div className="space-y-3">
+                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
                             {listings?.slice(0, 4).map(item => (
                                 <Link href={`/dashboard/seller/listings/${item.id}`} key={item.id} className="bg-white dark:bg-[#1e292b] rounded-2xl p-3 shadow-soft border border-transparent dark:border-white/5 flex items-center gap-4 group active:scale-[0.98] transition-all cursor-pointer">
                                     <div className="size-16 rounded-xl bg-slate-50 dark:bg-slate-800 shrink-0 overflow-hidden relative border border-transparent dark:border-white/5">

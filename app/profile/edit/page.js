@@ -283,7 +283,7 @@ export default function EditProfilePage() {
     return (
         <div className="bg-gray-50 dark:bg-[#242428] font-display text-slate-900 dark:text-white min-h-screen flex flex-col antialiased">
             <main className="flex-1 overflow-y-auto pb-36">
-                <div className="max-w-md mx-auto w-full px-5">
+                <div className="max-w-2xl mx-auto w-full px-5 sm:px-6">
                     {/* Header */}
                     <div className="sticky top-0 z-10 bg-gray-50/95 dark:bg-[#242428]/95 backdrop-blur-md pt-4 pb-3">
                         <div className="flex items-center gap-3">
@@ -572,8 +572,8 @@ export default function EditProfilePage() {
             </main>
 
             {/* Fixed Save Button */}
-            <div className="fixed bottom-[72px] left-0 right-0 z-50 px-5 py-3 bg-white/95 dark:bg-[#242428]/95 border-t border-gray-100 dark:border-gray-800 backdrop-blur-md">
-                <div className="max-w-md mx-auto w-full">
+            <div className="fixed bottom-[72px] lg:bottom-0 left-0 right-0 z-50 px-5 py-3 bg-white/95 dark:bg-[#242428]/95 border-t border-gray-100 dark:border-gray-800 backdrop-blur-md">
+                <div className="max-w-2xl mx-auto w-full sm:px-1">
                     <button
                         onClick={handleSave}
                         disabled={saving || uploading}

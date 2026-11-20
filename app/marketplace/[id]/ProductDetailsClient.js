@@ -378,9 +378,9 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                 </div>
             </div>
 
-            <main className="max-w-6xl mx-auto px-0 md:px-4 py-0 md:py-6 lg:pt-20 pb-28 md:pb-8">
-                {/* Desktop Breadcrumb Navigation */}
-                <nav className="hidden lg:flex items-center gap-2 text-xs font-semibold text-gray-500 dark:text-gray-400 mb-6" aria-label="Breadcrumb">
+            <main className="max-w-6xl mx-auto px-0 md:px-6 py-0 md:py-6 lg:pt-20 pb-28 md:pb-8">
+                {/* Desktop & Tablet Breadcrumb Navigation */}
+                <nav className="hidden md:flex items-center gap-2 text-xs font-semibold text-gray-500 dark:text-gray-400 mb-4 lg:mb-6" aria-label="Breadcrumb">
                     <Link href="/" className="hover:text-primary transition-colors">Home</Link>
                     <span>/</span>
                     <Link href="/marketplace" className="hover:text-primary transition-colors">Marketplace</Link>
@@ -394,10 +394,10 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                     <span className="text-gray-900 dark:text-white truncate max-w-xs">{toSentenceCase(product.title)}</span>
                 </nav>
 
-                {/* Main Content Layout: Stack on Mobile, 2 Columns on Desktop */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-0 md:gap-8 items-start">
-                    {/* Left Column: Hero Carousel + Gallery Thumbnails (7 Cols Desktop) */}
-                    <div className="md:col-span-7 flex flex-col gap-4 sticky top-0 md:static z-0">
+                {/* Main Content Layout: Stack on Mobile, 2 Columns on Tablet & Desktop */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-0 md:gap-6 lg:gap-8 items-start">
+                    {/* Left Column: Hero Carousel + Gallery Thumbnails */}
+                    <div className="md:col-span-6 lg:col-span-7 flex flex-col gap-4 sticky top-0 md:static z-0">
                         <div
                             role="region"
                             aria-label={`Product images${images.length > 1 ? ` — ${currentImageIndex + 1} of ${images.length}` : ''}`}
@@ -485,8 +485,8 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                         )}
                     </div>
 
-                    {/* Right Column: Details, Seller & Action Sidebar (5 Cols Desktop, Sticky on Desktop) */}
-                    <div ref={detailsRef} className="md:col-span-5 px-4 md:px-0 pt-6 md:pt-0 -mt-6 md:mt-0 relative z-10 bg-[#fafafa] dark:bg-[#22262a] rounded-t-3xl md:rounded-none md:sticky md:top-24 self-start">
+                    {/* Right Column: Details, Seller & Action Sidebar */}
+                    <div ref={detailsRef} className="md:col-span-6 lg:col-span-5 px-4 sm:px-6 md:px-0 pt-6 md:pt-0 -mt-6 md:mt-0 relative z-10 bg-[#fafafa] dark:bg-[#22262a] rounded-t-3xl md:rounded-none md:sticky md:top-24 self-start">
                         <div className="flex flex-col gap-5">
                             {/* Product Header & Title */}
                             <div className="flex flex-col gap-1.5">

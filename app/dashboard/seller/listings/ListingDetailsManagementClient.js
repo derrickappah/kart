@@ -56,7 +56,7 @@ export default function ListingDetailsManagementClient({ product }) {
 
     return (
         <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen transition-colors duration-200">
-            <div className="relative flex h-full min-h-screen w-full flex-col max-w-md mx-auto bg-white dark:bg-[#1e292b] shadow-2xl overflow-hidden">
+            <div className="relative flex h-full min-h-screen w-full flex-col max-w-3xl mx-auto bg-white dark:bg-[#1e292b] overflow-hidden">
 
                 {/* Hero Image Section */}
                 <div className="relative w-full h-[400px] shrink-0">
@@ -256,7 +256,7 @@ export default function ListingDetailsManagementClient({ product }) {
                 </div>
 
                 {/* Footer Actions */}
-                <div className="fixed bottom-0 left-0 right-0 p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] bg-white/80 dark:bg-[#1e292b]/80 backdrop-blur-xl border-t border-slate-100 dark:border-white/5 flex items-center gap-4 z-[100] w-full max-w-md mx-auto">
+                <div className="fixed bottom-0 left-0 right-0 p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] bg-white/80 dark:bg-[#1e292b]/80 backdrop-blur-xl border-t border-slate-100 dark:border-white/5 flex items-center gap-4 z-[100] w-full max-w-3xl mx-auto">
                     <Link
                         href={`/dashboard/seller/listings/edit/${product.id}`}
                         className={`h-14 bg-white dark:bg-white/5 hover:bg-slate-50 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 font-black text-[13px] uppercase tracking-widest rounded-2xl border border-slate-200 dark:border-white/10 shadow-soft transition-all active:scale-[0.98] flex items-center justify-center gap-2 group ${

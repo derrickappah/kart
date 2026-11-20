@@ -126,9 +126,8 @@ function LoginForm() {
     const isBusy = loading || redirecting || creatingAccount || googleLoading;
 
     return (
-        <main className="bg-white dark:bg-[#242428] min-h-screen flex flex-col items-center justify-center p-6 antialiased">
-            {/* Container for iPhone factor */}
-            <div className="w-full max-w-[400px] flex flex-col items-stretch space-y-7 font-display">
+        <main className="bg-white sm:bg-slate-50/70 dark:bg-[#242428] dark:sm:bg-[#1e1e22] min-h-screen flex flex-col items-center justify-center p-6 antialiased">
+            <div className="w-full max-w-[400px] sm:max-w-[460px] flex flex-col items-stretch space-y-7 font-display sm:bg-white sm:dark:bg-[#242428] sm:p-8 sm:rounded-3xl sm:border sm:border-gray-100 sm:dark:border-gray-800 sm:shadow-xl">
                 {/* TopAppBar / Logo Section */}
                 <div className="flex flex-col items-center space-y-2">
                     <div className="w-[110px] h-[110px] mb-1 relative">

@@ -133,7 +133,7 @@ export default function DeliveryPinPage() {
                 )}
             </header>
 
-            <main className="flex-1 px-4 pt-8 max-w-md w-full mx-auto">
+            <main className="flex-1 px-4 pt-8 max-w-xl w-full mx-auto">
                 <div className="bg-white dark:bg-[#1E292B] rounded-3xl p-6 sm:p-8 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.03)] border border-gray-100 dark:border-gray-800/50">
                     <div className="mb-6 flex gap-3 bg-[#e9f7fb] dark:bg-[#1daddd]/10 p-4 rounded-2xl border border-[#1daddd]/20">
                         <DynamicLucideIcon name="security" className="text-[#1daddd] shrink-0 text-xl" />

@@ -211,9 +211,9 @@ export default function Navbar({ user, profile: initialProfile }) {
                 style={{ opacity: isTransparent ? 0 : 1 }}
                 className="pointer-events-none absolute inset-0 -z-10 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-md transition-opacity duration-100 ease-out motion-reduce:duration-0 dark:border-gray-800 dark:bg-[#242428]/95"
             />
-            {/* MOBILE & TABLET NAVBAR (< lg): Strictly preserved */}
+            {/* MOBILE & TABLET NAVBAR (< lg): Full-width responsive bar for phones & tablets */}
             {!isProductPage && (
-                <div className="flex lg:hidden items-center justify-between w-full max-w-md px-3 h-full">
+                <div className="flex lg:hidden items-center justify-between w-full max-w-5xl px-3 sm:px-6 md:px-8 h-full">
                     {isMarketplacePage ? (
                         <div className="w-full">
                             <SearchBar placeholder="Search campus finds" showFilter={true} />
@@ -253,9 +253,9 @@ export default function Navbar({ user, profile: initialProfile }) {
             )}
 
             {/* DESKTOP NAVBAR (>= lg) */}
-            <div className="hidden lg:flex items-center justify-between w-full max-w-7xl px-4 sm:px-6 lg:px-8 h-full gap-8">
+            <div className="hidden lg:flex items-center justify-between w-full max-w-7xl px-4 sm:px-6 lg:px-8 h-full gap-4 xl:gap-8">
                 {/* Brand Logo & Main Nav Links */}
-                <div className="flex items-center gap-8 shrink-0">
+                <div className="flex items-center gap-4 xl:gap-8 shrink-0">
                     <InstantLink href="/" className="flex items-center group">
                         <Image
                             src="/logo.png"

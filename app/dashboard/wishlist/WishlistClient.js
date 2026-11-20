@@ -108,7 +108,7 @@ export default function WishlistClient({ initialItems }) {
     if (initialItems === undefined && (isBootstrapping || userId === null)) {
         return (
             <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)]">
-                <div className="relative flex w-full flex-col max-w-md mx-auto">
+                <div className="relative flex w-full flex-col max-w-6xl mx-auto">
                     <DashboardShellSkeleton rows={4} />
                 </div>
             </div>
@@ -117,7 +117,7 @@ export default function WishlistClient({ initialItems }) {
 
     return (
         <div className={`bg-white dark:bg-[#242428] font-display antialiased flex flex-col transition-colors duration-200 ${!isSearching && filteredItems.length === 0 ? 'h-[calc(100dvh-130px)] lg:h-[calc(100dvh-112px)] overflow-hidden overscroll-none' : 'min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)]'}`}>
-            <div className="relative flex flex-1 w-full flex-col max-w-md mx-auto bg-white dark:bg-[#242428] shadow-2xl">
+            <div className="relative flex flex-1 w-full flex-col max-w-6xl mx-auto bg-white dark:bg-[#242428]">
 
                 {/* Sticky Header with Home SearchBar */}
                 <header className="hidden lg:block sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
@@ -137,7 +137,7 @@ export default function WishlistClient({ initialItems }) {
                 </header>
 
                 {/* Main Content */}
-                <main className={`flex-1 flex flex-col p-4 space-y-4 ${filteredItems.length > 0 ? 'pb-32' : 'pb-4'}`}>
+                <main className={`flex-1 flex flex-col p-4 sm:px-6 space-y-4 ${filteredItems.length > 0 ? 'pb-32' : 'pb-4'}`}>
                     {/* Active search filter feedback */}
                     {debouncedQuery.trim() && !isSearching && (
                         <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
@@ -162,7 +162,7 @@ export default function WishlistClient({ initialItems }) {
                             <span className="sr-only">Searching saved items</span>
                         </div>
                     ) : filteredItems.length > 0 ? (
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 md:gap-5">
                             {filteredItems.map((item) => {
                                 const product = item.product;
                                 if (!product) return null;

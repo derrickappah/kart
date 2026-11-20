@@ -88,7 +88,7 @@ export default function ReviewClient({ orderId, seller, product }) {
 
     return (
         <div className="bg-[#f6f7f8] dark:bg-[#131d1f] text-[#0e181b] dark:text-white font-['Plus_Jakarta_Sans',sans-serif] min-h-screen antialiased">
-            <div className="relative flex min-h-screen w-full max-w-[430px] mx-auto flex-col group/design-root overflow-x-hidden pb-32 bg-[#f6f7f8] dark:bg-[#131d1f]">
+            <div className="relative flex min-h-screen w-full max-w-2xl mx-auto flex-col group/design-root overflow-x-hidden pb-32 bg-[#f6f7f8] dark:bg-[#131d1f] sm:px-4">
 
                 {/* Top App Bar */}
                 <div className="sticky top-0 z-50 flex items-center bg-[#f6f7f8]/80 dark:bg-[#131d1f]/80 backdrop-blur-md p-4 justify-between border-b border-gray-100 dark:border-gray-800">
@@ -248,7 +248,7 @@ export default function ReviewClient({ orderId, seller, product }) {
                 </div>
 
                 {/* Sticky Bottom Footer with Submit Button */}
-                <footer className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-4 pb-8 bg-[#f6f7f8]/95 dark:bg-[#131d1f]/95 backdrop-blur-md z-40">
+                <footer className="fixed bottom-0 left-0 right-0 max-w-2xl mx-auto p-4 sm:px-8 pb-8 bg-[#f6f7f8]/95 dark:bg-[#131d1f]/95 backdrop-blur-md z-40">
                     <button
                         onClick={handleSubmit}
                         disabled={submitting}

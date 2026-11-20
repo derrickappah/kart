@@ -163,9 +163,9 @@ export default function LayoutWrapper({ children }) {
 
     const isMessagesDetailPage = pathname?.startsWith('/dashboard/messages/') && pathname !== '/dashboard/messages';
     const isMessagesPage = pathname === '/dashboard/messages';
+    const hideChromeBelowLg = isEditingPage && !isMessagesDetailPage;
 
     // isHomePage is already defined above via isHomeRoute(rawPathname)
-    const isProfilePage = pathname === '/profile';
     const isDashboardShellPage = pathname === '/profile' ||
         pathname === '/dashboard/seller' ||
         pathname === '/dashboard/seller/listings' ||
@@ -177,19 +177,19 @@ export default function LayoutWrapper({ children }) {
         pathname === '/dashboard/settings';
 
     const paddingClass = isProductPage
-        ? "" 
+        ? ""
         : isMessagesDetailPage
-        ? "fixed inset-0 lg:static lg:pt-16 lg:h-dvh lg:overflow-hidden overflow-hidden"
+        ? "fixed inset-0 md:static md:pt-16 md:pb-[max(66px,calc(50px+env(safe-area-inset-bottom,0px)))] md:h-dvh md:overflow-hidden lg:pb-0 overflow-hidden"
         : isMessagesPage
-        ? "fixed inset-x-0 top-0 bottom-0 lg:static lg:pt-16 lg:h-dvh lg:overflow-hidden pt-16 pb-[max(66px,calc(50px+env(safe-area-inset-bottom,0px)))] lg:pb-0 overflow-hidden"
+        ? "fixed inset-x-0 top-0 bottom-0 md:static md:pt-16 md:h-dvh md:overflow-hidden pt-16 pb-[max(66px,calc(50px+env(safe-area-inset-bottom,0px)))] lg:pb-0 overflow-hidden"
         : (isMarketplacePage || isDashboardShellPage)
-        ? "pt-16 pb-[66px] lg:pt-16 lg:pb-0 lg:h-dvh lg:overflow-hidden"
+        ? "pt-16 pb-[66px] md:h-dvh md:overflow-hidden lg:pb-0"
         : isHomePage
         ? "pb-[66px] lg:pt-16 lg:pb-12"
         : (isEditingPage ? "lg:pt-16" : "pt-16 pb-[66px] lg:pb-12");
 
     const mainBg = isMessagesDetailPage
-        ? "bg-[#f6f7f8] dark:bg-[#111d21] lg:bg-white dark:lg:bg-[#242428]"
+        ? "bg-[#f6f7f8] dark:bg-[#111d21] md:bg-white dark:md:bg-[#242428]"
         : "bg-white dark:bg-[#242428]";
 
     const isFullViewportPage = pathname === '/dashboard/settings/verify/id-capture' || pathname === '/dashboard/settings/verify/face-capture';
@@ -198,7 +198,7 @@ export default function LayoutWrapper({ children }) {
         return (
             <>
                 <AppDeepLinkHandler />
-            <InstantNavWarmer />
+                <InstantNavWarmer />
                 {children}
             </>
         );
@@ -215,7 +215,7 @@ export default function LayoutWrapper({ children }) {
         <>
             <AppDeepLinkHandler />
             <InstantNavWarmer />
-            <div className={isEditingPage ? "hidden lg:block" : "block"}>
+            <div className={hideChromeBelowLg ? "hidden lg:block" : isMessagesDetailPage ? "hidden md:block" : "block"}>
                 <Navbar user={currentUser} profile={profileStatus} />
             </div>
             <main className={`overflow-x-clip ${mainBg} ${paddingClass}`}>
@@ -225,7 +225,7 @@ export default function LayoutWrapper({ children }) {
                     </PageTransition>
                 </PullToRefresh>
             </main>
-            {!isEditingPage && <MobileBottomNav user={user} />}
+            {!hideChromeBelowLg && <MobileBottomNav user={user} hideBelowMd={isMessagesDetailPage} />}
             <PushNotificationPrompt />
             <Suspense fallback={null}>
                 <FilterSidebar />

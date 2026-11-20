@@ -1,7 +1,7 @@
 export default function Loading() {
   return (
-    <div className="w-full min-h-[calc(100dvh-130px)] bg-white dark:bg-[#242428] px-4 lg:px-8 py-6">
-      <div className="mx-auto w-full max-w-md lg:max-w-5xl">
+    <div className="w-full min-h-[calc(100dvh-130px)] bg-white dark:bg-[#242428] px-4 sm:px-6 lg:px-8 py-6">
+      <div className="mx-auto w-full max-w-3xl lg:max-w-5xl">
         <div className="h-7 w-36 rounded-full bg-gray-100 dark:bg-[#2f2f35] animate-pulse" />
         <div className="mt-6 space-y-3">
           {Array.from({ length: 6 }).map((_, i) => (

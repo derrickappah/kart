@@ -807,9 +807,9 @@ export default function ChatPage() {
 
     if (loading) {
         return (
-            <div className="flex flex-col w-full h-[100dvh] max-w-md mx-auto lg:max-w-none lg:mx-0 lg:h-full bg-[#f6f7f8] dark:bg-[#111d21] animate-pulse">
+            <div className="flex flex-col w-full h-[100dvh] md:h-full bg-[#f6f7f8] dark:bg-[#111d21] animate-pulse">
                 {/* Header skeleton */}
-                <div className="flex-none bg-white dark:bg-[#232628] px-4 pt-4 pb-3 lg:px-6 lg:py-0 lg:h-16 border-b border-gray-100 dark:border-gray-800 flex items-center gap-3">
+                <div className="flex-none bg-white dark:bg-[#232628] px-4 pt-4 pb-3 md:px-6 md:py-0 md:h-16 border-b border-gray-100 dark:border-gray-800 flex items-center gap-3">
                     <div className="size-10 rounded-full bg-gray-200 dark:bg-gray-700" />
                     <div className="flex flex-col gap-1 flex-1">
                         <div className="h-4 w-28 bg-gray-200 dark:bg-gray-700 rounded-full" />
@@ -817,7 +817,7 @@ export default function ChatPage() {
                     <div className="size-8 rounded-full bg-gray-200 dark:bg-gray-700" />
                 </div>
                 {/* Messages skeleton */}
-                <main className="flex-1 px-4 lg:px-8 pt-4 pb-4 flex flex-col gap-3">
+                <main className="flex-1 px-4 md:px-6 lg:px-8 pt-4 pb-4 flex flex-col gap-3">
                     <div className="flex justify-start"><div className="h-10 w-48 bg-white dark:bg-[#232628] rounded-2xl" /></div>
                     <div className="flex justify-end"><div className="h-10 w-36 bg-[#1daddd]/30 dark:bg-[#1daddd]/20 rounded-2xl" /></div>
                     <div className="flex justify-start"><div className="h-16 w-56 bg-white dark:bg-[#232628] rounded-2xl" /></div>
@@ -826,7 +826,7 @@ export default function ChatPage() {
                     <div className="flex justify-end"><div className="h-20 w-52 bg-[#1daddd]/30 dark:bg-[#1daddd]/20 rounded-2xl" /></div>
                 </main>
                 {/* Footer skeleton */}
-                <div className="flex-none bg-white dark:bg-[#232628] border-t border-gray-100 dark:border-gray-800 p-4 lg:px-6 lg:py-3.5 flex items-center gap-3">
+                <div className="flex-none bg-white dark:bg-[#232628] border-t border-gray-100 dark:border-gray-800 p-4 md:px-6 md:py-3.5 flex items-center gap-3">
                     <div className="size-11 rounded-full bg-gray-100 dark:bg-gray-800" />
                     <div className="flex-1 h-11 bg-gray-100 dark:bg-gray-800 rounded-2xl" />
                     <div className="size-11 rounded-full bg-[#1daddd]/30 dark:bg-[#1daddd]/20" />
@@ -836,10 +836,10 @@ export default function ChatPage() {
     }
 
     return (
-        <div className="flex flex-col w-full h-[100dvh] max-w-md mx-auto lg:max-w-none lg:mx-0 lg:h-full overflow-hidden bg-[#f6f7f8] dark:bg-[#111d21] text-[#111618] dark:text-gray-100 font-display">
-            <header className="flex-none bg-white dark:bg-[#232628] px-4 pt-4 pb-3 lg:px-6 lg:py-0 lg:h-16 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between z-30 shadow-sm lg:shadow-none relative">
-                {/* Mobile Header (< lg) */}
-                <div className="flex lg:hidden items-center justify-between w-full">
+        <div className="flex flex-col w-full h-[100dvh] md:h-full overflow-hidden bg-[#f6f7f8] dark:bg-[#111d21] text-[#111618] dark:text-gray-100 font-display">
+            <header className="flex-none bg-white dark:bg-[#232628] px-4 pt-4 pb-3 md:px-6 md:py-0 md:h-16 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between z-30 shadow-sm md:shadow-none relative">
+                {/* Mobile & Small Tablet Header (< md) */}
+                <div className="flex md:hidden items-center justify-between w-full">
                     <button
                         onClick={() => router.back()}
                         className="size-10 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-600 dark:text-gray-300"
@@ -892,8 +892,8 @@ export default function ChatPage() {
                     </div>
                 </div>
 
-                {/* Desktop Header (lg:) */}
-                <div className="hidden lg:flex items-center justify-between w-full h-full">
+                {/* Tablet & Desktop Header (md:) */}
+                <div className="hidden md:flex items-center justify-between w-full h-full">
                     <div className="flex items-center gap-3.5">
                         <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="relative group shrink-0">
                             <div
@@ -932,14 +932,14 @@ export default function ChatPage() {
                 </div>
             </header>
             {productContext && (
-                <div className="flex-none z-10 bg-[#f6f7f8] dark:bg-[#111d21] px-4 py-3 lg:px-6 lg:py-2.5 lg:bg-white/80 dark:lg:bg-[#202024]/80 lg:border-b lg:border-gray-100 dark:lg:border-gray-800/80 lg:backdrop-blur-sm">
+                <div className="flex-none z-10 bg-[#f6f7f8] dark:bg-[#111d21] px-4 py-3 md:px-6 md:py-2.5 md:bg-white/80 dark:md:bg-[#202024]/80 md:border-b md:border-gray-100 dark:md:border-gray-800/80 md:backdrop-blur-sm">
                     <Link
                         href={`/marketplace/${productContext.id}`}
-                        className="flex items-center gap-3 p-3 lg:p-2 lg:px-3 bg-white dark:bg-[#232628] lg:bg-gray-50 dark:lg:bg-[#1a1c1e] rounded-xl shadow-soft lg:shadow-none border border-gray-100 dark:border-gray-800 relative overflow-hidden group cursor-pointer transition-all hover:border-[#1daddd]/40 active:scale-[0.99]"
+                        className="flex items-center gap-3 p-3 md:p-2 md:px-3 bg-white dark:bg-[#232628] md:bg-gray-50 dark:md:bg-[#1a1c1e] rounded-xl shadow-soft md:shadow-none border border-gray-100 dark:border-gray-800 relative overflow-hidden group cursor-pointer transition-all hover:border-[#1daddd]/40 active:scale-[0.99]"
                     >
                         <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#1daddd]"></div>
                         <div
-                            className="w-12 h-12 lg:w-10 lg:h-10 rounded-lg bg-gray-200 dark:bg-gray-700 bg-cover bg-center shrink-0"
+                            className="w-12 h-12 md:w-10 md:h-10 rounded-lg bg-gray-200 dark:bg-gray-700 bg-cover bg-center shrink-0"
                             style={{ backgroundImage: `url('${productContext.images?.[0] || productContext.image_url}')` }}
                         ></div>
                         <div className="flex-1 min-w-0 flex flex-col justify-center">
@@ -947,11 +947,11 @@ export default function ChatPage() {
                             <p className="text-[#1daddd] font-bold text-sm">₵{formatPrice(productContext.price)} <span className="text-xs font-normal text-gray-400 dark:text-gray-500 ml-1">• {productContext.condition}</span></p>
                         </div>
                         <div className="shrink-0 flex items-center gap-2">
-                            <span className="hidden lg:inline-flex items-center gap-1 text-xs font-bold text-[#1daddd] bg-[#1daddd]/10 px-2.5 py-1 rounded-lg group-hover:bg-[#1daddd] group-hover:text-white transition-colors">
+                            <span className="hidden md:inline-flex items-center gap-1 text-xs font-bold text-[#1daddd] bg-[#1daddd]/10 px-2.5 py-1 rounded-lg group-hover:bg-[#1daddd] group-hover:text-white transition-colors">
                                 View Item
                                 <DynamicLucideIcon name="arrow_forward" size={13} />
                             </span>
-                            <div className="lg:hidden shrink-0 pr-1">
+                            <div className="md:hidden shrink-0 pr-1">
                                 <DynamicLucideIcon name="chevron_right" className="text-gray-300 dark:text-gray-600" />
                             </div>
                         </div>
@@ -960,7 +960,7 @@ export default function ChatPage() {
             )}
 
             {/* Chat Area */}
-            <main className="flex-1 overflow-y-auto overscroll-contain no-scrollbar px-4 lg:px-8 pb-4 lg:pb-6 pt-2 lg:pt-4 scroll-smooth flex flex-col">
+            <main className="flex-1 overflow-y-auto overscroll-contain no-scrollbar px-4 md:px-6 lg:px-8 pb-4 md:pb-6 pt-2 md:pt-4 scroll-smooth flex flex-col">
                 {[...messages].sort((a, b) => (parseSafeDate(a.created_at)?.getTime() || 0) - (parseSafeDate(b.created_at)?.getTime() || 0)).map((msg, index, sortedMessages) => {
                     const isMe = msg.sender_id === currentUser?.id;
                     const prevMsg = index > 0 ? sortedMessages[index - 1] : null;
@@ -1025,8 +1025,8 @@ export default function ChatPage() {
                                     </div>
                                 )}
 
-                                <div className={`flex flex-col group max-w-[85%] lg:max-w-[65%] xl:max-w-[55%] ${isMe ? 'items-end' : 'items-start'}`}>
-                                    <div className={`p-2 px-3 lg:p-3 lg:px-4 shadow-sm text-[15px] leading-[1.45] transition-all ${bubbleShapeClass} ${isMe
+                                <div className={`flex flex-col group max-w-[85%] md:max-w-[72%] lg:max-w-[65%] xl:max-w-[55%] ${isMe ? 'items-end' : 'items-start'}`}>
+                                    <div className={`p-2 px-3 md:p-3 md:px-4 shadow-sm text-[15px] leading-[1.45] transition-all ${bubbleShapeClass} ${isMe
                                         ? `bg-[#1daddd] text-white`
                                         : `bg-white dark:bg-[#232628] text-[#111618] dark:text-gray-200 border border-gray-100 dark:border-gray-800`
                                         }`}>
@@ -1093,10 +1093,10 @@ export default function ChatPage() {
             </main>
 
             {/* Footer */}
-            <footer className="flex-none bg-white dark:bg-[#232628] border-t border-gray-100 dark:border-gray-800 p-4 lg:px-6 lg:py-3.5 z-30 relative">
+            <footer className="flex-none bg-white dark:bg-[#232628] border-t border-gray-100 dark:border-gray-800 p-4 md:px-6 md:py-3.5 z-30 relative">
                 {/* Emoji Picker Popover */}
                 {showEmojiPicker && !isRecording && (
-                    <div className="absolute bottom-full left-4 lg:left-6 mb-2 p-3 bg-white dark:bg-[#232628] border border-gray-100 dark:border-gray-800 rounded-2xl shadow-xl z-20 grid grid-cols-6 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                    <div className="absolute bottom-full left-4 md:left-6 mb-2 p-3 bg-white dark:bg-[#232628] border border-gray-100 dark:border-gray-800 rounded-2xl shadow-xl z-20 grid grid-cols-6 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
                         {['😀', '😂', '😍', '👍', '🙏', '🔥', '✨', '💯', '🙌', '🎉', '👋', '❤️'].map(emoji => (
                             <button
                                 key={emoji}
@@ -1117,7 +1117,7 @@ export default function ChatPage() {
                     onChange={handleFileUpload}
                 />
 
-                <form onSubmit={handleSendMessage} className="flex items-end gap-2.5 lg:gap-3">
+                <form onSubmit={handleSendMessage} className="flex items-end gap-2.5 md:gap-3">
                     {!isRecording && (
                         <button
                             type="button"

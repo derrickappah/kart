@@ -130,7 +130,7 @@ function SuccessContent() {
 export default function SubscriptionSuccess() {
   return (
     <div className="bg-white dark:bg-[#242428] font-display text-[#0e1b12] dark:text-white transition-colors duration-300">
-      <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden max-w-md mx-auto">
+      <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden max-w-lg mx-auto sm:px-4">
         {/* Top App Bar */}
         <div className="flex items-center p-4 justify-between">
           <Link href="/" className="text-[#0e1b12] dark:text-white flex size-12 shrink-0 items-center justify-start">

@@ -590,7 +590,7 @@ export default function ProductReviews({ productId, sellerId, productTitle, isOw
                     <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest px-1">
                         All Community Reviews ({totalReviews})
                     </h3>
-                    <div className="flex flex-col gap-3.5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                         {reviews.map(review => {
                             const reviewer = reviewers[review.buyer_id] || {};
                             const { text, tags } = parseReviewComment(review.comment);

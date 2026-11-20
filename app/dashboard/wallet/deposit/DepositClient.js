@@ -56,7 +56,7 @@ export default function DepositClient({ initialWallet, user }) {
                 <div className="w-10"></div>
             </header>
 
-            <main className="flex-1 overflow-y-auto pb-40 max-w-md mx-auto w-full no-scrollbar">
+            <main className="flex-1 overflow-y-auto pb-40 max-w-xl mx-auto w-full sm:px-4 no-scrollbar">
                 <div className="px-6 pt-8 pb-6 flex flex-col items-center">
                     <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
                         <DynamicLucideIcon name="add_card" className="text-primary text-4xl" />

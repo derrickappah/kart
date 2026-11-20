@@ -119,7 +119,7 @@ export default function PromotionClient({ product, pricing = {}, activeAds = [] 
         <div className="bg-white dark:bg-[#242428] font-display text-[#111617] dark:text-white transition-colors duration-200 min-h-screen">
             {/* Header */}
             <header className="sticky top-0 z-[70] bg-white/80 dark:bg-[#242428]/80 backdrop-blur-md border-b border-slate-100 dark:border-slate-800">
-                <div className="flex items-center p-4 justify-between max-w-lg mx-auto w-full">
+                <div className="flex items-center p-4 justify-between max-w-3xl mx-auto w-full">
                     <button
                         onClick={() => router.back()}
                         aria-label="Go back"
@@ -133,7 +133,7 @@ export default function PromotionClient({ product, pricing = {}, activeAds = [] 
                 </div>
             </header>
 
-            <main className="max-w-lg mx-auto pb-48 px-4 space-y-6">
+            <main className="max-w-3xl mx-auto pb-48 px-4 sm:px-6 space-y-6">
                 {/* Item Mini-Preview */}
                 <section className="mt-4" aria-label="Listing being promoted">
                     <div className="flex items-center gap-4 bg-white dark:bg-[#1e292b] p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
@@ -188,7 +188,7 @@ export default function PromotionClient({ product, pricing = {}, activeAds = [] 
                 <div 
                     role="radiogroup" 
                     aria-label="Promotion tiers" 
-                    className="space-y-4"
+                    className="grid grid-cols-1 md:grid-cols-2 gap-4"
                     onKeyDown={(e) => {
                         const currentIndex = tiers.findIndex(t => t.id === selectedTier);
                         let nextIndex = currentIndex;
@@ -283,7 +283,7 @@ export default function PromotionClient({ product, pricing = {}, activeAds = [] 
 
             {/* Sticky Bottom Payment Bar */}
             <div className="fixed bottom-0 left-0 right-0 p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] bg-white/90 dark:bg-[#242428]/90 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 z-[100]">
-                <div className="max-w-lg mx-auto flex flex-col gap-3">
+                <div className="max-w-3xl mx-auto flex flex-col gap-3">
                     <div className="flex justify-between items-center px-1">
                         <span className="text-sm font-bold text-slate-500 dark:text-slate-400">Total to pay</span>
                         <span className="text-2xl font-black text-primary drop-shadow-sm">

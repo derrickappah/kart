@@ -43,9 +43,9 @@ export default function AdminSidebar({ isOpen, onClose }) {
     };
 
     return (
-        <aside className={`fixed md:sticky top-0 bottom-0 left-0 z-50 h-screen w-72 flex-shrink-0 border-r border-[#dce3e5] dark:border-[#2d3b41] bg-white dark:bg-[#131d20] md:bg-white/50 md:dark:bg-background-dark/50 backdrop-blur-xl flex flex-col overflow-hidden transition-transform duration-300 ease-in-out transform ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+        <aside className={`fixed lg:sticky top-0 bottom-0 left-0 z-50 h-screen w-72 flex-shrink-0 border-r border-[#dce3e5] dark:border-[#2d3b41] bg-white dark:bg-[#131d20] lg:bg-white/50 lg:dark:bg-background-dark/50 backdrop-blur-xl flex flex-col overflow-hidden transition-transform duration-300 ease-in-out transform ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
             {/* Fixed Logo Header */}
-            <div className="p-6 pb-4 bg-white/50 dark:bg-[#131d20]/50 md:dark:bg-background-dark/50 backdrop-blur-xl z-20 relative border-b border-[#dce3e5]/20 dark:border-[#2d3b41]/20 flex items-center justify-between">
+            <div className="p-6 pb-4 bg-white/50 dark:bg-[#131d20]/50 lg:dark:bg-background-dark/50 backdrop-blur-xl z-20 relative border-b border-[#dce3e5]/20 dark:border-[#2d3b41]/20 flex items-center justify-between">
                 <div className="px-2">
                     <Link href="/dashboard/admin" className="block" onClick={onClose}>
                         <Image
@@ -58,10 +58,10 @@ export default function AdminSidebar({ isOpen, onClose }) {
                         />
                     </Link>
                 </div>
-                {/* Mobile Close Button */}
+                {/* Mobile & Tablet Close Button */}
                 <button
                     onClick={onClose}
-                    className="md:hidden size-10 rounded-xl hover:bg-gray-100 dark:hover:bg-[#212b30] flex items-center justify-center text-[#4b636c] dark:text-gray-300 active:scale-95 transition-all"
+                    className="lg:hidden size-10 rounded-xl hover:bg-gray-100 dark:hover:bg-[#212b30] flex items-center justify-center text-[#4b636c] dark:text-gray-300 active:scale-95 transition-all"
                     aria-label="Close Navigation"
                 >
                     <DynamicLucideIcon name="close" className="text-xl" />

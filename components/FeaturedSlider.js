@@ -22,12 +22,12 @@ export default function FeaturedSlider({ products = [] }) {
 
     return (
         <div className="relative group w-full">
-            {/* Desktop Navigation Chevrons */}
+            {/* Tablet & Desktop Navigation Chevrons */}
             <button
                 type="button"
                 onClick={() => scroll('left')}
                 aria-label="Previous featured items"
-                className="hidden lg:flex absolute -left-4 top-[40%] -translate-y-1/2 z-20 size-10 items-center justify-center rounded-full bg-white dark:bg-[#2d2d32] border border-gray-200 dark:border-gray-700 shadow-lg text-gray-700 dark:text-gray-200 hover:scale-110 active:scale-95 transition-all opacity-0 group-hover:opacity-100"
+                className="hidden md:flex absolute -left-3 lg:-left-4 top-[40%] -translate-y-1/2 z-20 size-10 items-center justify-center rounded-full bg-white dark:bg-[#2d2d32] border border-gray-200 dark:border-gray-700 shadow-lg text-gray-700 dark:text-gray-200 hover:scale-110 active:scale-95 transition-all opacity-0 group-hover:opacity-100"
             >
                 <DynamicLucideIcon name="chevron_left" size={22} />
             </button>
@@ -36,14 +36,14 @@ export default function FeaturedSlider({ products = [] }) {
                 type="button"
                 onClick={() => scroll('right')}
                 aria-label="Next featured items"
-                className="hidden lg:flex absolute -right-4 top-[40%] -translate-y-1/2 z-20 size-10 items-center justify-center rounded-full bg-white dark:bg-[#2d2d32] border border-gray-200 dark:border-gray-700 shadow-lg text-gray-700 dark:text-gray-200 hover:scale-110 active:scale-95 transition-all opacity-0 group-hover:opacity-100"
+                className="hidden md:flex absolute -right-3 lg:-right-4 top-[40%] -translate-y-1/2 z-20 size-10 items-center justify-center rounded-full bg-white dark:bg-[#2d2d32] border border-gray-200 dark:border-gray-700 shadow-lg text-gray-700 dark:text-gray-200 hover:scale-110 active:scale-95 transition-all opacity-0 group-hover:opacity-100"
             >
                 <DynamicLucideIcon name="chevron_right" size={22} />
             </button>
 
             <div
                 ref={sliderRef}
-                className="flex w-full overflow-x-auto px-5 lg:px-0 pb-6 no-scrollbar gap-4 lg:gap-5 scroll-smooth"
+                className="flex w-full overflow-x-auto px-5 sm:px-0 pb-6 no-scrollbar gap-4 md:gap-5 scroll-smooth"
                 style={{ WebkitOverflowScrolling: 'touch' }}
             >
                 {products.map((product) => {
@@ -51,7 +51,7 @@ export default function FeaturedSlider({ products = [] }) {
                         <InstantLink
                             href={`/marketplace/${product.id}`}
                             productPreview={product}
-                            className="min-w-[160px] w-[160px] lg:min-w-[195px] lg:w-[195px] group flex flex-col gap-2 relative h-full cursor-pointer shrink-0"
+                            className="min-w-[160px] w-[160px] sm:min-w-[175px] sm:w-[175px] md:min-w-[185px] md:w-[185px] lg:min-w-[195px] lg:w-[195px] group flex flex-col gap-2 relative h-full cursor-pointer shrink-0"
                         >
                             {/* 4:5 Aspect Ratio Image container with grey border */}
                             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-gray-100 dark:bg-[#2d2d32] border dark:border-gray-700/50">

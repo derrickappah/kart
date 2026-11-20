@@ -581,7 +581,7 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
 
       {/* ── Main Content ─────────────────────────────────────────────────── */}
       <main
-        className={`flex-1 flex flex-col w-full max-w-lg mx-auto px-4 pt-4 ${filteredNotifications.length > 0 ? 'pb-32' : 'pb-4'}`}
+        className={`flex-1 flex flex-col w-full max-w-3xl lg:max-w-4xl mx-auto px-4 sm:px-6 pt-4 ${filteredNotifications.length > 0 ? 'pb-32' : 'pb-4'}`}
         aria-label="Notifications list"
       >
         {/* Active search filter feedback */}

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
 import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
 import { useSessionUserId } from '@/app/hooks/useSessionUserId';
 import { usePersistedSWR } from '@/lib/clientCache';
@@ -84,36 +85,39 @@ export default function SellerAnalyticsClient(props) {
 
     if (!hasInitialProps && (isBootstrapping || userId === null)) {
         return (
-            <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen">
-                <div className="relative flex w-full flex-col max-w-md mx-auto">
-                    <DashboardShellSkeleton rows={5} />
+            <DesktopDashboardShell>
+                <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen md:min-h-0">
+                    <div className="relative flex w-full flex-col max-w-2xl md:max-w-none mx-auto">
+                        <DashboardShellSkeleton rows={5} />
+                    </div>
                 </div>
-            </div>
+            </DesktopDashboardShell>
         );
     }
 
     return (
-        <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen transition-colors duration-200">
-            <div className="relative flex h-full min-h-screen w-full flex-col max-w-md mx-auto bg-white dark:bg-[#242428] shadow-2xl overflow-hidden">
+        <DesktopDashboardShell>
+            <div className="bg-white dark:bg-[#242428] font-display antialiased min-h-screen md:min-h-0 transition-colors duration-200">
+                <div className="relative flex h-full min-h-screen md:min-h-0 w-full flex-col max-w-2xl md:max-w-none mx-auto bg-white dark:bg-[#242428] md:border md:border-gray-100 dark:md:border-gray-800 md:rounded-3xl overflow-hidden">
                 
-                {/* Main Content */}
-                <main className="flex-1 px-4 py-8 space-y-6 pb-32 overflow-y-auto no-scrollbar">
-                    {/* Header Section */}
-                    <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 ml-2">Analytics</h3>
-                        <button 
-                            onClick={() => setPeriod(period === 30 ? 7 : 30)}
-                            className="flex items-center gap-1.5 bg-white dark:bg-[#1e292b] border border-[#dce3e5] dark:border-white/5 rounded-xl px-3 py-1.5 shadow-soft active:scale-95 transition-all text-[11px] font-bold text-slate-600 dark:text-slate-300"
-                        >
-                            <DynamicLucideIcon name="calendar_today" className="text-primary text-[16px]" />
-                            Last {period} Days
-                        </button>
-                    </div>
+                    {/* Main Content */}
+                    <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 md:py-8 space-y-6 pb-28 md:pb-8 overflow-y-auto no-scrollbar">
+                        {/* Header Section */}
+                        <div className="flex items-center justify-between mb-2">
+                            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 ml-2">Analytics</h3>
+                            <button 
+                                onClick={() => setPeriod(period === 30 ? 7 : 30)}
+                                className="flex items-center gap-1.5 bg-white dark:bg-[#1e292b] border border-[#dce3e5] dark:border-white/5 rounded-xl px-3 py-1.5 shadow-soft active:scale-95 transition-all text-[11px] font-bold text-slate-600 dark:text-slate-300"
+                            >
+                                <DynamicLucideIcon name="calendar_today" className="text-primary text-[16px]" />
+                                Last {period} Days
+                            </button>
+                        </div>
 
-                    {/* Metrics Grid */}
-                    <section className="grid grid-cols-2 gap-4">
-                        {/* Total Revenue */}
-                        <div className="col-span-2 bg-white dark:bg-[#1e292b] p-6 rounded-2xl shadow-soft border border-transparent dark:border-white/5 relative overflow-hidden group">
+                        {/* Metrics Grid */}
+                        <section className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                            {/* Total Revenue */}
+                            <div className="col-span-2 sm:col-span-1 bg-white dark:bg-[#1e292b] p-6 rounded-2xl shadow-soft border border-transparent dark:border-white/5 relative overflow-hidden group">
                             <div className="absolute right-0 top-0 w-32 h-32 bg-primary/5 rounded-bl-full -mr-8 -mt-8 transition-transform group-hover:scale-110 duration-500"></div>
                             <div className="flex justify-between items-start mb-3 relative z-10">
                                 <div className="flex items-center gap-2.5 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -178,7 +182,7 @@ export default function SellerAnalyticsClient(props) {
                             <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Top Listings</h3>
                             <button className="text-[11px] font-bold text-primary hover:text-primary-dark transition-colors uppercase tracking-widest">View All</button>
                         </div>
-                        <div className="space-y-3">
+                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
                             {productStats.map((item) => (
                                 <div key={item.id} className="bg-white dark:bg-[#1e292b] p-3 pr-4 rounded-xl shadow-soft border border-transparent dark:border-white/5 flex items-center gap-4 hover:shadow-md transition-all active:scale-[0.99] cursor-pointer">
                                     <div className="h-16 w-16 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden relative">
@@ -211,8 +215,9 @@ export default function SellerAnalyticsClient(props) {
                             ))}
                         </div>
                     </section>
-                </main>
+                    </main>
+                </div>
             </div>
-        </div>
+        </DesktopDashboardShell>
     );
 }

@@ -109,7 +109,7 @@ export default function WithdrawFundsClient({ initialWallet }) {
                 <div className="w-10"></div>
             </header>
 
-            <main className="flex-1 overflow-y-auto pb-40 max-w-md mx-auto w-full no-scrollbar">
+            <main className="flex-1 overflow-y-auto pb-40 max-w-xl mx-auto w-full sm:px-4 no-scrollbar">
                 {/* Balance Header Section */}
                 <div className="px-6 pt-4 pb-6 flex flex-col items-center">
                     <p className="text-secondary-light dark:text-secondary-dark text-sm font-bold uppercase tracking-wider mb-2">Available Balance</p>
@@ -211,7 +211,7 @@ export default function WithdrawFundsClient({ initialWallet }) {
 
             {/* Sticky Bottom Footer */}
             <footer className="fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-gray-950/95 backdrop-blur-xl border-t border-gray-200 dark:border-gray-800 px-6 pt-5 pb-10 z-50">
-                <div className="flex flex-col gap-4 max-w-md mx-auto">
+                <div className="flex flex-col gap-4 max-w-xl mx-auto">
                     <button
                         onClick={handleSubmit}
                         disabled={loading || availableBalance <= 0}

@@ -243,7 +243,7 @@ export default function CampusesClient({ initialCampuses }) {
             {/* Table */}
             <div className="bg-white/70 dark:bg-[#182125]/70 backdrop-blur-md rounded-xl border border-[#dce3e5] dark:border-[#2d3b41] overflow-hidden">
                 <div className="overflow-x-auto scrollbar-thin">
-                    <table className="w-full text-left border-collapse min-w-[700px] md:min-w-0">
+                    <table className="w-full text-left border-collapse min-w-[700px] lg:min-w-0">
                         <thead>
                             <tr className="bg-gray-50/50 dark:bg-[#212b30]/50 text-[#4b636c] text-[10px] font-black uppercase tracking-widest border-b border-[#dce3e5] dark:border-[#2d3b41]">
                                 <th className="px-6 py-4">University Name</th>

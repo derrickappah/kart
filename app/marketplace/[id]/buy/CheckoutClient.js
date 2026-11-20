@@ -92,7 +92,7 @@ export default function CheckoutClient({ product, user, walletBalance, serviceFe
 
     return (
         <div className="bg-[#f6f7f8] dark:bg-[#111d21] text-[#0e181b] dark:text-white antialiased min-h-screen font-display">
-            <div className="relative flex min-h-screen w-full flex-col max-w-[430px] mx-auto overflow-x-hidden pb-32">
+            <div className="relative flex min-h-screen w-full flex-col max-w-3xl mx-auto overflow-x-hidden pb-32 sm:px-4">
                 {/* Header */}
                 <header className="sticky top-0 z-50 flex items-center bg-[#f6f7f8]/80 dark:bg-[#111d21]/80 backdrop-blur-md p-4 justify-between border-b border-gray-100 dark:border-gray-800">
                     <button
@@ -105,7 +105,8 @@ export default function CheckoutClient({ product, user, walletBalance, serviceFe
                     <h2 className="text-lg font-bold leading-tight tracking-tight flex-1 text-center pr-10">Review Order</h2>
                 </header>
 
-                <main className="flex flex-col gap-4 p-4">
+                <main className="grid grid-cols-1 md:grid-cols-12 gap-5 p-4 items-start">
+                    <div className="md:col-span-6 flex flex-col gap-4">
                     {/* Section: Order Summary */}
                     <div className="flex flex-col gap-3">
                         <h3 className="text-[#333940] dark:text-gray-300 text-sm font-bold uppercase tracking-wider px-1">Order Summary</h3>
@@ -150,7 +151,9 @@ export default function CheckoutClient({ product, user, walletBalance, serviceFe
                             </div>
                         </div>
                     </div>
+                    </div>
 
+                    <div className="md:col-span-6 flex flex-col gap-4">
                     {/* Section: Payment Method Selection */}
                     <div className="flex flex-col gap-3" role="radiogroup" aria-label="Choose payment method">
                         <h3 className="text-[#333940] dark:text-gray-300 text-sm font-bold uppercase tracking-wider px-1">Choose Payment Method</h3>
@@ -241,10 +244,11 @@ export default function CheckoutClient({ product, user, walletBalance, serviceFe
                             <span className="font-bold">Safety Note:</span> Your funds are held securely in escrow and only released once you confirm the handover.
                         </p>
                     </div>
+                    </div>
                 </main>
 
                 {/* Fixed Footer CTA */}
-                <footer className="fixed bottom-0 left-0 right-0 max-w-[430px] mx-auto p-4 bg-[#f6f7f8]/95 dark:bg-[#111d21]/95 backdrop-blur-md z-40" style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
+                <footer className="fixed bottom-0 left-0 right-0 max-w-3xl mx-auto p-4 sm:px-8 bg-[#f6f7f8]/95 dark:bg-[#111d21]/95 backdrop-blur-md z-40" style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
                     {/* Inline payment error — replaces disruptive alert() */}
                     {paymentError && (
                         <div

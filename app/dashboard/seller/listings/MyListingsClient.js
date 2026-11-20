@@ -139,8 +139,8 @@ export default function MyListingsClient({ initialProducts }) {
 
     return (
         <DesktopDashboardShell>
-            <div className={`bg-white dark:bg-[#242428] font-display antialiased flex flex-col transition-colors duration-200 ${!isSearching && filteredProducts.length === 0 ? 'h-[calc(100dvh-130px)] overflow-hidden overscroll-none lg:h-full' : 'min-h-[calc(100dvh-130px)] lg:min-h-full lg:h-full'}`}>
-                <div className="relative flex flex-1 w-full flex-col max-w-md lg:max-w-none mx-auto bg-white dark:bg-[#242428] shadow-2xl lg:shadow-none lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl overflow-hidden">
+            <div className={`bg-white dark:bg-[#242428] font-display antialiased flex flex-col transition-colors duration-200 ${!isSearching && filteredProducts.length === 0 ? 'h-[calc(100dvh-130px)] overflow-hidden overscroll-none md:h-full' : 'min-h-[calc(100dvh-130px)] md:min-h-full md:h-full'}`}>
+                <div className="relative flex flex-1 w-full flex-col max-w-2xl md:max-w-none mx-auto bg-white dark:bg-[#242428] md:border md:border-gray-100 dark:md:border-gray-800 md:rounded-3xl overflow-hidden">
 
                 {/* Sticky Header with Home SearchBar & Tabs */}
                 <div className="flex lg:hidden items-center gap-2 overflow-x-auto no-scrollbar px-4 py-2.5 border-b border-gray-100/50 dark:border-gray-800/30">
@@ -154,7 +154,7 @@ export default function MyListingsClient({ initialProducts }) {
                         </button>
                     ))}
                 </div>
-                <header className="hidden lg:block sticky top-16 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
+                <header className="hidden lg:block sticky top-0 z-40 bg-white/95 dark:bg-[#242428]/95 backdrop-blur-md px-4 py-3 border-b border-gray-100/50 dark:border-gray-800/30">
                     <SearchBar
                         placeholder="Search your listings"
                         showFilter={true}
@@ -204,7 +204,7 @@ export default function MyListingsClient({ initialProducts }) {
                             <span className="sr-only">Searching listings</span>
                         </div>
                     ) : filteredProducts.length > 0 ? (
-                        <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
                             {filteredProducts.map((product) => (
                                 <article
                                     key={product.id}

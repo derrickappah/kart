@@ -93,8 +93,8 @@ export default function OrdersClient({ orders: initialOrders }) {
 
   return (
     <DesktopDashboardShell>
-      <div className={`bg-white dark:bg-[#242428] font-display antialiased flex flex-col ${!isSearching && filteredOrders.length === 0 ? 'h-[calc(100dvh-130px)] overflow-hidden overscroll-none lg:h-full' : 'min-h-[calc(100dvh-130px)] lg:min-h-full lg:h-full'}`}>
-        <div className="max-w-[440px] lg:max-w-none w-full mx-auto flex-1 flex flex-col bg-white dark:bg-[#242428] lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl shadow-sm overflow-hidden">
+      <div className={`bg-white dark:bg-[#242428] font-display antialiased flex flex-col ${!isSearching && filteredOrders.length === 0 ? 'h-[calc(100dvh-130px)] overflow-hidden overscroll-none md:h-full' : 'min-h-[calc(100dvh-130px)] md:min-h-full md:h-full'}`}>
+        <div className="max-w-2xl md:max-w-none w-full mx-auto flex-1 flex flex-col bg-white dark:bg-[#242428] md:border md:border-gray-100 dark:md:border-gray-800 md:rounded-3xl shadow-sm overflow-hidden">
 
           {/* ── Sticky Header with Home SearchBar ── */}
           <div className="flex lg:hidden items-center gap-2 overflow-x-auto no-scrollbar px-4 py-2.5 border-b border-gray-100/50 dark:border-gray-800/30">
@@ -158,7 +158,7 @@ export default function OrdersClient({ orders: initialOrders }) {
               <span className="sr-only">Searching orders</span>
             </div>
           ) : filteredOrders.length > 0 ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2 gap-3 lg:gap-4">
               {filteredOrders.map((order) => {
                 const productImage = order.product?.images?.[0] || order.product?.image_url;
               const sellerName = order.seller?.display_name || order.seller?.email?.split('@')[0] || 'Unknown';

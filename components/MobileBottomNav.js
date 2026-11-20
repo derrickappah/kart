@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useUnreadMessagesCount } from '@/app/hooks/useUnreadMessagesCount';
 import { getNormalizedPathname, isHomeRoute } from '@/utils/route';
 
-export default function MobileBottomNav({ user }) {
+export default function MobileBottomNav({ user, hideBelowMd = false }) {
     const rawPathname = usePathname();
     const pathname = getNormalizedPathname(rawPathname);
     const isHomePage = isHomeRoute(rawPathname);
@@ -15,6 +15,7 @@ export default function MobileBottomNav({ user }) {
     if (isAdminPage) return null;
 
     const isProductPage = pathname?.startsWith('/marketplace/') && pathname !== '/marketplace/categories';
+    const isMessagesDetailPage = pathname?.startsWith('/dashboard/messages/') && pathname !== '/dashboard/messages';
     const isEditingPage = (pathname?.includes('/create') ||
         pathname?.includes('/edit') ||
         pathname?.includes('/buy') ||
@@ -31,10 +32,11 @@ export default function MobileBottomNav({ user }) {
     };
 
     const profileLink = '/profile';
+    const showNavClass = (hideBelowMd || isMessagesDetailPage) ? 'hidden md:flex lg:hidden' : 'flex lg:hidden';
 
     return (
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-[70] flex w-full justify-center border-t border-gray-100 bg-white/95 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-lg dark:border-gray-800 dark:bg-[#242428]/95 overflow-visible">
-            <div className="grid grid-cols-5 items-center w-full max-w-md px-2">
+        <nav className={`${showNavClass} fixed bottom-0 left-0 right-0 z-[70] w-full justify-center border-t border-gray-100 bg-white/95 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-lg dark:border-gray-800 dark:bg-[#242428]/95 overflow-visible`}>
+            <div className="grid grid-cols-5 items-center w-full max-w-2xl md:max-w-3xl px-2 sm:px-6">
                 {/* Home */}
                 <InstantLink href="/" prefetch={true} className="group flex flex-col items-center justify-center py-1 transition-transform active:scale-95">
                     <div className={`flex items-center justify-center h-7 transition-colors ${isActive('/') ? 'text-[#1daddd]' : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300'}`}>

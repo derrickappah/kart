@@ -60,10 +60,10 @@ export default function ProfileClient({ initialData }) {
 
     return (
         <DesktopDashboardShell user={user} profile={profile}>
-            <div className="bg-white dark:bg-[#242428] font-display text-[#111618] dark:text-gray-100 min-h-screen lg:min-h-0 pb-4 md:pb-8 lg:pb-0 overflow-x-hidden profile-page">
-                <main className="max-w-md lg:max-w-none mx-auto flex flex-col gap-6 px-4 lg:px-0 pt-6 lg:pt-0 pb-12 lg:pb-6 bg-white dark:bg-[#242428]">
-                {/* Profile Header Section - Mobile */}
-                <section className="flex lg:hidden items-center gap-4 animate-fade-in">
+            <div className="bg-white dark:bg-[#242428] font-display text-[#111618] dark:text-gray-100 min-h-screen md:min-h-0 pb-4 md:pb-0 overflow-x-hidden profile-page">
+                <main className="max-w-2xl md:max-w-none mx-auto flex flex-col gap-6 px-4 sm:px-6 md:px-0 pt-6 md:pt-0 pb-12 md:pb-6 bg-white dark:bg-[#242428]">
+                {/* Profile Header Section - Mobile & Small Tablet (< md) */}
+                <section className="flex md:hidden items-center gap-4 animate-fade-in">
                     <div className="relative shrink-0">
                         <div className="w-20 h-20 rounded-full p-0.5 border-2 border-dashed border-[#1daddd]/30">
                             <div className="w-full h-full rounded-full bg-gray-200 overflow-hidden bg-cover bg-center shadow-sm"
@@ -82,8 +82,8 @@ export default function ProfileClient({ initialData }) {
                     </Link>
                 </section>
 
-                {/* Profile Header Section - Desktop */}
-                <section className="hidden lg:flex items-center justify-between gap-6 p-6 bg-gray-50/70 dark:bg-[#28292d] rounded-2xl border border-gray-100 dark:border-gray-800 animate-fade-in">
+                {/* Profile Header Section - Tablet & Desktop */}
+                <section className="hidden md:flex items-center justify-between gap-6 p-6 bg-gray-50/70 dark:bg-[#28292d] rounded-2xl border border-gray-100 dark:border-gray-800 animate-fade-in">
                     <div className="flex items-center gap-5 min-w-0">
                         <div className="relative shrink-0">
                             <div className="size-20 rounded-full p-0.5 border-2 border-dashed border-primary/40">
@@ -118,8 +118,8 @@ export default function ProfileClient({ initialData }) {
                     </Link>
                 </section>
 
-                {/* Stats Section - Mobile */}
-                <section className="flex lg:hidden items-center justify-around py-3 border-y border-gray-100 dark:border-gray-800/80">
+                {/* Stats Section - Mobile & Small Tablet (< md) */}
+                <section className="flex md:hidden items-center justify-around py-3 border-y border-gray-100 dark:border-gray-800/80">
                     <Link
                         href="/dashboard/seller/listings"
                         className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
@@ -147,8 +147,8 @@ export default function ProfileClient({ initialData }) {
                     </button>
                 </section>
 
-                {/* Stats Section - Desktop (4 Metric Cards) */}
-                <section className="hidden lg:grid grid-cols-4 gap-4">
+                {/* Stats Section - Tablet & Desktop (2x2 on md, 4 cols on xl) */}
+                <section className="hidden md:grid grid-cols-2 xl:grid-cols-4 gap-4">
                     <Link
                         href="/dashboard/seller/listings"
                         className="p-5 rounded-2xl bg-gray-50/60 dark:bg-[#28292d] border border-gray-100 dark:border-gray-800 hover:border-primary/40 hover:bg-white dark:hover:bg-[#232628] transition-all group flex flex-col justify-between gap-3"
@@ -216,8 +216,8 @@ export default function ProfileClient({ initialData }) {
                     </Link>
                 </section>
 
-                {/* Menu List Section - Mobile */}
-                <section className="flex lg:hidden flex-col space-y-1">
+                {/* Menu List Section - Mobile & Small Tablet (< md) */}
+                <section className="flex md:hidden flex-col space-y-1">
                     <Link href="/dashboard/seller/listings" className="flex items-center gap-4 p-4 rounded-xl bg-white dark:bg-[#232628] hover:bg-gray-50 dark:hover:bg-[#232628]/80 active:scale-[0.99] transition-all group border border-gray-100 dark:border-gray-800 shadow-sm">
                         <div className="flex items-center justify-center size-10 rounded-full bg-[#1daddd]/10 text-[#1daddd] group-hover:bg-[#1daddd] group-hover:text-white transition-colors duration-300">
                             <DynamicLucideIcon name="storefront" />
@@ -258,8 +258,8 @@ export default function ProfileClient({ initialData }) {
                     </Link>
                 </section>
 
-                {/* Menu List Section - Desktop Grid */}
-                <section className="hidden lg:grid grid-cols-2 gap-4">
+                {/* Menu List Section - Tablet & Desktop Grid */}
+                <section className="hidden md:grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <Link href="/dashboard/seller/listings" className="flex items-center gap-4 p-4 rounded-2xl bg-white dark:bg-[#232628] hover:bg-gray-50 dark:hover:bg-[#28292d] border border-gray-100 dark:border-gray-800 transition-all group shadow-2xs">
                         <div className="flex items-center justify-center size-11 rounded-xl bg-[#1daddd]/10 text-[#1daddd] group-hover:bg-[#1daddd] group-hover:text-white transition-colors duration-300">
                             <DynamicLucideIcon name="storefront" size={20} />
@@ -330,8 +330,8 @@ export default function ProfileClient({ initialData }) {
                     </Link>
                 </section>
 
-                {/* Switch to Seller Dashboard - Mobile */}
-                <section className="mt-2 pb-6 lg:hidden">
+                {/* Switch to Seller Dashboard - Mobile & Small Tablet (< md) */}
+                <section className="mt-2 pb-6 md:hidden">
                     <Link href="/dashboard/seller" className="w-full relative overflow-hidden rounded-xl h-14 bg-[#1daddd] text-white text-base font-bold hover:brightness-110 active:scale-[0.98] transition-all shadow-lg shadow-[#1daddd]/20 flex items-center justify-center gap-2">
                         <DynamicLucideIcon name="store" />
                         <span>Switch to Seller Dashboard</span>

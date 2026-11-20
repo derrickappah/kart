@@ -179,7 +179,7 @@ export default function SellerProfilePage() {
     if (loading) {
         return (
             <div className="bg-white dark:bg-[#242428] min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)]">
-                <div className="w-full max-w-lg mx-auto">
+                <div className="w-full max-w-4xl lg:max-w-5xl mx-auto sm:px-4 md:px-6">
                     <DashboardShellSkeleton rows={4} />
                 </div>
             </div>
@@ -197,7 +197,7 @@ export default function SellerProfilePage() {
 
     return (
         <div className="bg-white dark:bg-[#242428] text-slate-900 dark:text-slate-100 min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)] flex flex-col font-display">
-            <main className="w-full max-w-lg mx-auto pb-4 md:pb-8 flex-1 flex flex-col gap-4 pt-6">
+            <main className="w-full max-w-4xl lg:max-w-5xl mx-auto pb-4 md:pb-8 flex-1 flex flex-col gap-4 pt-6 sm:px-4 md:px-6">
                 {/* Profile Header Section */}
                 <section className="flex items-center gap-4 px-4 animate-fade-in">
                     <div className="relative shrink-0">
@@ -365,7 +365,7 @@ export default function SellerProfilePage() {
                 {/* Content based on Active Tab */}
                 <section className="p-4 flex-1 flex flex-col">
                     {activeTab === 'listings' ? (
-                        <div className={`grid grid-cols-2 gap-4 ${activeListings.length === 0 ? 'flex-1' : ''}`}>
+                        <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 ${activeListings.length === 0 ? 'flex-1' : ''}`}>
                             {activeListings.length > 0 ? (
                                 activeListings.map((p) => (
                                     <Link href={`/marketplace/${p.id}`} key={p.id} className="group bg-white dark:bg-slate-900 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm transition-all hover:shadow-md">
@@ -382,14 +382,14 @@ export default function SellerProfilePage() {
                                     </Link>
                                 ))
                             ) : (
-                                <div className="col-span-2 flex-1 flex flex-col items-center justify-center text-center py-6 text-slate-500">
+                                <div className="col-span-full flex-1 flex flex-col items-center justify-center text-center py-6 text-slate-500">
                                     <EmptyStateIllustration name="activeListings" size="lg" className="mb-3" />
                                     <p className="text-sm font-medium">No active listings found.</p>
                                 </div>
                             )}
                         </div>
                     ) : (
-                        <div className={`flex flex-col gap-4 ${reviews.length === 0 ? 'flex-1' : ''}`}>
+                        <div className={`${reviews.length > 0 ? 'grid grid-cols-1 md:grid-cols-2 gap-4' : 'flex flex-col gap-4 flex-1'}`}>
                             {reviews.length > 0 ? (
                                 reviews.map((review) => {
                                     const reviewer = reviewers[review.buyer_id] || {};

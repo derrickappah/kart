@@ -74,7 +74,7 @@ export default function ReportsClient({ initialReports, stats = {} }) {
     return (
         <div className="space-y-8 pb-12">
             {/* Compliance Stats Pulse */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
                 {[
                     { label: 'Total Inquiries', value: stats.total, color: 'primary', icon: 'visibility', sub: 'Cumulative reports' },
                     { label: 'Unresolved', value: stats.pending, color: 'amber-500', icon: 'pending', sub: 'Requires attention' },

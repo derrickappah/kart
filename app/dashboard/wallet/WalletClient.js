@@ -124,8 +124,8 @@ export default function WalletClient({ initialWallet, initialTransactions }) {
 
     return (
         <DesktopDashboardShell>
-            <div className={`bg-white dark:bg-[#242428] text-[#0e181b] dark:text-white font-display antialiased flex flex-col ${displayedTransactions.length === 0 ? 'h-[calc(100dvh-130px)] overflow-hidden overscroll-none lg:h-full' : 'min-h-[calc(100dvh-130px)] lg:min-h-full lg:h-full'}`}>
-                <main className={`max-w-md lg:max-w-none w-full mx-auto flex-1 flex flex-col bg-white dark:bg-[#242428] lg:border lg:border-gray-100 dark:lg:border-gray-800 lg:rounded-3xl shadow-sm p-0 lg:p-6 ${displayedTransactions.length > 0 ? 'pb-32 lg:pb-12' : 'pb-4 lg:pb-6'}`}>
+            <div className={`bg-white dark:bg-[#242428] text-[#0e181b] dark:text-white font-display antialiased flex flex-col ${displayedTransactions.length === 0 ? 'h-[calc(100dvh-130px)] overflow-hidden overscroll-none md:h-full' : 'min-h-[calc(100dvh-130px)] md:min-h-full md:h-full'}`}>
+                <main className={`max-w-2xl md:max-w-none w-full mx-auto flex-1 flex flex-col bg-white dark:bg-[#242428] md:border md:border-gray-100 dark:md:border-gray-800 md:rounded-3xl shadow-sm p-0 md:p-6 ${displayedTransactions.length > 0 ? 'pb-28 md:pb-8 lg:pb-12' : 'pb-4 md:pb-6'}`}>
                 {/* Main Balance Card Section */}
                 <div className="p-4">
                     <div className="relative flex flex-col overflow-hidden rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] bg-white dark:bg-[#1a2b31] border border-slate-100 dark:border-slate-800 transition-all duration-300">

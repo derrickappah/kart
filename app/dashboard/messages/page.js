@@ -7,13 +7,13 @@ import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 export default function InboxPage() {
     return (
         <>
-            {/* Mobile / Tablet: renders conversation list */}
-            <div className="block lg:hidden h-full">
+            {/* Mobile & Small Tablet (< md): renders conversation list */}
+            <div className="block md:hidden h-full">
                 <ConversationList />
             </div>
 
-            {/* Desktop right pane placeholder when no conversation is selected */}
-            <div className="hidden lg:flex flex-col items-center justify-center h-full text-center p-8 bg-gray-50/50 dark:bg-[#181a1d]">
+            {/* Tablet & Desktop right pane placeholder when no conversation is selected */}
+            <div className="hidden md:flex flex-col items-center justify-center h-full text-center p-8 bg-gray-50/50 dark:bg-[#181a1d]">
                 <EmptyStateIllustration name="messages" size="lg" className="mb-4" priority />
                 <h3 className="text-xl font-black text-gray-900 dark:text-white mb-2">Your Messages</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 max-w-sm mb-6 leading-relaxed">
