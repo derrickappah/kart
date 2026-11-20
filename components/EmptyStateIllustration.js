@@ -57,6 +57,10 @@ const ILLUSTRATIONS = {
     src: '/empty-states/verify-email.webp',
     alt: 'Email verification illustration',
   },
+  offline: {
+    src: '/empty-states/offline.webp',
+    alt: 'No internet connection illustration',
+  },
 };
 
 export const EMPTY_STATE_ASSET_PATHS = Object.values(ILLUSTRATIONS).map((item) => item.src);

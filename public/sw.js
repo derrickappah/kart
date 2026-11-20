@@ -1,5 +1,5 @@
 const STATIC_CACHE = 'kart-static-v2';
-const IMAGE_CACHE = 'kart-images-v5';
+const IMAGE_CACHE = 'kart-images-v6';
 const API_CACHE = 'kart-api-v1';
 
 const PRECACHE_ICON_ASSETS = [
@@ -17,6 +17,7 @@ const PRECACHE_ICON_ASSETS = [
   '/empty-states/verify-identity.webp',
   '/empty-states/verification-pending.webp',
   '/empty-states/verify-email.webp',
+  '/empty-states/offline.webp',
   '/empty-states/offline.webp',
   '/categories/clothing.webp',
   '/categories/electronics.webp',
