@@ -17,12 +17,13 @@ import {
 } from '@/lib/accountBundles';
 import { fetchConversations } from '@/components/messages/ConversationList';
 import { EMPTY_STATE_ASSET_PATHS } from '@/components/EmptyStateIllustration';
+import { CATEGORY_ASSET_PATHS } from '@/utils/categories';
 
 const warmedImageCache = new Set();
 
-function prewarmEmptyStateIcons() {
+function prewarmVisualAssets() {
     if (typeof window === 'undefined' || typeof window.Image === 'undefined') return;
-    for (const src of EMPTY_STATE_ASSET_PATHS) {
+    for (const src of [...EMPTY_STATE_ASSET_PATHS, ...CATEGORY_ASSET_PATHS]) {
         if (warmedImageCache.has(src)) continue;
         warmedImageCache.add(src);
         try {
@@ -113,7 +114,7 @@ export default function InstantNavWarmer() {
             } catch {
                 // ignore preload errors
             }
-            prewarmEmptyStateIcons();
+            prewarmVisualAssets();
         }, 1800);
     }, [router]);
 

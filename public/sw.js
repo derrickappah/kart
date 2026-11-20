@@ -1,8 +1,8 @@
 const STATIC_CACHE = 'kart-static-v2';
-const IMAGE_CACHE = 'kart-images-v3';
+const IMAGE_CACHE = 'kart-images-v4';
 const API_CACHE = 'kart-api-v1';
 
-const EMPTY_STATE_ASSETS = [
+const PRECACHE_ICON_ASSETS = [
   '/empty-states/wishlist.webp',
   '/empty-states/search.webp',
   '/empty-states/messages.webp',
@@ -17,13 +17,28 @@ const EMPTY_STATE_ASSETS = [
   '/empty-states/verify-identity.webp',
   '/empty-states/verification-pending.webp',
   '/empty-states/verify-email.webp',
+  '/categories/clothing.webp',
+  '/categories/electronics.webp',
+  '/categories/furniture.webp',
+  '/categories/kitchenware.webp',
+  '/categories/textbooks.webp',
+  '/categories/beauty.webp',
+  '/categories/sports.webp',
+  '/categories/wellness.webp',
+  '/categories/games.webp',
+  '/categories/tickets.webp',
+  '/categories/instruments.webp',
+  '/categories/school.webp',
+  '/categories/appliances.webp',
+  '/categories/services.webp',
+  '/categories/crafts.webp',
 ];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches
       .open(IMAGE_CACHE)
-      .then((cache) => Promise.allSettled(EMPTY_STATE_ASSETS.map((url) => cache.add(url))))
+      .then((cache) => Promise.allSettled(PRECACHE_ICON_ASSETS.map((url) => cache.add(url))))
       .finally(() => self.skipWaiting())
   );
 });

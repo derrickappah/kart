@@ -26,7 +26,7 @@ export const categoryDetails = [
   {
     name: 'Textbooks',
     subtitle: 'Course books, guides, notes',
-    image: '/categories/textbooks.png',
+    image: '/categories/textbooks.webp',
     icon: 'menu_book'
   },
   {
@@ -44,25 +44,25 @@ export const categoryDetails = [
   {
     name: 'Health & Wellness',
     subtitle: 'Vitamins, juices, snacks',
-    image: '/categories/wellness.png',
+    image: '/categories/wellness.webp',
     icon: 'favorite'
   },
   {
     name: 'Games & Consoles',
     subtitle: 'PS5, Switch, games',
-    image: '/categories/games.png',
+    image: '/categories/games.webp',
     icon: 'sports_esports'
   },
   {
     name: 'Tickets & Events',
     subtitle: 'Concerts, raves, passes',
-    image: '/categories/tickets.png',
+    image: '/categories/tickets.webp',
     icon: 'confirmation_number'
   },
   {
     name: 'Musical Instruments',
     subtitle: 'Guitars, keyboards, mics',
-    image: '/categories/instruments.png',
+    image: '/categories/instruments.webp',
     icon: 'piano'
   },
   {
@@ -80,15 +80,16 @@ export const categoryDetails = [
   {
     name: 'Services & Tutoring',
     subtitle: 'Lessons, tech support, repair',
-    image: '/categories/services.png',
+    image: '/categories/services.webp',
     icon: 'support_agent'
   },
   {
     name: 'Arts & Crafts',
     subtitle: 'Paints, canvas, design',
-    image: '/categories/crafts.png',
+    image: '/categories/crafts.webp',
     icon: 'palette'
   },
 ];
 
 export const topFourCategories = categoryDetails.slice(0, 4);
+export const CATEGORY_ASSET_PATHS = categoryDetails.map((category) => category.image);

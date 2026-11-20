@@ -40,6 +40,10 @@ export default function CategoriesPage() {
                                             src={category.image}
                                             alt={category.name}
                                             fill
+                                            unoptimized
+                                            priority
+                                            decoding="sync"
+                                            fetchPriority="high"
                                             className="object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.12)] group-hover:scale-105 transition-transform duration-300"
                                             sizes="(max-width: 768px) 100px, 120px"
                                         />
