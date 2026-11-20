@@ -44,7 +44,7 @@ export function ProductDetailsSkeleton() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-8 items-start">
                     {/* Left Column: Hero Image (or seeded preview) & Thumbnails */}
                     <div className="lg:col-span-7 flex flex-col gap-4 sticky top-0 lg:static z-0">
-                        <div className="relative w-full aspect-[4/5] sm:aspect-[4/3] rounded-none lg:rounded-2xl overflow-hidden bg-gray-100 dark:bg-[#2f2f35] shadow-sm">
+                        <div className="relative w-full aspect-[4/5] sm:aspect-auto sm:h-[460px] md:h-[500px] lg:h-auto lg:aspect-[4/3] rounded-none lg:rounded-2xl overflow-hidden bg-gray-100 dark:bg-[#2f2f35] shadow-sm">
                             {previewImg ? (
                                 <Image
                                     src={previewImg}
@@ -52,7 +52,7 @@ export function ProductDetailsSkeleton() {
                                     fill
                                     priority
                                     sizes="(max-width: 1024px) 100vw, 60vw"
-                                    className="object-cover"
+                                    className="object-cover sm:object-contain sm:p-4 sm:pb-10 lg:p-3"
                                 />
                             ) : (
                                 <div className="w-full h-full shimmer" />

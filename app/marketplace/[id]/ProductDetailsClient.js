@@ -401,7 +401,7 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                         <div
                             role="region"
                             aria-label={`Product images${images.length > 1 ? ` — ${currentImageIndex + 1} of ${images.length}` : ''}`}
-                            className="relative w-full aspect-[4/5] sm:aspect-[4/3] rounded-none lg:rounded-2xl overflow-hidden bg-gray-200 dark:bg-gray-800 touch-pan-y shadow-none lg:shadow-sm"
+                            className="relative w-full aspect-[4/5] sm:aspect-auto sm:h-[460px] md:h-[500px] lg:h-auto lg:aspect-[4/3] rounded-none lg:rounded-2xl overflow-hidden bg-gray-100 dark:bg-[#1e2227] touch-pan-y shadow-none lg:shadow-sm"
                             onTouchStart={onTouchStart}
                             onTouchMove={onTouchMove}
                             onTouchEnd={onTouchEnd}
@@ -414,7 +414,7 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                                 alt={`${toSentenceCase(product.title)} — image ${currentImageIndex + 1} of ${images.length}`}
                                 fill
                                 sizes="(max-width: 1023px) 100vw, 680px"
-                                className="object-cover transition-all duration-500 ease-in-out"
+                                className="object-cover sm:object-contain sm:p-4 sm:pb-10 lg:p-3 transition-all duration-500 ease-in-out"
                                 priority
                             />
 
