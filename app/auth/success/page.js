@@ -39,8 +39,7 @@ function SuccessContent() {
 
                 if (!sessionError) {
                     console.log('Session adopted via refresh token! Redirecting...');
-                    router.push(redirectTarget);
-                    router.refresh();
+                    router.replace(redirectTarget);
                 } else {
                     setError(sessionError.message || 'Failed to establish session.');
                 }

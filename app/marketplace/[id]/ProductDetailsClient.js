@@ -258,8 +258,8 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
 
     return (
         <div className="bg-[#fafafa] dark:bg-[#22262a] text-[#0e181b] dark:text-white antialiased min-h-screen font-display product-details-page relative">
-            {/* Top Bar for Desktop Navigation */}
-            <div className="max-w-6xl mx-auto px-4 pt-4 hidden md:flex items-center justify-between">
+            {/* Top Bar for Desktop Navigation (lg+) */}
+            <div className="max-w-6xl mx-auto px-6 pt-4 lg:pt-20 hidden lg:flex items-center justify-between">
                 <button
                     onClick={handleBack}
                     className="flex items-center gap-2 text-sm font-bold text-gray-700 dark:text-gray-200 hover:text-primary transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl px-3.5 py-2 bg-white/40 dark:bg-black/20 backdrop-blur-xl border border-white/60 dark:border-white/15 shadow-[0_4px_16px_rgba(0,0,0,0.05),inset_0_1px_1px_rgba(255,255,255,0.7)] hover:bg-white/60 dark:hover:bg-black/30 active:scale-95"
@@ -302,9 +302,9 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                 </div>
             </div>
 
-            {/* Mobile Top Navigation Bar */}
+            {/* Mobile & Tablet Top Navigation Bar (< lg) */}
             <div
-                className={`fixed top-0 left-0 right-0 z-50 flex md:hidden items-center justify-between px-4 py-3 transition-all duration-300 ${
+                className={`fixed top-0 left-0 right-0 z-50 flex lg:hidden items-center justify-between px-4 sm:px-6 py-3 transition-all duration-300 ${
                     isScrolledPastImage
                         ? 'bg-white/95 dark:bg-[#22262a]/95 backdrop-blur-md border-b border-black/5 dark:border-white/10 shadow-sm pointer-events-auto'
                         : 'bg-transparent border-transparent pointer-events-none'
@@ -378,9 +378,9 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                 </div>
             </div>
 
-            <main className="max-w-6xl mx-auto px-0 md:px-6 py-0 md:py-6 lg:pt-20 pb-28 md:pb-8">
-                {/* Desktop & Tablet Breadcrumb Navigation */}
-                <nav className="hidden md:flex items-center gap-2 text-xs font-semibold text-gray-500 dark:text-gray-400 mb-4 lg:mb-6" aria-label="Breadcrumb">
+            <main className="max-w-6xl mx-auto px-0 lg:px-6 py-0 lg:py-6 pb-28 lg:pb-8">
+                {/* Desktop Breadcrumb Navigation */}
+                <nav className="hidden lg:flex items-center gap-2 text-xs font-semibold text-gray-500 dark:text-gray-400 mb-6" aria-label="Breadcrumb">
                     <Link href="/" className="hover:text-primary transition-colors">Home</Link>
                     <span>/</span>
                     <Link href="/marketplace" className="hover:text-primary transition-colors">Marketplace</Link>
@@ -394,14 +394,14 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                     <span className="text-gray-900 dark:text-white truncate max-w-xs">{toSentenceCase(product.title)}</span>
                 </nav>
 
-                {/* Main Content Layout: Stack on Mobile, 2 Columns on Tablet & Desktop */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-0 md:gap-6 lg:gap-8 items-start">
+                {/* Main Content Layout: Mobile-style Stacked on < lg (Phones & Tablets), 2 Columns on Desktop (lg+) */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-8 items-start">
                     {/* Left Column: Hero Carousel + Gallery Thumbnails */}
-                    <div className="md:col-span-6 lg:col-span-7 flex flex-col gap-4 sticky top-0 md:static z-0">
+                    <div className="lg:col-span-7 flex flex-col gap-4 sticky top-0 lg:static z-0">
                         <div
                             role="region"
                             aria-label={`Product images${images.length > 1 ? ` — ${currentImageIndex + 1} of ${images.length}` : ''}`}
-                            className="relative w-full aspect-[4/5] md:aspect-[4/3] rounded-none md:rounded-2xl overflow-hidden bg-gray-200 dark:bg-gray-800 touch-pan-y shadow-none md:shadow-sm"
+                            className="relative w-full aspect-[4/5] sm:aspect-[4/3] rounded-none lg:rounded-2xl overflow-hidden bg-gray-200 dark:bg-gray-800 touch-pan-y shadow-none lg:shadow-sm"
                             onTouchStart={onTouchStart}
                             onTouchMove={onTouchMove}
                             onTouchEnd={onTouchEnd}
@@ -413,7 +413,7 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                                 src={images[currentImageIndex] || '/placeholder.png'}
                                 alt={`${toSentenceCase(product.title)} — image ${currentImageIndex + 1} of ${images.length}`}
                                 fill
-                                sizes="(max-width: 768px) 100vw, 680px"
+                                sizes="(max-width: 1023px) 100vw, 680px"
                                 className="object-cover transition-all duration-500 ease-in-out"
                                 priority
                             />
@@ -431,23 +431,23 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                                     <button
                                         onClick={goToPrev}
                                         aria-label="Previous image"
-                                        className="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 size-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm text-white border border-white/20 hover:bg-black/60 transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white z-10"
+                                        className="hidden lg:flex absolute left-3 top-1/2 -translate-y-1/2 size-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm text-white border border-white/20 hover:bg-black/60 transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white z-10"
                                     >
                                         <DynamicLucideIcon name="chevron_left" aria-hidden="true" />
                                     </button>
                                     <button
                                         onClick={goToNext}
                                         aria-label="Next image"
-                                        className="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 size-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm text-white border border-white/20 hover:bg-black/60 transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white z-10"
+                                        className="hidden lg:flex absolute right-3 top-1/2 -translate-y-1/2 size-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm text-white border border-white/20 hover:bg-black/60 transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white z-10"
                                     >
                                         <DynamicLucideIcon name="chevron_right" aria-hidden="true" />
                                     </button>
                                 </>
                             )}
 
-                            {/* Pagination Dots (Mobile) */}
+                            {/* Pagination Dots (Mobile & Tablet) */}
                             {images.length > 1 && (
-                                <div className="absolute bottom-8 left-0 right-0 flex md:hidden justify-center gap-2 z-10">
+                                <div className="absolute bottom-8 left-0 right-0 flex lg:hidden justify-center gap-2 z-10">
                                     {images.map((_, idx) => (
                                         <button
                                             key={idx}
@@ -462,7 +462,7 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
 
                         {/* Thumbnail Selector Grid (Desktop) */}
                         {images.length > 1 && (
-                            <div className="hidden md:flex gap-3 overflow-x-auto pb-2" role="tablist" aria-label="Product image thumbnails">
+                            <div className="hidden lg:flex gap-3 overflow-x-auto pb-2" role="tablist" aria-label="Product image thumbnails">
                                 {images.map((img, idx) => (
                                     <button
                                         key={idx}
@@ -486,7 +486,7 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                     </div>
 
                     {/* Right Column: Details, Seller & Action Sidebar */}
-                    <div ref={detailsRef} className="md:col-span-6 lg:col-span-5 px-4 sm:px-6 md:px-0 pt-6 md:pt-0 -mt-6 md:mt-0 relative z-10 bg-[#fafafa] dark:bg-[#22262a] rounded-t-3xl md:rounded-none md:sticky md:top-24 self-start">
+                    <div ref={detailsRef} className="lg:col-span-5 px-4 sm:px-6 lg:px-0 pt-6 lg:pt-0 -mt-6 lg:mt-0 relative z-10 bg-[#fafafa] dark:bg-[#22262a] rounded-t-3xl lg:rounded-none lg:sticky lg:top-24 self-start">
                         <div className="flex flex-col gap-5">
                             {/* Product Header & Title */}
                             <div className="flex flex-col gap-1.5">
@@ -549,7 +549,7 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
 
                             {/* Desktop Immediate Action CTAs */}
                             {!isOwner && (
-                                <div className="hidden md:flex flex-col gap-2 my-1">
+                                <div className="hidden lg:flex flex-col gap-2 my-1">
                                     {inlineError && (
                                         <div
                                             role="alert"
@@ -624,9 +624,9 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                 </div>
 
                 {/* Lower Content Wrapper: Continuous z-10 background covering underlying sticky layer */}
-                <div className="relative z-10 bg-[#fafafa] dark:bg-[#22262a] pt-8 md:pt-12">
+                <div className="relative z-10 bg-[#fafafa] dark:bg-[#22262a] pt-8 lg:pt-12">
                     {/* Product Ratings & Reviews Section */}
-                    <div className="px-4 md:px-0">
+                    <div className="px-4 sm:px-6 lg:px-0">
                         <ProductReviews
                             productId={product.id}
                             sellerId={product.seller_id}
@@ -641,9 +641,10 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                 </div>
             </main>
 
-            {/* Sticky Bottom Action Area for Mobile */}
+            {/* Sticky Bottom Action Area for Mobile & Tablet (< lg) */}
             {!isOwner && (
-                <div className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-white/95 dark:bg-[#22262a]/95 backdrop-blur-md border-t border-black/5 dark:border-white/10 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] rounded-t-3xl px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+                <div className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-white/95 dark:bg-[#22262a]/95 backdrop-blur-md border-t border-black/5 dark:border-white/10 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] rounded-t-3xl px-4 sm:px-6 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+                    <div className="max-w-3xl mx-auto">
                     {inlineError && (
                         <div
                             role="alert"
@@ -676,6 +677,7 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
                             <DynamicLucideIcon name="person" size={18} aria-hidden="true" />
                             <span>Seller Profile</span>
                         </Link>
+                    </div>
                     </div>
                 </div>
             )}

@@ -39,7 +39,7 @@ function ProfileSkeleton() {
 export default function ProfileClient({ initialData }) {
     const [modalConfig, setModalConfig] = useState({ isOpen: false, type: 'followers' });
     const userId = useSessionUserId();
-    const { data: fetchedData, isBootstrapping } = usePersistedSWR(
+    const { data: fetchedData, error, mutate } = usePersistedSWR(
         'profile-bundle',
         initialData ? null : userId,
         fetchProfileBundle,
@@ -49,10 +49,29 @@ export default function ProfileClient({ initialData }) {
     const activeData = initialData || fetchedData;
 
     if (!activeData) {
-        if (!initialData && (isBootstrapping || userId === null)) {
-            return <ProfileSkeleton />;
+        if (error && !initialData) {
+            return (
+                <div className="min-h-[calc(100dvh-130px)] w-full bg-white dark:bg-[#242428] flex flex-col items-center justify-center px-6 py-12 text-center">
+                    <div className="size-14 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center mb-4">
+                        <DynamicLucideIcon name="sync_problem" size={28} />
+                    </div>
+                    <h2 className="text-lg font-bold text-[#111618] dark:text-white mb-1">
+                        Could not load your profile
+                    </h2>
+                    <p className="text-sm text-[#5e7d87] dark:text-gray-400 max-w-xs mb-6">
+                        Please check your connection and try again.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => mutate()}
+                        className="px-6 py-2.5 rounded-xl bg-[#1daddd] hover:bg-[#1796c0] text-white text-sm font-bold transition-colors shadow-sm"
+                    >
+                        Retry
+                    </button>
+                </div>
+            );
         }
-        return null;
+        return <ProfileSkeleton />;
     }
 
     const { user, profile, wallet, stats } = activeData;

@@ -117,7 +117,7 @@ export default function InstantNavWarmer() {
             for (const [cacheKey, fetcher] of USER_WARM_BUNDLES) {
                 if (cancelled) return;
                 const cached = readUserCache(cacheKey, userId, 120000);
-                if (cached !== null) {
+                if (cached !== undefined && cached !== null) {
                     mutate([cacheKey, userId], cached, { revalidate: false });
                     continue;
                 }

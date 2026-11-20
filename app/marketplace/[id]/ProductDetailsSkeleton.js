@@ -23,7 +23,7 @@ export function ProductDetailsSkeleton() {
     return (
         <div className="bg-[#fafafa] dark:bg-[#22262a] text-[#0e181b] dark:text-white antialiased min-h-screen font-display product-details-page" aria-busy="true" aria-label="Loading product details">
             {/* Desktop Top Bar */}
-            <div className="max-w-6xl mx-auto px-4 pt-4 hidden md:flex items-center justify-between">
+            <div className="max-w-6xl mx-auto px-6 pt-4 hidden lg:flex items-center justify-between">
                 <div className="h-6 w-32 bg-gray-100 dark:bg-[#2f2f35] rounded-lg shimmer" />
                 <div className="flex items-center gap-2">
                     <div className="size-10 rounded-full bg-gray-100 dark:bg-[#2f2f35] shimmer" />
@@ -31,8 +31,8 @@ export function ProductDetailsSkeleton() {
                 </div>
             </div>
 
-            {/* Mobile Top Floating Bar */}
-            <div className="fixed top-0 left-0 right-0 z-50 flex md:hidden items-center justify-between p-4 pointer-events-none">
+            {/* Mobile & Tablet Top Floating Bar */}
+            <div className="fixed top-0 left-0 right-0 z-50 flex lg:hidden items-center justify-between p-4 sm:px-6 pointer-events-none">
                 <div className="size-11 rounded-full bg-black/20 backdrop-blur-md shimmer" />
                 <div className="flex gap-2">
                     <div className="size-11 rounded-full bg-black/20 backdrop-blur-md shimmer" />
@@ -40,25 +40,25 @@ export function ProductDetailsSkeleton() {
                 </div>
             </div>
 
-            <main className="max-w-6xl mx-auto px-0 md:px-6 py-0 md:py-6 pb-28 md:pb-8">
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-0 md:gap-6 lg:gap-8 items-start">
+            <main className="max-w-6xl mx-auto px-0 lg:px-6 py-0 lg:py-6 pb-28 lg:pb-8">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-8 items-start">
                     {/* Left Column: Hero Image (or seeded preview) & Thumbnails */}
-                    <div className="md:col-span-6 lg:col-span-7 flex flex-col gap-4 sticky top-0 md:static z-0">
-                        <div className="relative w-full aspect-[4/5] md:aspect-[4/3] rounded-none md:rounded-2xl overflow-hidden bg-gray-100 dark:bg-[#2f2f35] shadow-sm">
+                    <div className="lg:col-span-7 flex flex-col gap-4 sticky top-0 lg:static z-0">
+                        <div className="relative w-full aspect-[4/5] sm:aspect-[4/3] rounded-none lg:rounded-2xl overflow-hidden bg-gray-100 dark:bg-[#2f2f35] shadow-sm">
                             {previewImg ? (
                                 <Image
                                     src={previewImg}
                                     alt={preview?.title || 'Product preview'}
                                     fill
                                     priority
-                                    sizes="(max-width: 768px) 100vw, 60vw"
+                                    sizes="(max-width: 1024px) 100vw, 60vw"
                                     className="object-cover"
                                 />
                             ) : (
                                 <div className="w-full h-full shimmer" />
                             )}
                         </div>
-                        <div className="hidden md:flex gap-3">
+                        <div className="hidden lg:flex gap-3">
                             {Array.from({ length: 4 }).map((_, idx) => (
                                 <div key={idx} className="size-20 rounded-xl bg-gray-100 dark:bg-[#2f2f35] shimmer" />
                             ))}
@@ -66,7 +66,7 @@ export function ProductDetailsSkeleton() {
                     </div>
 
                     {/* Right Column: Title, Price, CTAs, Seller & Details */}
-                    <div className="md:col-span-6 lg:col-span-5 px-4 sm:px-6 md:px-0 pt-6 md:pt-0 -mt-6 md:mt-0 relative z-10 bg-[#fafafa] dark:bg-[#22262a] rounded-t-3xl md:rounded-none">
+                    <div className="lg:col-span-5 px-4 sm:px-6 lg:px-0 pt-6 lg:pt-0 -mt-6 lg:mt-0 relative z-10 bg-[#fafafa] dark:bg-[#22262a] rounded-t-3xl lg:rounded-none">
                         <div className="flex flex-col gap-5">
                             {/* Category & Time */}
                             <div className="flex items-center justify-between gap-2">

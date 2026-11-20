@@ -3,41 +3,64 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
+/**
+ * Handles Capacitor native deep links (custom scheme + verified HTTPS App Links)
+ * and Android hardware back-button navigation inside the WebView.
+ */
 export default function AppDeepLinkHandler() {
     const router = useRouter();
 
     useEffect(() => {
-        const setupDeepLinks = async () => {
-            // Guard: Only run on native platforms
-            const { Capacitor } = await import('@capacitor/core');
-            if (!Capacitor.isNativePlatform()) return;
+        let cancelled = false;
+        let appUrlOpenHandle = null;
+        let backButtonHandle = null;
 
-            // Dynamically import Capacitor plugins
+        const navigateFromAuthTokens = (url) => {
+            let refreshToken = '';
+            let nextPath = '';
+            try {
+                const urlObj = new URL(url.replace(/^[a-zA-Z0-9.-]+:\/\/?/, 'http://localhost/'));
+                refreshToken = urlObj.searchParams.get('refresh_token') || '';
+                nextPath = urlObj.searchParams.get('next') || '';
+            } catch {
+                const match = url.match(/[?&]refresh_token=([^&#]+)/);
+                if (match) refreshToken = decodeURIComponent(match[1]);
+            }
+
+            if (refreshToken) {
+                const params = new URLSearchParams({ refresh_token: refreshToken });
+                if (nextPath) params.set('next', nextPath);
+                router.push(`/auth/success?${params.toString()}`);
+            } else {
+                console.warn('[AppDeepLinkHandler] No refresh token found in auth-tokens URL');
+            }
+        };
+
+        const setupNativeHandlers = async () => {
+            const { Capacitor } = await import('@capacitor/core');
+            if (!Capacitor.isNativePlatform() || cancelled) return;
+
             const { App } = await import('@capacitor/app');
             const { Browser } = await import('@capacitor/browser');
 
-            // Add listener for deep links
             const handleAppUrlOpen = async (event) => {
-                const url = event.url;
-                console.log('App URL opened:', url);
+                const url = event?.url;
+                if (!url) return;
 
-                // Close the in-app browser if it's open
                 try {
                     await Browser.close();
-                } catch (e) {
-                    // Ignore if already closed or not open
+                } catch {
+                    // Ignore if in-app browser is not open
                 }
 
-                // Handle kart-app://checkout-success?orderId=...
+                // 1. Custom scheme: kart-app://checkout-success?...
                 if (url.startsWith('kart-app://checkout-success')) {
                     const urlObj = new URL(url.replace('kart-app://', 'http://localhost/'));
                     const orderId = urlObj.searchParams.get('orderId');
                     const subscriptionId = urlObj.searchParams.get('subscriptionId');
                     const adId = urlObj.searchParams.get('adId');
-                    
-                    // Get all original query parameters
                     const queryParams = urlObj.search;
-                    
+
                     if (orderId) {
                         router.push(`/dashboard/orders/${orderId}${queryParams}`);
                     } else if (subscriptionId) {
@@ -45,49 +68,63 @@ export default function AppDeepLinkHandler() {
                     } else if (adId) {
                         router.push(`/dashboard/seller/listings/promote/success${queryParams}`);
                     }
-                } 
-                // Handle kart-app://auth-tokens?refresh_token=...
-                else if (url.includes('auth-tokens')) {
-                    console.log('Detected auth-tokens scheme. Parsing...');
-                    
-                    // Failsafe parsing for refresh_token and optional next path
-                    let refreshToken = '';
-                    let nextPath = '';
-                    try {
-                        const urlObj = new URL(url.replace(/^[a-zA-Z.-0-9]+:\/\/?/, 'http://localhost/'));
-                        refreshToken = urlObj.searchParams.get('refresh_token') || '';
-                        nextPath = urlObj.searchParams.get('next') || '';
-                    } catch (e) {
-                        const match = url.match(/[?&]refresh_token=([^&#]+)/);
-                        if (match) refreshToken = match[1];
+                    return;
+                }
+
+                // 2. Custom scheme: kart-app://auth-tokens?refresh_token=...
+                if (url.includes('auth-tokens')) {
+                    navigateFromAuthTokens(url);
+                    return;
+                }
+
+                // 3. Verified HTTPS App Links: https://www.kart.cx/... or https://kart.cx/...
+                try {
+                    const parsed = new URL(url);
+                    if (
+                        (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+                        (parsed.hostname === 'www.kart.cx' || parsed.hostname === 'kart.cx')
+                    ) {
+                        const target = `${parsed.pathname}${parsed.search}${parsed.hash}` || '/';
+                        router.push(target);
                     }
-                    
-                    if (refreshToken) {
-                        console.log('Detected refresh token, navigating to adoption page...');
-                        const params = new URLSearchParams({ refresh_token: refreshToken });
-                        if (nextPath) params.set('next', nextPath);
-                        router.push(`/auth/success?${params.toString()}`);
-                    } else {
-                        console.warn('No refresh token found in the URL:', url);
-                    }
+                } catch {
+                    // Ignore malformed URLs
                 }
             };
 
-            await App.addListener('appUrlOpen', handleAppUrlOpen);
-
-            // Check if the app was launched via a deep link
-            const launchData = await App.getLaunchUrl();
-            if (launchData && launchData.url) {
-                handleAppUrlOpen(launchData);
+            appUrlOpenHandle = await App.addListener('appUrlOpen', handleAppUrlOpen);
+            if (cancelled) {
+                appUrlOpenHandle.remove().catch(() => {});
+                return;
             }
 
-            return () => {
-                App.removeAllListeners();
-            };
+            // Navigate WebView history on Android hardware back button instead of exiting immediately
+            backButtonHandle = await App.addListener('backButton', ({ canGoBack }) => {
+                if (canGoBack) {
+                    window.history.back();
+                } else {
+                    App.exitApp();
+                }
+            });
+            if (cancelled) {
+                backButtonHandle.remove().catch(() => {});
+                return;
+            }
+
+            const launchData = await App.getLaunchUrl();
+            if (!cancelled && launchData?.url) {
+                handleAppUrlOpen(launchData);
+            }
         };
 
-        setupDeepLinks();
+        setupNativeHandlers();
+
+        return () => {
+            cancelled = true;
+            appUrlOpenHandle?.remove?.().catch(() => {});
+            backButtonHandle?.remove?.().catch(() => {});
+        };
     }, [router]);
 
-    return null; // This component doesn't render anything
+    return null;
 }

@@ -2,6 +2,8 @@ package kart.cx;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
@@ -23,6 +25,7 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    private static final String DEFAULT_CHANNEL_ID = "kart_default_channel";
     private FrameLayout splashLayout;
     private LottieAnimationView lottieView;
     private boolean isSplashActive = false;
@@ -36,6 +39,8 @@ public class MainActivity extends BridgeActivity {
 
         super.onCreate(savedInstanceState);
 
+        createDefaultNotificationChannel();
+
         if (savedInstanceState == null) {
             isSplashActive = true;
             setSplashFullscreen();
@@ -46,6 +51,28 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    private void createDefaultNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager == null) {
+                return;
+            }
+            if (manager.getNotificationChannel(DEFAULT_CHANNEL_ID) == null) {
+                NotificationChannel channel = new NotificationChannel(
+                    DEFAULT_CHANNEL_ID,
+                    "KART Notifications",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                channel.setDescription("Order updates, messages, and marketplace alerts from KART");
+                channel.enableLights(true);
+                channel.setLightColor(Color.parseColor("#1DADDD"));
+                channel.enableVibration(true);
+                manager.createNotificationChannel(channel);
+            }
+        }
+    }
+
+    @SuppressWarnings("deprecation")
     private void setSplashFullscreen() {
         Window window = getWindow();
         View decorView = window.getDecorView();
@@ -60,8 +87,10 @@ public class MainActivity extends BridgeActivity {
             window.setAttributes(lp);
         }
 
-        window.setStatusBarColor(SPLASH_COLOR);
-        window.setNavigationBarColor(SPLASH_COLOR);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            window.setStatusBarColor(SPLASH_COLOR);
+            window.setNavigationBarColor(SPLASH_COLOR);
+        }
 
         WindowCompat.setDecorFitsSystemWindows(window, false);
 
@@ -171,6 +200,7 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    @SuppressWarnings("deprecation")
     private void applyMainAppSystemBars() {
         Window window = getWindow();
         View decorView = window.getDecorView();
@@ -180,12 +210,12 @@ public class MainActivity extends BridgeActivity {
         insetsController.show(WindowInsetsCompat.Type.systemBars());
 
         boolean isDarkMode = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        int statusBarColor = isDarkMode ? Color.parseColor("#121316") : Color.WHITE;
-        window.setStatusBarColor(statusBarColor);
+        int barColor = isDarkMode ? Color.parseColor("#121316") : Color.WHITE;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            window.setStatusBarColor(barColor);
+            window.setNavigationBarColor(barColor);
+        }
         insetsController.setAppearanceLightStatusBars(!isDarkMode);
-
-        int navBarColor = isDarkMode ? Color.parseColor("#121316") : Color.WHITE;
-        window.setNavigationBarColor(navBarColor);
         insetsController.setAppearanceLightNavigationBars(!isDarkMode);
 
         WindowCompat.setDecorFitsSystemWindows(window, false);
@@ -193,10 +223,11 @@ public class MainActivity extends BridgeActivity {
         View contentView = findViewById(android.R.id.content);
         if (contentView != null) {
             ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, insets) -> {
-                Insets statusInsets = insets.getInsets(WindowInsetsCompat.Type.statusBars());
-                Insets navInsets = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
-                v.setPadding(0, statusInsets.top, 0, navInsets.bottom);
-                v.setBackgroundColor(statusBarColor);
+                Insets systemInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                Insets imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime());
+                int bottomPadding = Math.max(systemInsets.bottom, imeInsets.bottom);
+                v.setPadding(systemInsets.left, systemInsets.top, systemInsets.right, bottomPadding);
+                v.setBackgroundColor(barColor);
                 return insets;
             });
             contentView.requestApplyInsets();

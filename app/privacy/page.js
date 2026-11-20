@@ -11,43 +11,49 @@ export default function PrivacyPage() {
       id: 1,
       title: 'Information We Collect',
       icon: 'person_add',
-      content: 'We collect information that you directly provide to us when creating an account, editing your profile, or listing products. This includes your full name, email address, phone number, university affiliation, student ID (uploaded solely for seller verification), listing images and descriptions, and chat messages sent through our in-app messaging system.'
+      content: 'We collect information you directly provide when creating an account, signing in with email or Google OAuth, editing your profile, or listing products. This includes your full name, email address, phone number, university affiliation, profile avatar, student ID and selfie verification photos (used solely for seller verification), listing images and descriptions, and chat messages (including optional voice notes) sent through our in-app messaging system.'
     },
     {
       id: 2,
-      title: 'How We Use Your Information',
+      title: 'Device Permissions & Push Notifications',
       icon: 'settings_suggest',
-      content: 'We use the collected information to: (i) operate, maintain, and improve the KART marketplace; (ii) verify your student status to ensure campus safety; (iii) process listings and facilitate chat communication between buyers and sellers; (iv) send you notifications, transaction updates, and support messages; and (v) detect and prevent fraud or violations of our campus policies.'
+      content: 'On mobile and web, KART requests optional access to: (i) your camera and photo library to capture or upload product photos, student IDs, and verification selfies; (ii) your microphone only when you choose to record voice messages in chat; and (iii) push notification tokens (via Firebase Cloud Messaging on Android and Web Push in browsers) to deliver order updates, messages, and marketplace alerts. You can manage or revoke these permissions at any time in your device or app settings.'
     },
     {
       id: 3,
-      title: 'Information Sharing & Disclosure',
-      icon: 'groups',
-      content: 'KART does not sell or rent your personal information to third parties. We share your information only in the following ways: (i) with other KART users when you send messages or agree to buy/sell items; (ii) with trusted service providers who assist us in operating our platform (e.g., Supabase database hosting, Paystack payment processing); and (iii) when required by law or to protect the safety of the campus community.'
+      title: 'How We Use Your Information',
+      icon: 'verified_user',
+      content: 'We use the collected information to: (i) operate, maintain, and improve the KART marketplace; (ii) verify your student status to ensure campus safety; (iii) process listings, orders, and chat communication between buyers and sellers; (iv) send notifications, transaction updates, and support messages; and (v) detect and prevent fraud, abuse, or violations of our campus policies.'
     },
     {
       id: 4,
-      title: 'Data Security & Storage',
-      icon: 'security',
-      content: 'We prioritize your data security. All sensitive information (including passwords, tokens, and verification status) is encrypted and securely stored. We implement industry-standard safeguards to prevent unauthorized access or disclosure. However, please remember that no method of transmission over the internet or electronic storage is 100% secure.'
+      title: 'Information Sharing & Disclosure',
+      icon: 'groups',
+      content: 'KART does not sell or rent your personal information to third parties. We share information only: (i) with other KART users when you publish listings, send messages, or place/fulfill orders; (ii) with trusted service providers that operate our infrastructure (Supabase for authentication/database/storage, Paystack for payment processing, Firebase Cloud Messaging for push notifications, and Resend for transactional emails), all under encryption in transit (HTTPS/TLS); and (iii) when required by law or to protect campus community safety.'
     },
     {
       id: 5,
-      title: 'Your Rights & Choices',
-      icon: 'rule',
-      content: 'You have full control over your personal data. You can access, edit, or update your profile details and notification preferences directly from the Account Settings panel. You also have the right to request the permanent deletion of your account and all associated data, which can be initiated from the Danger Zone within your settings page.'
+      title: 'Data Security & Storage',
+      icon: 'security',
+      content: 'We prioritize your data security. Data transmitted between the KART app and our servers is encrypted using HTTPS/TLS. Authentication tokens, verification records, and account credentials are stored securely with role-based access controls. However, no method of electronic transmission or storage is 100% secure.'
     },
     {
       id: 6,
-      title: 'Cookies & Tracking',
-      icon: 'language',
-      content: 'We use cookies and similar browser storage technologies to keep you logged in, remember your preferences (such as dark mode settings), and analyze platform traffic. You can configure your browser to reject cookies, but doing so may limit your ability to use certain features of the KART marketplace.'
+      title: 'Your Rights, Account Deletion & Retention',
+      icon: 'rule',
+      content: 'You can access, edit, or update your profile details and notification preferences from Account Settings. You can also request account deactivation and removal from public listings either in-app (Dashboard → Settings → Danger Zone) or on the web at https://www.kart.cx/delete-account. Approved requests disable login access and archive active listings, while completed order records and fraud-prevention logs may be retained as required by law.'
     },
     {
       id: 7,
-      title: 'Changes to This Policy',
+      title: 'Cookies & Local Storage',
+      icon: 'language',
+      content: 'We use cookies and local storage to keep you signed in, remember preferences (such as dark mode), and maintain app performance. Disabling cookies may limit your ability to stay logged in or use certain KART marketplace features.'
+    },
+    {
+      id: 8,
+      title: 'Changes to This Policy & Contact',
       icon: 'history',
-      content: 'We may update our Privacy Policy from time to time to reflect changes in our practices or campus regulations. We will notify you of any changes by updating the "Last updated" date at the top of this page. We encourage you to review this policy periodically to stay informed about how we protect your information.'
+      content: 'We may update this Privacy Policy from time to time to reflect changes in our practices or legal requirements, updating the "Last updated" date below. If you have privacy questions or data requests, contact KART Support at kartzendo@gmail.com.'
     }
   ];
 
@@ -63,7 +69,7 @@ export default function PrivacyPage() {
         </button>
         <div>
           <h1 className="text-xl md:text-2xl font-black uppercase tracking-tight">Privacy Policy</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Last updated: July 2026</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Last updated: November 2026</p>
         </div>
       </header>
 
