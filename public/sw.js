@@ -1,10 +1,32 @@
-self.addEventListener('install', function (event) {
-  self.skipWaiting();
-});
-
 const STATIC_CACHE = 'kart-static-v2';
-const IMAGE_CACHE = 'kart-images-v2';
+const IMAGE_CACHE = 'kart-images-v3';
 const API_CACHE = 'kart-api-v1';
+
+const EMPTY_STATE_ASSETS = [
+  '/empty-states/wishlist.webp',
+  '/empty-states/search.webp',
+  '/empty-states/messages.webp',
+  '/empty-states/listings.webp',
+  '/empty-states/orders.webp',
+  '/empty-states/notifications.webp',
+  '/empty-states/verification.webp',
+  '/empty-states/active-listings.webp',
+  '/empty-states/reviews.webp',
+  '/empty-states/promotions.webp',
+  '/empty-states/wallet.webp',
+  '/empty-states/verify-identity.webp',
+  '/empty-states/verification-pending.webp',
+  '/empty-states/verify-email.webp',
+];
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches
+      .open(IMAGE_CACHE)
+      .then((cache) => Promise.allSettled(EMPTY_STATE_ASSETS.map((url) => cache.add(url))))
+      .finally(() => self.skipWaiting())
+  );
+});
 
 self.addEventListener('activate', function (event) {
   event.waitUntil(

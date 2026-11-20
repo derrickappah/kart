@@ -16,6 +16,27 @@ import {
     fetchWishlistBundle,
 } from '@/lib/accountBundles';
 import { fetchConversations } from '@/components/messages/ConversationList';
+import { EMPTY_STATE_ASSET_PATHS } from '@/components/EmptyStateIllustration';
+
+const warmedImageCache = new Set();
+
+function prewarmEmptyStateIcons() {
+    if (typeof window === 'undefined' || typeof window.Image === 'undefined') return;
+    for (const src of EMPTY_STATE_ASSET_PATHS) {
+        if (warmedImageCache.has(src)) continue;
+        warmedImageCache.add(src);
+        try {
+            const img = new window.Image();
+            img.decoding = 'async';
+            img.src = src;
+            if (typeof img.decode === 'function') {
+                img.decode().catch(() => {});
+            }
+        } catch {
+            // ignore prewarm failures
+        }
+    }
+}
 
 const PUBLIC_WARM_ROUTES = [
     '/marketplace',
@@ -92,6 +113,7 @@ export default function InstantNavWarmer() {
             } catch {
                 // ignore preload errors
             }
+            prewarmEmptyStateIcons();
         }, 1800);
     }, [router]);
 

@@ -2,62 +2,64 @@ import Image from 'next/image';
 
 const ILLUSTRATIONS = {
   wishlist: {
-    src: '/empty-states/wishlist.png',
+    src: '/empty-states/wishlist.webp',
     alt: 'Empty wishlist illustration',
   },
   search: {
-    src: '/empty-states/search.png',
+    src: '/empty-states/search.webp',
     alt: 'No search results illustration',
   },
   messages: {
-    src: '/empty-states/messages.png',
+    src: '/empty-states/messages.webp',
     alt: 'Empty messages illustration',
   },
   listings: {
-    src: '/empty-states/listings.png',
+    src: '/empty-states/listings.webp',
     alt: 'Empty shop listings illustration',
   },
   orders: {
-    src: '/empty-states/orders.png',
+    src: '/empty-states/orders.webp',
     alt: 'No orders yet illustration',
   },
   notifications: {
-    src: '/empty-states/notifications.png',
+    src: '/empty-states/notifications.webp',
     alt: 'No notifications illustration',
   },
   verification: {
-    src: '/empty-states/verification.png',
+    src: '/empty-states/verification.webp',
     alt: 'Seller verification illustration',
   },
   activeListings: {
-    src: '/empty-states/active-listings.png',
+    src: '/empty-states/active-listings.webp',
     alt: 'No active listings illustration',
   },
   reviews: {
-    src: '/empty-states/reviews.png',
+    src: '/empty-states/reviews.webp',
     alt: 'No reviews yet illustration',
   },
   promotions: {
-    src: '/empty-states/promotions.png',
+    src: '/empty-states/promotions.webp',
     alt: 'No promoted items illustration',
   },
   wallet: {
-    src: '/empty-states/wallet.png',
+    src: '/empty-states/wallet.webp',
     alt: 'Empty wallet transactions illustration',
   },
   verifyIdentity: {
-    src: '/empty-states/verify-identity.png',
+    src: '/empty-states/verify-identity.webp',
     alt: 'Identity verification illustration',
   },
   verificationPending: {
-    src: '/empty-states/verification-pending.png',
+    src: '/empty-states/verification-pending.webp',
     alt: 'Verification review in progress illustration',
   },
   verifyEmail: {
-    src: '/empty-states/verify-email.png',
+    src: '/empty-states/verify-email.webp',
     alt: 'Email verification illustration',
   },
 };
+
+export const EMPTY_STATE_ASSET_PATHS = Object.values(ILLUSTRATIONS).map((item) => item.src);
 
 const SIZE_CLASSES = {
   sm: 'w-28 h-28',
@@ -73,7 +75,7 @@ export default function EmptyStateIllustration({
   name,
   size = 'lg',
   className = '',
-  priority = false,
+  priority = true,
 }) {
   const asset = ILLUSTRATIONS[name];
   if (!asset) return null;
@@ -87,8 +89,12 @@ export default function EmptyStateIllustration({
         src={asset.src}
         alt={asset.alt}
         fill
-        sizes="(max-width: 640px) 144px, 160px"
+        sizes="(max-width: 640px) 160px, 208px"
+        unoptimized
         priority={priority}
+        loading={priority ? undefined : 'eager'}
+        decoding="sync"
+        fetchPriority="high"
         className="object-contain drop-shadow-sm"
       />
     </div>
