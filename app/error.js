@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 
 export default function GlobalError({ error, reset }) {
   useEffect(() => {
@@ -12,10 +13,8 @@ export default function GlobalError({ error, reset }) {
   return (
     <div className="min-h-screen bg-white dark:bg-[#242428] text-gray-900 dark:text-gray-50 flex flex-col items-center justify-center p-6 text-center font-display antialiased">
       <div className="w-full max-w-md flex flex-col items-center space-y-6">
-        {/* Animated/Styled Error Icon Container */}
-        <div className="size-20 rounded-3xl bg-red-500/10 dark:bg-red-500/20 text-red-500 flex items-center justify-center shadow-lg border border-red-500/25">
-          <DynamicLucideIcon name="gpp_bad" className="text-4xl" />
-        </div>
+        {/* 3D Clay Error Illustration */}
+        <EmptyStateIllustration name="error" size="lg" priority />
 
         {/* Headline */}
         <div>

@@ -65,6 +65,10 @@ const ILLUSTRATIONS = {
     src: '/empty-states/auth-error.webp',
     alt: 'Authentication failed illustration',
   },
+  error: {
+    src: '/empty-states/error.webp',
+    alt: 'Something went wrong illustration',
+  },
 };
 
 export const EMPTY_STATE_ASSET_PATHS = Object.values(ILLUSTRATIONS).map((item) => item.src);

@@ -1,5 +1,5 @@
 const STATIC_CACHE = 'kart-static-v2';
-const IMAGE_CACHE = 'kart-images-v7';
+const IMAGE_CACHE = 'kart-images-v8';
 const PRODUCT_IMAGE_CACHE = 'kart-product-images-v1';
 const API_CACHE = 'kart-api-v1';
 const MAX_PRODUCT_IMAGES = 160;
@@ -27,6 +27,7 @@ const PRECACHE_ICON_ASSETS = [
   '/empty-states/verification-pending.webp',
   '/empty-states/verify-email.webp',
   '/empty-states/offline.webp',
+  '/empty-states/error.webp',
   '/categories/clothing.webp',
   '/categories/electronics.webp',
   '/categories/furniture.webp',
