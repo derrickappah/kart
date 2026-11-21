@@ -5,6 +5,12 @@ import Link from 'next/link';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import { createClient } from '@/utils/supabase/client';
 import { formatPhoneDisplay, formatToInternationalPhone } from '@/utils/phoneUtils';
+import {
+    getInstagramUrl,
+    getSnapchatUrl,
+    normalizeInstagramHandle,
+    normalizeSnapchatHandle
+} from '@/utils/socialUtils';
 
 export default function UserDetailsClient({
     profile,
@@ -344,15 +350,15 @@ export default function UserDetailsClient({
 
                         <div className="space-y-1 bg-background-light dark:bg-[#212b30]/30 p-3 rounded-xl">
                             <p className="text-[9px] font-black uppercase text-[#4b636c] tracking-widest">Instagram Handler</p>
-                            {profileState.instagram ? (
+                            {getInstagramUrl(profileState.instagram) ? (
                                 <a
-                                    href={`https://instagram.com/${profileState.instagram}`}
+                                    href={getInstagramUrl(profileState.instagram)}
                                     target="_blank"
-                                    rel="noreferrer"
+                                    rel="noopener noreferrer"
                                     className="font-black text-primary hover:underline flex items-center gap-1.5"
                                 >
                                     <DynamicLucideIcon name="link" className="text-[14px]" />
-                                    @{profileState.instagram}
+                                    @{normalizeInstagramHandle(profileState.instagram)}
                                 </a>
                             ) : (
                                 <p className="font-black text-gray-400">None</p>
@@ -361,15 +367,17 @@ export default function UserDetailsClient({
 
                         <div className="space-y-1 bg-background-light dark:bg-[#212b30]/30 p-3 rounded-xl">
                             <p className="text-[9px] font-black uppercase text-[#4b636c] tracking-widest">Snapchat Handler</p>
-                            {profileState.snapchat ? (
+                            {getSnapchatUrl(profileState.snapchat) ? (
                                 <a
-                                    href={`https://snapchat.com/add/${profileState.snapchat}`}
+                                    href={getSnapchatUrl(profileState.snapchat)}
                                     target="_blank"
-                                    rel="noreferrer"
+                                    rel="noopener noreferrer"
                                     className="font-black text-primary hover:underline flex items-center gap-1.5"
                                 >
                                     <DynamicLucideIcon name="link" className="text-[14px]" />
-                                    @{profileState.snapchat}
+                                    {normalizeSnapchatHandle(profileState.snapchat)
+                                        ? `@${normalizeSnapchatHandle(profileState.snapchat)}`
+                                        : profileState.snapchat.trim()}
                                 </a>
                             ) : (
                                 <p className="font-black text-gray-400">None</p>

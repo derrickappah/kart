@@ -13,6 +13,12 @@ import FollowButton from '@/components/FollowButton';
 import FollowersListModal from '@/components/FollowersListModal';
 import { formatPrice } from '@/utils/formatters';
 import { formatPhoneDisplay, getWhatsAppUrl } from '@/utils/phoneUtils';
+import {
+    getInstagramUrl,
+    getSnapchatUrl,
+    normalizeInstagramHandle,
+    normalizeSnapchatHandle
+} from '@/utils/socialUtils';
 import { getAvatarUrl } from '@/utils/avatar';
 
 const supabase = createClient();
@@ -195,6 +201,12 @@ export default function SellerProfilePage() {
     }
 
 
+    const whatsappUrl = profile.phone ? getWhatsAppUrl(profile.phone) : '';
+    const instagramHandle = normalizeInstagramHandle(profile.instagram);
+    const instagramUrl = getInstagramUrl(profile.instagram);
+    const snapchatHandle = normalizeSnapchatHandle(profile.snapchat);
+    const snapchatUrl = getSnapchatUrl(profile.snapchat);
+
     return (
         <div className="bg-white dark:bg-[#242428] text-slate-900 dark:text-slate-100 min-h-[calc(100dvh-130px)] lg:min-h-[calc(100dvh-112px)] flex flex-col font-display">
             <main className="w-full max-w-4xl lg:max-w-5xl mx-auto pb-4 md:pb-8 flex-1 flex flex-col gap-4 pt-6 sm:px-4 md:px-6">
@@ -303,11 +315,11 @@ export default function SellerProfilePage() {
                 )}
 
                 {/* Contact & Social Icons */}
-                {(profile.phone || profile.instagram || profile.snapchat) && (
+                {(whatsappUrl || instagramUrl || snapchatUrl) && (
                     <div className="flex items-center justify-center gap-7">
-                        {profile.phone && (
+                        {whatsappUrl && (
                             <a
-                                href={getWhatsAppUrl(profile.phone)}
+                                href={whatsappUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="hover:scale-110 active:scale-95 transition-transform cursor-pointer"
@@ -317,25 +329,25 @@ export default function SellerProfilePage() {
                                 <img src="/icons/whatsapp.png" alt="WhatsApp" className="size-10 object-contain drop-shadow-xs" />
                             </a>
                         )}
-                        {profile.instagram && (
+                        {instagramUrl && (
                             <a
-                                href={`https://instagram.com/${profile.instagram.replace('@', '')}`}
+                                href={instagramUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="hover:scale-110 active:scale-95 transition-transform cursor-pointer"
-                                title={`Instagram: @${profile.instagram.replace('@', '')}`}
+                                title={`Instagram: @${instagramHandle}`}
                                 aria-label="Instagram"
                             >
                                 <img src="/icons/instagram.png" alt="Instagram" className="size-10 object-contain drop-shadow-xs" />
                             </a>
                         )}
-                        {profile.snapchat && (
+                        {snapchatUrl && (
                             <a
-                                href={`https://snapchat.com/add/${profile.snapchat.replace('@', '')}`}
+                                href={snapchatUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="hover:scale-110 active:scale-95 transition-transform cursor-pointer"
-                                title={`Snapchat: @${profile.snapchat.replace('@', '')}`}
+                                title={snapchatHandle ? `Snapchat: @${snapchatHandle}` : 'Snapchat'}
                                 aria-label="Snapchat"
                             >
                                 <img src="/icons/snapchat.png" alt="Snapchat" className="size-10 object-contain drop-shadow-xs" />

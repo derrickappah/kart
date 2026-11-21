@@ -6,6 +6,12 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { validateImage, compressImage, generateProfilePicturePath, getFileExtension } from '../../../utils/imageUtils';
 import { formatToInternationalPhone, isValidInternationalPhone } from '../../../utils/phoneUtils';
+import {
+    normalizeInstagramHandle,
+    isValidInstagramHandle,
+    normalizeSnapchatHandle,
+    isValidSnapchatHandle
+} from '../../../utils/socialUtils';
 import { getAvatarUrl } from '../../../utils/avatar';
 import AvatarPickerModal from '@/components/profile/AvatarPickerModal';
 import LoadingScreen from '@/components/LoadingScreen';
@@ -170,6 +176,18 @@ export default function EditProfilePage() {
             }
         }
 
+        if (formData.instagram && formData.instagram.trim()) {
+            if (!isValidInstagramHandle(formData.instagram)) {
+                newErrors.instagram = 'Please enter a valid Instagram username (letters, numbers, periods, or underscores)';
+            }
+        }
+
+        if (formData.snapchat && formData.snapchat.trim()) {
+            if (!isValidSnapchatHandle(formData.snapchat)) {
+                newErrors.snapchat = 'Please enter a valid Snapchat username (3–15 characters, no spaces)';
+            }
+        }
+
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -202,13 +220,19 @@ export default function EditProfilePage() {
                 ? formatToInternationalPhone(formData.phone)
                 : null;
             const phoneChanged = standardizedPhone !== (profile?.phone || null);
+            const normalizedInstagram = formData.instagram?.trim()
+                ? normalizeInstagramHandle(formData.instagram)
+                : null;
+            const normalizedSnapchat = formData.snapchat?.trim()
+                ? (normalizeSnapchatHandle(formData.snapchat) || formData.snapchat.trim())
+                : null;
 
             const updatePayload = {
                 display_name: formData.display_name,
                 username: formData.username,
                 bio: formData.bio,
-                instagram: formData.instagram,
-                snapchat: formData.snapchat,
+                instagram: normalizedInstagram,
+                snapchat: normalizedSnapchat,
                 phone: standardizedPhone,
                 campus: formData.campus,
                 avatar_url: avatarUrl,
@@ -254,7 +278,15 @@ export default function EditProfilePage() {
                 .select('*')
                 .eq('id', user.id)
                 .single();
-            if (updatedProfile) setProfile(updatedProfile);
+            if (updatedProfile) {
+                setProfile(updatedProfile);
+                setFormData(prev => ({
+                    ...prev,
+                    instagram: updatedProfile.instagram || '',
+                    snapchat: updatedProfile.snapchat || '',
+                    phone: updatedProfile.phone || ''
+                }));
+            }
 
             // Optional: Redirect after a short delay
             setTimeout(() => {
@@ -543,10 +575,16 @@ export default function EditProfilePage() {
                                             className="w-full h-12 bg-gray-50 dark:bg-[#162226] border border-gray-200 dark:border-gray-700 focus:border-[#E1306C] focus:ring-1 focus:ring-[#E1306C]/20 rounded-xl pl-11 pr-4 text-sm text-slate-900 dark:text-white font-medium placeholder-slate-400 transition-all outline-none"
                                             placeholder="Instagram username"
                                             type="text"
+                                            autoCapitalize="none"
+                                            autoCorrect="off"
+                                            spellCheck={false}
                                             value={formData.instagram}
                                             onChange={(e) => handleInputChange('instagram', e.target.value)}
                                         />
                                     </div>
+                                    {errors.instagram && (
+                                        <p className="text-xs text-red-500 font-medium ml-1">{errors.instagram}</p>
+                                    )}
                                 </div>
 
                                 {/* Snapchat */}
@@ -558,12 +596,22 @@ export default function EditProfilePage() {
                                         </div>
                                         <input
                                             className="w-full h-12 bg-gray-50 dark:bg-[#162226] border border-gray-200 dark:border-gray-700 focus:border-[#F7D900] focus:ring-1 focus:ring-[#F7D900]/30 rounded-xl pl-11 pr-4 text-sm text-slate-900 dark:text-white font-medium placeholder-slate-400 transition-all outline-none"
-                                            placeholder="Snapchat username"
+                                            placeholder="Snapchat username (e.g. johndoe)"
                                             type="text"
+                                            autoCapitalize="none"
+                                            autoCorrect="off"
+                                            spellCheck={false}
                                             value={formData.snapchat}
                                             onChange={(e) => handleInputChange('snapchat', e.target.value)}
                                         />
                                     </div>
+                                    {errors.snapchat ? (
+                                        <p className="text-xs text-red-500 font-medium ml-1">{errors.snapchat}</p>
+                                    ) : (
+                                        <p className="text-[10px] text-slate-400 ml-1">
+                                            Enter your exact Snapchat username (not display name), no spaces
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         </div>
