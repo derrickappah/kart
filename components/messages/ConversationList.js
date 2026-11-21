@@ -116,7 +116,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
         {
             requireAuth: true,
             revalidateOnFocus: true,
-            dedupingInterval: 2000,
+            dedupingInterval: 10000,
         }
     );
     const isLoading = isBootstrapping || userId === undefined;

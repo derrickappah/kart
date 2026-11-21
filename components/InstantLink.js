@@ -1,14 +1,48 @@
 'use client';
 
-import Link from 'next/link';
-import { useCallback, useRef } from 'react';
+import Link, { useLinkStatus } from 'next/link';
+import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { seedProductPreview } from '@/lib/clientCache';
+import {
+  decrementPendingNav,
+  getLastTabWakeAt,
+  incrementPendingNav,
+} from '@/lib/navStatus';
+
+const PREFETCH_TTL_MS = 120_000;
+
+function LinkPendingBridge() {
+  const { pending } = useLinkStatus();
+  const activeRef = useRef(false);
+
+  useEffect(() => {
+    if (pending && !activeRef.current) {
+      activeRef.current = true;
+      incrementPendingNav();
+    } else if (!pending && activeRef.current) {
+      activeRef.current = false;
+      decrementPendingNav();
+    }
+  }, [pending]);
+
+  useEffect(() => {
+    return () => {
+      if (activeRef.current) {
+        activeRef.current = false;
+        decrementPendingNav();
+      }
+    };
+  }, []);
+
+  return null;
+}
 
 /**
- * Link that warms routes on intent (or upfront when `prefetch={true}` is passed)
- * and optionally seeds a product preview snapshot so tapping a product card
- * paints immediately before full server data resolves.
+ * Link that warms routes on intent (or upfront when `prefetch={true}` is passed),
+ * automatically re-warms stale entries after returning from idle tabs,
+ * exposes navigation pending progress via `useLinkStatus`, and optionally seeds
+ * a product preview snapshot so product cards paint immediately.
  */
 export default function InstantLink({
   href,
@@ -22,16 +56,29 @@ export default function InstantLink({
   ...rest
 }) {
   const router = useRouter();
-  const warmed = useRef(false);
+  const warmedAtRef = useRef(0);
 
   const warm = useCallback(() => {
     if (productPreview) {
       seedProductPreview(productPreview);
     }
-    if (warmed.current) return;
     if (typeof href !== 'string' || !href.startsWith('/')) return;
-    warmed.current = true;
-    router.prefetch(href);
+
+    const now = Date.now();
+    const lastWake = getLastTabWakeAt();
+    const isFresh =
+      warmedAtRef.current > 0 &&
+      now - warmedAtRef.current < PREFETCH_TTL_MS &&
+      warmedAtRef.current >= lastWake;
+
+    if (isFresh) return;
+
+    warmedAtRef.current = now;
+    try {
+      router.prefetch(href);
+    } catch {
+      // ignore prefetch errors
+    }
   }, [href, productPreview, router]);
 
   return (
@@ -58,6 +105,7 @@ export default function InstantLink({
       }}
       {...rest}
     >
+      <LinkPendingBridge />
       {children}
     </Link>
   );

@@ -1,8 +1,16 @@
 import { createBrowserClient } from '@supabase/ssr'
 import { clearAllUserCaches } from '@/lib/clientCache'
+import { createResilientFetch } from './fetch'
 
 let client
 let suppressSignOutRefreshUntil = 0
+
+const resilientBrowserFetch = createResilientFetch({
+    timeoutMs: 10000,
+    authTimeoutMs: 8000,
+    uploadTimeoutMs: 60000,
+    retryGetOnce: true,
+})
 
 export function createClient() {
     if (client) return client
@@ -11,6 +19,9 @@ export function createClient() {
         process.env.NEXT_PUBLIC_SUPABASE_URL,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
         {
+            global: {
+                fetch: resilientBrowserFetch,
+            },
             cookieOptions: {
                 maxAge: 400 * 24 * 60 * 60, // 400 days (maximum standard cookie lifetime)
                 sameSite: 'lax',

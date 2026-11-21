@@ -11,10 +11,11 @@ import PullToRefresh from './PullToRefresh';
 import FilterSidebar from './FilterSidebar';
 import PushNotificationPrompt from './PushNotificationPrompt';
 import { useRouter } from 'next/navigation';
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { getNormalizedPathname, isHomeRoute } from '@/utils/route';
 import { clearAllUserCaches } from '@/lib/clientCache';
 import InstantNavWarmer from './InstantNavWarmer';
+import NavigationProgress from './NavigationProgress';
 
 const supabase = createClient();
 
@@ -57,9 +58,15 @@ export default function LayoutWrapper({ children }) {
     const isHomePage = isHomeRoute(rawPathname);
     const router = useRouter();
     const { data: user, mutate } = useSWR('layout-user', userFetcher, {
-        revalidateOnFocus: true,
-        dedupingInterval: 5000,
+        revalidateOnFocus: false,
+        dedupingInterval: 15000,
     });
+    const lastUserIdRef = useRef(user?.id ?? null);
+    useEffect(() => {
+        if (user !== undefined) {
+            lastUserIdRef.current = user?.id ?? null;
+        }
+    }, [user]);
 
     // Maintenance mode check (cached, revalidates every 60s)
     const { data: isMaintenance } = useSWR('maintenance-mode', maintenanceFetcher, {
@@ -80,14 +87,24 @@ export default function LayoutWrapper({ children }) {
 
     useEffect(() => {
         const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-            if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
-                // Brief delay to ensure cookies are fully committed before revalidating
-                setTimeout(() => {
-                    mutate(session?.user || null, false);
-                    mutate();
-                    router.refresh();
-                }, 100);
+            const nextUserId = session?.user?.id ?? null;
+
+            if (event === 'SIGNED_IN') {
+                const accountChanged = Boolean(nextUserId) && nextUserId !== lastUserIdRef.current;
+                lastUserIdRef.current = nextUserId;
+                mutate(session?.user || null, false);
+                // Only refresh server components when actually signing into a new session —
+                // never on tab-resume session recovery, which otherwise wipes the Router Cache.
+                if (accountChanged) {
+                    setTimeout(() => {
+                        router.refresh();
+                    }, 100);
+                }
+            } else if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+                lastUserIdRef.current = nextUserId;
+                mutate(session?.user || null, false);
             } else if (event === 'SIGNED_OUT') {
+                lastUserIdRef.current = null;
                 clearAllUserCaches();
                 mutate(null, false);
                 if (!consumeSuppressSignOutRefresh() && (typeof window === 'undefined' || window.location.pathname !== '/login')) {
@@ -215,6 +232,7 @@ export default function LayoutWrapper({ children }) {
         <>
             <AppDeepLinkHandler />
             <InstantNavWarmer />
+            <NavigationProgress />
             <div className={hideChromeBelowLg ? "hidden lg:block" : isMessagesDetailPage ? "hidden md:block" : "block"}>
                 <Navbar user={currentUser} profile={profileStatus} />
             </div>

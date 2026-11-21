@@ -1,5 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
+import { createResilientFetch } from './utils/supabase/fetch'
+
+const timedMiddlewareFetch = createResilientFetch({ timeoutMs: 4000, retryGetOnce: false })
 
 /**
  * Any Supabase session cookie (including chunked `.0`/`.1` variants).
@@ -7,6 +10,79 @@ import { NextResponse } from 'next/server'
  * visitors (i.e. almost every first page view) then pay zero auth cost.
  */
 const AUTH_COOKIE_RE = /^sb-.*-auth-token(\.\d+)?$/
+
+/**
+ * Exact routes that render either public ISR/static content or client-auth shells
+ * (`useSessionUserId` / `usePersistedSWR`). Running a server-side Supabase JWT refresh
+ * on these routes after idle expiry adds multi-second latency (and races the browser's
+ * refresh token rotation) without protecting any server-rendered data.
+ */
+const CLIENT_SHELL_AND_PUBLIC_PATHS = new Set([
+  '/',
+  '/about',
+  '/auth/auth-code-error',
+  '/auth/success',
+  '/banned',
+  '/dashboard',
+  '/dashboard/messages',
+  '/dashboard/notifications',
+  '/dashboard/orders',
+  '/dashboard/seller',
+  '/dashboard/seller/analytics',
+  '/dashboard/seller/create',
+  '/dashboard/seller/create/success',
+  '/dashboard/seller/listings',
+  '/dashboard/seller/listings/promote/success',
+  '/dashboard/seller/orders',
+  '/dashboard/seller/promotions',
+  '/dashboard/seller/verify',
+  '/dashboard/settings',
+  '/dashboard/wallet',
+  '/dashboard/wishlist',
+  '/delete-account',
+  '/faq',
+  '/forgot-password',
+  '/guide/ios-install',
+  '/install/ios',
+  '/login',
+  '/marketplace',
+  '/marketplace/categories',
+  '/notifications',
+  '/privacy',
+  '/profile',
+  '/reset-password',
+  '/return-policy',
+  '/safety',
+  '/signup',
+  '/subscriptions',
+  '/subscriptions/success',
+  '/terms',
+  '/api/feed/google.xml',
+  '/api/marketplace/products',
+])
+
+const PUBLIC_PRODUCT_PATH_RE = /^\/marketplace\/[^/]+$/
+const PUBLIC_PROFILE_PATH_RE = /^\/profile\/(?!edit(?:\/|$))[^/]+$/
+
+function shouldSkipMiddlewareAuth(request, url) {
+  const pathname = url.pathname
+  if (pathname.startsWith('/api/admin') || pathname.startsWith('/dashboard/admin')) {
+    return false
+  }
+  const isPrefetch =
+    request.headers.get('next-router-prefetch') === '1' ||
+    request.headers.get('purpose') === 'prefetch'
+  if (isPrefetch) {
+    return true
+  }
+  if (CLIENT_SHELL_AND_PUBLIC_PATHS.has(pathname)) {
+    return true
+  }
+  if (PUBLIC_PRODUCT_PATH_RE.test(pathname) || PUBLIC_PROFILE_PATH_RE.test(pathname)) {
+    return true
+  }
+  return false
+}
 
 function hasAuthCookie(request) {
   try {
@@ -41,10 +117,9 @@ export async function middleware(request) {
     return NextResponse.redirect(callbackUrl)
   }
 
-  // Fast path: no session cookie means there is nothing to refresh or verify.
-  // Public pages (home, marketplace, product, marketing) render without any
-  // Supabase round trip, which is the single biggest first-visit win.
-  if (!hasAuthCookie(request)) {
+  // Fast path: no session cookie, prefetch, or static/client-shell route means there is
+  // nothing that needs a synchronous server-side token refresh.
+  if (!hasAuthCookie(request) || shouldSkipMiddlewareAuth(request, url)) {
     return nextWithRequestCookies(request)
   }
 
@@ -56,6 +131,9 @@ export async function middleware(request) {
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
+      global: {
+        fetch: timedMiddlewareFetch,
+      },
       cookieOptions: {
         maxAge: 400 * 24 * 60 * 60,
         sameSite: 'lax',

@@ -49,8 +49,8 @@ export default function Navbar({ user, profile: initialProfile }) {
         },
         {
             fallbackData: initialProfile || (user?.avatar_url ? user : null),
-            revalidateOnFocus: true,
-            dedupingInterval: 10000,
+            revalidateOnFocus: false,
+            dedupingInterval: 60000,
         }
     );
 

@@ -1,6 +1,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
+import { createResilientFetch } from './fetch'
+
+const timedServerFetch = createResilientFetch({ timeoutMs: 6000, retryGetOnce: false })
 
 export async function createClient() {
     const cookieStore = await cookies()
@@ -9,6 +12,9 @@ export async function createClient() {
         process.env.NEXT_PUBLIC_SUPABASE_URL,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
         {
+            global: {
+                fetch: timedServerFetch,
+            },
             cookieOptions: {
                 maxAge: 400 * 24 * 60 * 60,
                 sameSite: 'lax',

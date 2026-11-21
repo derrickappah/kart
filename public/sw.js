@@ -18,7 +18,6 @@ const PRECACHE_ICON_ASSETS = [
   '/empty-states/verification-pending.webp',
   '/empty-states/verify-email.webp',
   '/empty-states/offline.webp',
-  '/empty-states/offline.webp',
   '/categories/clothing.webp',
   '/categories/electronics.webp',
   '/categories/furniture.webp',
@@ -115,6 +114,7 @@ self.addEventListener('fetch', function (event) {
         return cached || network;
       })
     );
+    return;
   }
 
   // Everything else (documents, RSC payloads, API) stays network-first so data

@@ -14,8 +14,8 @@ const nextConfig = {
      * be reused freely because they only change on a deploy.
      */
     staleTimes: {
-      dynamic: 60,
-      static: 300,
+      dynamic: 300,
+      static: 1800,
     },
   },
   images: {

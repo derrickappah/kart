@@ -28,10 +28,10 @@ export function useUnreadMessagesCount(user) {
     user ? UNREAD_MESSAGES_COUNT_KEY : null,
     fetcher,
     {
-      revalidateOnFocus: true,
+      revalidateOnFocus: false,
       revalidateOnMount: true,
       revalidateOnReconnect: true,
-      dedupingInterval: 500,
+      dedupingInterval: 15000,
     }
   );
 

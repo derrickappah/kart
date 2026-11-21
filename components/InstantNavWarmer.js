@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { preload, useSWRConfig } from 'swr';
 import { useSessionUserId } from '@/app/hooks/useSessionUserId';
 import { readUserCache, writeUserCache } from '@/lib/clientCache';
+import { recordTabWake } from '@/lib/navStatus';
 import { marketplaceFeedFetcher } from '@/app/marketplace/MarketplaceFeed';
 import {
     fetchNotificationsBundle,
@@ -20,6 +21,7 @@ import { EMPTY_STATE_ASSET_PATHS } from '@/components/EmptyStateIllustration';
 import { CATEGORY_ASSET_PATHS } from '@/utils/categories';
 
 const warmedImageCache = new Set();
+const RESUME_REWARM_AFTER_MS = 45_000;
 
 function prewarmVisualAssets() {
     if (typeof window === 'undefined' || typeof window.Image === 'undefined') return;
@@ -95,6 +97,58 @@ export default function InstantNavWarmer() {
     const { mutate } = useSWRConfig();
     const warmedPublicRef = useRef(false);
     const warmedUserRef = useRef(null);
+    const hiddenAtRef = useRef(0);
+
+    const runWarmPass = useCallback(async (uid, isCancelled) => {
+        if (shouldConserveData()) return;
+
+        for (const route of PUBLIC_WARM_ROUTES) {
+            if (isCancelled?.()) return;
+            try {
+                router.prefetch(route);
+            } catch {
+                // ignore prefetch errors
+            }
+        }
+        try {
+            preload(DEFAULT_SHOP_API_URL, marketplaceFeedFetcher);
+        } catch {
+            // ignore preload errors
+        }
+        prewarmVisualAssets();
+
+        if (!uid) return;
+
+        for (const route of AUTH_WARM_ROUTES) {
+            if (isCancelled?.()) return;
+            try {
+                router.prefetch(route);
+            } catch {
+                // ignore prefetch errors
+            }
+        }
+
+        // Gently refresh unread count in the background in case realtime socket slept
+        mutate('/api/messages/unread-count');
+
+        for (const [cacheKey, fetcher] of USER_WARM_BUNDLES) {
+            if (isCancelled?.()) return;
+            const cached = readUserCache(cacheKey, uid, 120000);
+            if (cached !== undefined && cached !== null) {
+                mutate([cacheKey, uid], cached, { revalidate: false });
+                continue;
+            }
+            try {
+                const fresh = await fetcher(uid);
+                if (!isCancelled?.() && fresh !== undefined && fresh !== null) {
+                    writeUserCache(cacheKey, uid, fresh);
+                    mutate([cacheKey, uid], fresh, { revalidate: false });
+                }
+            } catch {
+                // skip failed warmup; target page will retry
+            }
+        }
+    }, [router, mutate]);
 
     useEffect(() => {
         if (warmedPublicRef.current) return;
@@ -124,43 +178,74 @@ export default function InstantNavWarmer() {
         warmedUserRef.current = userId;
 
         let cancelled = false;
-        const cancelIdle = scheduleIdle(async () => {
-            if (cancelled) return;
-
-            for (const route of AUTH_WARM_ROUTES) {
-                if (cancelled) return;
-                try {
-                    router.prefetch(route);
-                } catch {
-                    // ignore prefetch errors
-                }
-            }
-
-            // Warm user account bundles sequentially when stale/absent so navigation feels instant
-            for (const [cacheKey, fetcher] of USER_WARM_BUNDLES) {
-                if (cancelled) return;
-                const cached = readUserCache(cacheKey, userId, 120000);
-                if (cached !== undefined && cached !== null) {
-                    mutate([cacheKey, userId], cached, { revalidate: false });
-                    continue;
-                }
-                try {
-                    const fresh = await fetcher(userId);
-                    if (!cancelled && fresh !== undefined && fresh !== null) {
-                        writeUserCache(cacheKey, userId, fresh);
-                        mutate([cacheKey, userId], fresh, { revalidate: false });
-                    }
-                } catch {
-                    // skip failed warmup; target page will retry
-                }
-            }
+        const cancelIdle = scheduleIdle(() => {
+            runWarmPass(userId, () => cancelled);
         }, 3000);
 
         return () => {
             cancelled = true;
             cancelIdle();
         };
-    }, [userId, router, mutate]);
+    }, [userId, runWarmPass]);
+
+    // Re-warm routes and clear expired link latches when returning after idle/sleep
+    useEffect(() => {
+        if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+        let cancelled = false;
+        let delayTimer = null;
+        let cancelIdle = null;
+
+        const scheduleResumeWarm = () => {
+            recordTabWake();
+            if (shouldConserveData()) return;
+            if (delayTimer) clearTimeout(delayTimer);
+            if (cancelIdle) cancelIdle();
+            // Yield 600ms so an immediate user tap on return gets 100% network priority
+            delayTimer = setTimeout(() => {
+                cancelIdle = scheduleIdle(() => {
+                    runWarmPass(userId, () => cancelled);
+                }, 2500);
+            }, 600);
+        };
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'hidden') {
+                hiddenAtRef.current = Date.now();
+                return;
+            }
+            if (document.visibilityState === 'visible') {
+                const awayMs = hiddenAtRef.current ? Date.now() - hiddenAtRef.current : 0;
+                hiddenAtRef.current = 0;
+                if (awayMs >= RESUME_REWARM_AFTER_MS) {
+                    scheduleResumeWarm();
+                }
+            }
+        };
+
+        const handlePageShow = (event) => {
+            if (event.persisted) {
+                scheduleResumeWarm();
+            }
+        };
+
+        const handleOnline = () => {
+            scheduleResumeWarm();
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        window.addEventListener('pageshow', handlePageShow);
+        window.addEventListener('online', handleOnline);
+
+        return () => {
+            cancelled = true;
+            if (delayTimer) clearTimeout(delayTimer);
+            if (cancelIdle) cancelIdle();
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            window.removeEventListener('pageshow', handlePageShow);
+            window.removeEventListener('online', handleOnline);
+        };
+    }, [userId, runWarmPass]);
 
     return null;
 }
