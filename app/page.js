@@ -61,6 +61,7 @@ async function FeaturedSection({ featuredProducts, latestProducts }) {
               key={product.id}
               href={`/marketplace/${product.id}`}
               productPreview={product}
+              warmInViewport={true}
               className="group flex flex-col gap-2 relative h-full w-full cursor-pointer"
             >
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-gray-100 dark:bg-[#2d2d32] border dark:border-gray-700/50">
@@ -201,6 +202,7 @@ export default async function Home() {
               <InstantLink
                 key={category.name}
                 href={`/marketplace?category=${encodeURIComponent(category.name)}`}
+                warmInViewport={true}
                 className="relative overflow-hidden rounded-2xl bg-[#EEF2F4] dark:bg-[#2A2E33] border border-gray-100/80 dark:border-gray-800/60 p-3.5 h-[116px] sm:h-32 lg:h-36 flex flex-col justify-between group active:scale-[0.98] hover:shadow-md transition-all block w-full"
                 aria-label={`Browse ${category.name}`}
               >

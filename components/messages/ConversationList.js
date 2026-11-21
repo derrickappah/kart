@@ -7,11 +7,12 @@ import { broadcastMessagesRead } from '@/app/hooks/useUnreadMessagesCount';
 import { formatChatTimeAgo, parseSafeDate } from '@/utils/dateUtils';
 import { getMessageSnippet } from '@/utils/mediaUtils';
 import Link from 'next/link';
+import InstantLink from '../InstantLink';
 import { usePathname } from 'next/navigation';
 import SearchBar from '../SearchBar';
 import { getAvatarUrl } from '@/utils/avatar';
 import { useSessionUserId } from '@/app/hooks/useSessionUserId';
-import { usePersistedSWR } from '@/lib/clientCache';
+import { seedChatPreview, usePersistedSWR } from '@/lib/clientCache';
 
 const supabase = createClient();
 
@@ -363,12 +364,17 @@ export default function ConversationList({ isDesktopSplitView = false }) {
 
                         if (isDesktopSplitView) {
                             return (
-                                <Link 
+                                <InstantLink 
                                     key={conv.id} 
                                     href={`/dashboard/messages/${conv.id}`} 
+                                    warmInViewport={true}
+                                    onWarm={() => seedChatPreview(conv)}
                                     scroll={false}
                                     className="block no-underline"
-                                    onClick={() => handleSelectConversation(conv.id)}
+                                    onClick={() => {
+                                        seedChatPreview(conv);
+                                        handleSelectConversation(conv.id);
+                                    }}
                                 >
                                     <div className={`group relative flex items-center gap-3 p-3 rounded-2xl transition-all cursor-pointer ${
                                         isActive 
@@ -405,17 +411,22 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                                             </div>
                                         </div>
                                     </div>
-                                </Link>
+                                </InstantLink>
                             );
                         }
 
                         return (
-                            <Link 
+                            <InstantLink 
                                 key={conv.id} 
                                 href={`/dashboard/messages/${conv.id}`} 
+                                warmInViewport={true}
+                                onWarm={() => seedChatPreview(conv)}
                                 scroll={false}
                                 className="block no-underline"
-                                onClick={() => handleSelectConversation(conv.id)}
+                                onClick={() => {
+                                    seedChatPreview(conv);
+                                    handleSelectConversation(conv.id);
+                                }}
                             >
                                 <div className={`group relative flex items-center gap-4 p-4 mb-2 rounded-xl transition-all active:scale-[0.98] border border-gray-100 dark:border-gray-800 cursor-pointer ${isActive ? 'bg-gray-50 dark:bg-[#232628] shadow-sm' : isUnread ? 'bg-sky-50/40 dark:bg-sky-950/20 shadow-sm border-sky-100 dark:border-sky-900/30' : 'bg-white dark:bg-[#232628] shadow-sm hover:border-gray-200 dark:hover:border-gray-700'}`}>
                                     <div className="relative shrink-0">
@@ -448,7 +459,7 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                                         </div>
                                     </div>
                                 </div>
-                            </Link>
+                            </InstantLink>
                         );
                     })
                 )}

@@ -12,6 +12,44 @@ import {
 
 const PREFETCH_TTL_MS = 120_000;
 
+// Shared single IntersectionObserver across all viewport-warmed links so scrolling stays 60/120fps
+let sharedObserver = null;
+const observedCallbacks = new WeakMap();
+
+function shouldConserveData() {
+  if (typeof navigator === 'undefined') return false;
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (!conn) return false;
+  if (conn.saveData) return true;
+  const effectiveType = String(conn.effectiveType || '').toLowerCase();
+  return effectiveType === 'slow-2g' || effectiveType === '2g';
+}
+
+function getSharedViewportObserver() {
+  if (sharedObserver || typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
+    return sharedObserver;
+  }
+  sharedObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const cb = observedCallbacks.get(entry.target);
+        if (cb) {
+          sharedObserver.unobserve(entry.target);
+          observedCallbacks.delete(entry.target);
+          if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(() => cb(), { timeout: 1500 });
+          } else {
+            window.setTimeout(cb, 80);
+          }
+        }
+      }
+    },
+    { rootMargin: '120px' }
+  );
+  return sharedObserver;
+}
+
 function LinkPendingBridge() {
   const { pending } = useLinkStatus();
   const activeRef = useRef(false);
@@ -39,16 +77,19 @@ function LinkPendingBridge() {
 }
 
 /**
- * Link that warms routes on intent (or upfront when `prefetch={true}` is passed),
- * automatically re-warms stale entries after returning from idle tabs,
- * exposes navigation pending progress via `useLinkStatus`, and optionally seeds
- * a product preview snapshot so product cards paint immediately.
+ * Native-feel Link:
+ * - Warms routes on intent (hover/focus/pointerdown) or upfront (`prefetch={true}`) or when scrolled into view (`warmInViewport`)
+ * - Re-warms stale prefetches automatically after returning from idle tabs
+ * - Seeds product preview snapshots so product detail screens paint immediately
+ * - Reports live transition status to the global top progress bar via `useLinkStatus`
  */
 export default function InstantLink({
   href,
   children,
   prefetch = false,
+  warmInViewport = false,
   productPreview = null,
+  onWarm,
   onPointerDown,
   onMouseEnter,
   onFocus,
@@ -57,6 +98,7 @@ export default function InstantLink({
 }) {
   const router = useRouter();
   const warmedAtRef = useRef(0);
+  const linkRef = useRef(null);
 
   const warm = useCallback(() => {
     if (productPreview) {
@@ -76,13 +118,30 @@ export default function InstantLink({
     warmedAtRef.current = now;
     try {
       router.prefetch(href);
+      onWarm?.();
     } catch {
       // ignore prefetch errors
     }
-  }, [href, productPreview, router]);
+  }, [href, productPreview, router, onWarm]);
+
+  useEffect(() => {
+    if (!warmInViewport || shouldConserveData()) return;
+    const node = linkRef.current;
+    const observer = getSharedViewportObserver();
+    if (!node || !observer) return;
+
+    observedCallbacks.set(node, warm);
+    observer.observe(node);
+
+    return () => {
+      observer.unobserve(node);
+      observedCallbacks.delete(node);
+    };
+  }, [warmInViewport, warm]);
 
   return (
     <Link
+      ref={linkRef}
       href={href}
       prefetch={prefetch}
       onPointerDown={(event) => {

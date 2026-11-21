@@ -11,6 +11,8 @@ import Link from 'next/link';
 import ReportModal from '../../../../components/ReportModal';
 import { formatPrice } from '../../../../utils/formatters';
 import { getAvatarUrl } from '@/utils/avatar';
+import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { getChatPreview, readUserCache, writeUserCache } from '@/lib/clientCache';
 
 function generateWaveformBars(seedStr, count = 26) {
     let hash = 0;
@@ -259,13 +261,20 @@ export default function ChatPage() {
     const sellerId = searchParams.get('seller');
     const supabase = createClient();
     const router = useRouter();
-    const [messages, setMessages] = useState([]);
+    const sessionUserId = useSessionUserId();
+
+    const initialChatPreview = conversationId && conversationId !== 'new' ? getChatPreview(conversationId) : null;
+    const initialCachedChat = sessionUserId && conversationId && conversationId !== 'new'
+        ? readUserCache(`chat:${conversationId}`, sessionUserId)
+        : undefined;
+
+    const [messages, setMessages] = useState(() => initialCachedChat?.messages || []);
     const [newMessage, setNewMessage] = useState('');
-    const [currentUser, setCurrentUser] = useState(null);
-    const currentUserRef = useRef(null);
-    const [otherUser, setOtherUser] = useState(null);
-    const [productContext, setProductContext] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [currentUser, setCurrentUser] = useState(() => (sessionUserId ? { id: sessionUserId } : null));
+    const currentUserRef = useRef(sessionUserId ? { id: sessionUserId } : null);
+    const [otherUser, setOtherUser] = useState(() => initialCachedChat?.otherUser || initialChatPreview?.otherUser || null);
+    const [productContext, setProductContext] = useState(() => initialCachedChat?.productContext || initialChatPreview?.product || null);
+    const [loading, setLoading] = useState(() => !initialCachedChat);
     const [showOptions, setShowOptions] = useState(false);
     const [showReportModal, setShowReportModal] = useState(false);
     const optionsRef = useRef(null);
@@ -315,7 +324,9 @@ export default function ChatPage() {
         }
 
         globalMutate('/api/messages/unread-count');
-        globalMutate('conversations');
+        if (targetUserId) {
+            globalMutate(['conversations', targetUserId]);
+        }
     }, [supabase]);
 
     const scrollToBottom = () => {
@@ -342,8 +353,10 @@ export default function ChatPage() {
 
         const init = async () => {
             try {
-                const { data: { user }, error: authError } = await supabase.auth.getUser();
-                if (authError || !user) {
+                // Fast local session read avoids blocking chat open on an Auth round-trip
+                const { data: { session } } = await supabase.auth.getSession();
+                const user = session?.user;
+                if (!user) {
                     if (isMounted) router.push('/login');
                     return;
                 }
@@ -382,12 +395,31 @@ export default function ChatPage() {
                     return;
                 }
 
-                // Fetch conversation details
-                const { data: conversation } = await supabase
-                    .from('conversations')
-                    .select('*')
-                    .eq('id', conversationId)
-                    .maybeSingle();
+                // Hydrate from local cache immediately if sessionUserId wasn't ready at first render
+                const cached = readUserCache(`chat:${conversationId}`, user.id);
+                if (cached && isMounted) {
+                    if (cached.otherUser) setOtherUser(cached.otherUser);
+                    if (cached.productContext) setProductContext(cached.productContext);
+                    if (Array.isArray(cached.messages)) setMessages(cached.messages);
+                    setLoading(false);
+                }
+
+                // Fetch conversation metadata and messages in parallel
+                const [{ data: conversation }, { data: initialMessages }] = await Promise.all([
+                    supabase
+                        .from('conversations')
+                        .select('*')
+                        .eq('id', conversationId)
+                        .maybeSingle(),
+                    supabase
+                        .from('messages')
+                        .select('*')
+                        .eq('conversation_id', conversationId)
+                        .order('created_at', { ascending: true }),
+                ]);
+
+                let resolvedOtherUser = cached?.otherUser || null;
+                let resolvedProduct = cached?.productContext || null;
 
                 if (conversation && isMounted) {
                     const otherParticipantId = conversation.participants?.find(p => p !== user.id);
@@ -405,20 +437,25 @@ export default function ChatPage() {
                             .maybeSingle() : Promise.resolve({ data: null })
                     ]);
 
-                    if (profileResult?.data && isMounted) setOtherUser(profileResult.data);
-                    if (productResult?.data && isMounted) setProductContext(productResult.data);
+                    if (profileResult?.data && isMounted) {
+                        resolvedOtherUser = profileResult.data;
+                        setOtherUser(profileResult.data);
+                    }
+                    if (productResult?.data && isMounted) {
+                        resolvedProduct = productResult.data;
+                        setProductContext(productResult.data);
+                    }
                 }
 
-                // Fetch initial messages
-                const { data: initialMessages } = await supabase
-                    .from('messages')
-                    .select('*')
-                    .eq('conversation_id', conversationId)
-                    .order('created_at', { ascending: true });
-
                 if (isMounted) {
-                    if (initialMessages) setMessages(initialMessages);
+                    const freshMessages = initialMessages || [];
+                    if (initialMessages) setMessages(freshMessages);
                     setLoading(false);
+                    writeUserCache(`chat:${conversationId}`, user.id, {
+                        otherUser: resolvedOtherUser,
+                        productContext: resolvedProduct,
+                        messages: freshMessages.slice(-60),
+                    });
                     markConversationAsRead(conversationId, user.id);
                 }
             } catch (error) {
@@ -441,7 +478,16 @@ export default function ChatPage() {
                     setMessages(prev => {
                         const exists = prev.some(m => m.id === payload.new.id);
                         if (exists) return prev;
-                        return [...prev, payload.new];
+                        const updated = [...prev, payload.new];
+                        const uid = currentUserRef.current?.id;
+                        if (uid) {
+                            const existingCache = readUserCache(`chat:${conversationId}`, uid) || {};
+                            writeUserCache(`chat:${conversationId}`, uid, {
+                                ...existingCache,
+                                messages: updated.slice(-60),
+                            });
+                        }
+                        return updated;
                     });
 
                     const currentUserId = currentUserRef.current?.id;

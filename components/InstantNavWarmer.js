@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { preload, useSWRConfig } from 'swr';
 import { useSessionUserId } from '@/app/hooks/useSessionUserId';
-import { readUserCache, writeUserCache } from '@/lib/clientCache';
+import { readUserCache, writePublicCache, writeUserCache } from '@/lib/clientCache';
 import { recordTabWake } from '@/lib/navStatus';
 import { marketplaceFeedFetcher } from '@/app/marketplace/MarketplaceFeed';
 import {
@@ -42,9 +42,13 @@ function prewarmVisualAssets() {
 }
 
 const PUBLIC_WARM_ROUTES = [
+    '/',
     '/marketplace',
     '/marketplace/categories',
     '/profile',
+    '/subscriptions',
+    '/login',
+    '/signup',
 ];
 
 const AUTH_WARM_ROUTES = [
@@ -57,9 +61,23 @@ const AUTH_WARM_ROUTES = [
     '/dashboard/seller',
     '/dashboard/seller/create',
     '/dashboard/seller/listings',
+    '/dashboard/seller/orders',
+    '/dashboard/seller/analytics',
+    '/dashboard/seller/promotions',
 ];
 
 const DEFAULT_SHOP_API_URL = '/api/marketplace/products?page=1&limit=12&sort=newest';
+
+async function warmDefaultShopFeed() {
+    try {
+        const data = await preload(DEFAULT_SHOP_API_URL, marketplaceFeedFetcher);
+        if (data && !data.error && Array.isArray(data.products)) {
+            writePublicCache(DEFAULT_SHOP_API_URL, data);
+        }
+    } catch {
+        // ignore preload errors
+    }
+}
 
 const USER_WARM_BUNDLES = [
     ['profile-bundle', fetchProfileBundle],
@@ -110,11 +128,7 @@ export default function InstantNavWarmer() {
                 // ignore prefetch errors
             }
         }
-        try {
-            preload(DEFAULT_SHOP_API_URL, marketplaceFeedFetcher);
-        } catch {
-            // ignore preload errors
-        }
+        warmDefaultShopFeed();
         prewarmVisualAssets();
 
         if (!uid) return;
@@ -163,11 +177,7 @@ export default function InstantNavWarmer() {
                     // ignore prefetch errors
                 }
             }
-            try {
-                preload(DEFAULT_SHOP_API_URL, marketplaceFeedFetcher);
-            } catch {
-                // ignore preload errors
-            }
+            warmDefaultShopFeed();
             prewarmVisualAssets();
         }, 1800);
     }, [router]);

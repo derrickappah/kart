@@ -31,6 +31,13 @@
   margin: 0;
 }
 
+a,
+button,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 html {
   background-color: #ffffff;
   color: var(--text-primary-light);

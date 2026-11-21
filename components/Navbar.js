@@ -452,46 +452,46 @@ export default function Navbar({ user, profile: initialProfile }) {
                                     </div>
 
                                     <div className="py-1">
-                                        <Link
+                                        <InstantLink
                                             href="/profile"
                                             prefetch={true}
                                             className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                                         >
                                             <DynamicLucideIcon name="account_circle" size={18} className="text-gray-400" />
                                             <span>My Profile</span>
-                                        </Link>
-                                        <Link
+                                        </InstantLink>
+                                        <InstantLink
                                             href="/dashboard/seller"
                                             prefetch={true}
                                             className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                                         >
                                             <DynamicLucideIcon name="storefront" size={18} className="text-gray-400" />
                                             <span>Seller Hub</span>
-                                        </Link>
-                                        <Link
+                                        </InstantLink>
+                                        <InstantLink
                                             href="/dashboard/orders"
                                             prefetch={true}
                                             className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                                         >
                                             <DynamicLucideIcon name="shopping_bag" size={18} className="text-gray-400" />
                                             <span>My Orders</span>
-                                        </Link>
-                                        <Link
+                                        </InstantLink>
+                                        <InstantLink
                                             href="/dashboard/wallet"
                                             prefetch={true}
                                             className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                                         >
                                             <DynamicLucideIcon name="account_balance_wallet" size={18} className="text-gray-400" />
                                             <span>Wallet</span>
-                                        </Link>
-                                        <Link
+                                        </InstantLink>
+                                        <InstantLink
                                             href="/dashboard/settings"
                                             prefetch={true}
                                             className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                                         >
                                             <DynamicLucideIcon name="settings" size={18} className="text-gray-400" />
                                             <span>Settings</span>
-                                        </Link>
+                                        </InstantLink>
                                     </div>
 
                                     <div className="pt-1 border-t border-gray-100 dark:border-gray-800">
@@ -519,18 +519,20 @@ export default function Navbar({ user, profile: initialProfile }) {
                             <span aria-hidden="true" className="session-only inline-block h-10 w-10 rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" />
                             <span aria-hidden="true" className="session-only inline-block h-10 w-[165px] rounded-full bg-gray-100 dark:bg-gray-800 animate-pulse" />
                             <div className="guest-only flex items-center gap-2">
-                                <Link
+                                <InstantLink
                                     href="/login"
+                                    prefetch={true}
                                     className="h-10 px-4 rounded-xl text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex items-center justify-center"
                                 >
                                     Sign In
-                                </Link>
-                                <Link
+                                </InstantLink>
+                                <InstantLink
                                     href="/signup"
+                                    prefetch={true}
                                     className="h-10 px-4 rounded-xl bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-sm font-bold shadow-sm hover:opacity-90 transition-opacity flex items-center justify-center"
                                 >
                                     Get Started
-                                </Link>
+                                </InstantLink>
                             </div>
                         </div>
                     )}

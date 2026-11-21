@@ -1,9 +1,23 @@
 'use client';
 
 import Image from 'next/image';
+import { preload } from 'swr';
 import InstantLink from '@/components/InstantLink';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import { categoryDetails } from '@/utils/categories';
+import { buildMarketplaceApiUrl, marketplaceFeedFetcher } from '@/app/marketplace/MarketplaceFeed';
+import { writePublicCache } from '@/lib/clientCache';
+
+function preloadCategoryFeed(categoryName) {
+    const apiUrl = buildMarketplaceApiUrl({ category: categoryName, sort: 'newest' }, 1, 12);
+    preload(apiUrl, async (url) => {
+        const data = await marketplaceFeedFetcher(url);
+        if (data && !data.error && Array.isArray(data.products)) {
+            writePublicCache(url, data);
+        }
+        return data;
+    });
+}
 
 export default function CategoriesPage() {
     return (
@@ -24,6 +38,8 @@ export default function CategoriesPage() {
                             <li key={category.name}>
                                 <InstantLink
                                     href={`/marketplace?category=${encodeURIComponent(category.name)}`}
+                                    warmInViewport={true}
+                                    onWarm={() => preloadCategoryFeed(category.name)}
                                     className="relative overflow-hidden rounded-2xl bg-[#EEF2F4] dark:bg-[#2A2E33] border border-gray-100/80 dark:border-gray-800/60 p-3.5 h-[116px] sm:h-32 lg:h-36 flex flex-col justify-between group active:scale-[0.98] hover:shadow-md transition-all block w-full"
                                     aria-label={`Browse ${category.name}`}
                                 >

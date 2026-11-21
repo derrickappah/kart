@@ -110,14 +110,27 @@ export function ProductDetailsSkeleton() {
                                 <div className="flex-1 h-14 rounded-[18px] bg-gray-100 dark:bg-[#2f2f35] shimmer" />
                             </div>
 
-                            {/* Description Skeleton */}
-                            <div className="flex flex-col gap-2.5">
-                                <div className="h-4 w-full bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
-                                <div className="h-4 w-5/6 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
-                                <div className="h-4 w-2/3 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
-                                <div className="h-4 w-32 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer mt-1" />
-                                <div className="h-4 w-28 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
-                            </div>
+                            {/* Description */}
+                            {preview?.description ? (
+                                <div className="flex flex-col gap-2">
+                                    <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed line-clamp-4 whitespace-pre-line">
+                                        {preview.description}
+                                    </p>
+                                    {preview.condition && (
+                                        <span className="inline-flex w-fit items-center px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-[#2f2f35] text-xs font-bold text-gray-700 dark:text-gray-200">
+                                            Condition: {preview.condition}
+                                        </span>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="flex flex-col gap-2.5">
+                                    <div className="h-4 w-full bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
+                                    <div className="h-4 w-5/6 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
+                                    <div className="h-4 w-2/3 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
+                                    <div className="h-4 w-32 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer mt-1" />
+                                    <div className="h-4 w-28 bg-gray-100 dark:bg-[#2f2f35] rounded shimmer" />
+                                </div>
+                            )}
 
                             {/* Pickup Location Skeleton */}
                             <div className="flex flex-col gap-2">

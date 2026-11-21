@@ -11,6 +11,7 @@ import { createClient } from '@/utils/supabase/client';
 import { toSentenceCase, formatPrice, seededShuffle } from '@/utils/formatters';
 import { timeAgo } from '@/utils/dateUtils';
 import { useWishlistIds } from '@/app/hooks/useWishlistIds';
+import { seedProductPreview } from '@/lib/clientCache';
 
 export default function ProductDetailsClient({ product, initialUser = null }) {
     const [currentUser, setCurrentUser] = useState(initialUser);
@@ -79,6 +80,9 @@ export default function ProductDetailsClient({ product, initialUser = null }) {
 
     useEffect(() => {
         let active = true;
+        if (product?.id) {
+            seedProductPreview(product);
+        }
         const supabase = createClient();
 
         const sessionKey = `viewed_${product.id}`;

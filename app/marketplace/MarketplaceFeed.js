@@ -12,6 +12,12 @@ import WishlistButton from '@/components/WishlistButton';
 import AdTracker from '@/components/AdTracker';
 import MarketplaceSkeleton from './MarketplaceSkeleton';
 import { toSentenceCase, formatPrice } from '@/utils/formatters';
+import {
+    readFeedViewState,
+    readPublicCache,
+    saveFeedViewState,
+    writePublicCache,
+} from '@/lib/clientCache';
 
 function sanitizeTextParam(val) {
     if (!val || typeof val !== 'string') return '';
@@ -84,25 +90,46 @@ export default function MarketplaceFeed({
 
     const swrUrl = useMemo(() => buildMarketplaceApiUrl(filterParams, 1, 12), [filterParams]);
 
+    const cachedFeed = useMemo(() => {
+        if (isDefaultFeed && !hasDbError && initialProducts.length > 0) {
+            return { products: initialProducts, hasMore: initialHasMore, error: null };
+        }
+        return readPublicCache(swrUrl);
+    }, [isDefaultFeed, hasDbError, initialProducts, initialHasMore, swrUrl]);
+
     const { data: pageOneData, error: swrError, isLoading } = useSWR(
         swrUrl,
         marketplaceFeedFetcher,
         {
-            fallbackData: isDefaultFeed && !hasDbError && initialProducts.length > 0
-                ? { products: initialProducts, hasMore: initialHasMore, error: null }
-                : undefined,
+            fallbackData: cachedFeed,
             revalidateOnMount: !(isDefaultFeed && !hasDbError && initialProducts.length > 0),
             revalidateOnFocus: false,
             dedupingInterval: 30_000,
+            onSuccess: (data) => {
+                if (data && !data.error && Array.isArray(data.products)) {
+                    writePublicCache(swrUrl, data);
+                }
+            },
         }
     );
 
-    // Extra pages loaded via infinite scroll, keyed by filter url so changing filters resets automatically
-    const [extraPagesState, setExtraPagesState] = useState({
-        key: swrUrl,
-        products: [],
-        page: 1,
-        hasMore: undefined,
+    // Extra pages loaded via infinite scroll, restored seamlessly on Back navigation
+    const [extraPagesState, setExtraPagesState] = useState(() => {
+        const saved = readFeedViewState(swrUrl);
+        if (saved && Array.isArray(saved.products) && saved.products.length > 0) {
+            return {
+                key: swrUrl,
+                products: saved.products,
+                page: saved.page || 1,
+                hasMore: saved.hasMore,
+            };
+        }
+        return {
+            key: swrUrl,
+            products: [],
+            page: 1,
+            hasMore: undefined,
+        };
     });
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [loadError, setLoadError] = useState(null);
@@ -114,6 +141,13 @@ export default function MarketplaceFeed({
         setLoadError(null);
         setIsLoadingMore(false);
         isFetchingRef.current = false;
+
+        const saved = readFeedViewState(swrUrl);
+        if (saved?.scrollY && saved.scrollY > 40 && typeof window !== 'undefined') {
+            requestAnimationFrame(() => {
+                window.scrollTo({ top: saved.scrollY, behavior: 'instant' });
+            });
+        }
     }, [swrUrl]);
 
     const activeExtra = extraPagesState.key === swrUrl
@@ -155,12 +189,19 @@ export default function MarketplaceFeed({
                 const prevProducts = prev.key === targetKey ? prev.products : [];
                 const existingIds = new Set(prevProducts.map((p) => p.id));
                 const newItems = (res.products || []).filter((p) => !existingIds.has(p.id));
-                return {
+                const nextState = {
                     key: targetKey,
                     products: [...prevProducts, ...newItems],
                     page: nextPage,
                     hasMore: Boolean(res.hasMore),
                 };
+                saveFeedViewState(targetKey, {
+                    products: nextState.products,
+                    page: nextState.page,
+                    hasMore: nextState.hasMore,
+                    scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+                });
+                return nextState;
             });
         } catch (err) {
             console.error('Failed to load more products:', err);
@@ -256,6 +297,15 @@ export default function MarketplaceFeed({
                         <InstantLink
                             href={`/marketplace/${p.id}`}
                             productPreview={p}
+                            warmInViewport={true}
+                            onClick={() => {
+                                saveFeedViewState(swrUrl, {
+                                    products: activeExtra.products,
+                                    page: activeExtra.page,
+                                    hasMore: activeExtra.hasMore,
+                                    scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+                                });
+                            }}
                             className="group flex flex-col gap-2 relative h-full w-full"
                             aria-label={`${toSentenceCase(p.title)} — ₵ ${formatPrice(p.price)}`}
                         >

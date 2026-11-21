@@ -51,6 +51,7 @@ export default function FeaturedSlider({ products = [] }) {
                         <InstantLink
                             href={`/marketplace/${product.id}`}
                             productPreview={product}
+                            warmInViewport={true}
                             className="min-w-[160px] w-[160px] sm:min-w-[175px] sm:w-[175px] md:min-w-[185px] md:w-[185px] lg:min-w-[195px] lg:w-[195px] group flex flex-col gap-2 relative h-full cursor-pointer shrink-0"
                         >
                             {/* 4:5 Aspect Ratio Image container with grey border */}
