@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { AlertTriangle, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import EmptyStateIllustration from '@/components/EmptyStateIllustration';
 
 function AuthCodeErrorContent() {
     const searchParams = useSearchParams();
@@ -15,10 +16,8 @@ function AuthCodeErrorContent() {
             <div className="w-full max-w-[440px] flex flex-col items-stretch space-y-8 font-display">
                 {/* Error Card */}
                 <div className="bg-white dark:bg-[#1a2d33] rounded-3xl p-8 shadow-xl shadow-sky-950/5 border border-slate-100 dark:border-slate-800 text-center flex flex-col items-center space-y-6">
-                    {/* Icon Circle */}
-                    <div className="w-16 h-16 bg-red-50 dark:bg-red-950/30 rounded-2xl flex items-center justify-center text-red-500 dark:text-red-400">
-                        <AlertTriangle size={32} />
-                    </div>
+                    {/* 3D Clay Illustration */}
+                    <EmptyStateIllustration name="authError" size="md" priority />
 
                     {/* Typography */}
                     <div className="space-y-2">

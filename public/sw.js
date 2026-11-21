@@ -1,6 +1,15 @@
 const STATIC_CACHE = 'kart-static-v2';
-const IMAGE_CACHE = 'kart-images-v6';
+const IMAGE_CACHE = 'kart-images-v7';
+const PRODUCT_IMAGE_CACHE = 'kart-product-images-v1';
 const API_CACHE = 'kart-api-v1';
+const MAX_PRODUCT_IMAGES = 160;
+
+const ALLOWED_IMAGE_HOSTS = new Set([
+  'ldenazbzeidskjbqjxwe.supabase.co',
+  'images.unsplash.com',
+  'lh3.googleusercontent.com',
+  'api.dicebear.com',
+]);
 
 const PRECACHE_ICON_ASSETS = [
   '/empty-states/wishlist.webp',
@@ -35,6 +44,25 @@ const PRECACHE_ICON_ASSETS = [
   '/categories/crafts.webp',
 ];
 
+async function trimCache(cacheName, maxEntries) {
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    if (keys.length <= maxEntries) return;
+    const excess = keys.slice(0, keys.length - maxEntries);
+    await Promise.all(excess.map((req) => cache.delete(req)));
+  } catch {
+    // ignore trim failures
+  }
+}
+
+function isCacheableRemoteImage(url, request) {
+  if (ALLOWED_IMAGE_HOSTS.has(url.hostname) || url.hostname.endsWith('.supabase.co')) {
+    return request.destination === 'image' || url.pathname.includes('/storage/v1/object/public/');
+  }
+  return false;
+}
+
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches
@@ -45,13 +73,14 @@ self.addEventListener('install', function (event) {
 });
 
 self.addEventListener('activate', function (event) {
+  const activeCaches = new Set([STATIC_CACHE, IMAGE_CACHE, PRODUCT_IMAGE_CACHE, API_CACHE]);
   event.waitUntil(
     caches
       .keys()
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== STATIC_CACHE && key !== IMAGE_CACHE && key !== API_CACHE)
+            .filter((key) => !activeCaches.has(key))
             .map((key) => caches.delete(key))
         )
       )
@@ -64,7 +93,27 @@ self.addEventListener('fetch', function (event) {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+
+  // Cross-origin product & avatar photos: serve from disk cache immediately, refresh in background.
+  if (url.origin !== self.location.origin) {
+    if (isCacheableRemoteImage(url, request)) {
+      event.respondWith(
+        caches.open(PRODUCT_IMAGE_CACHE).then(async (cache) => {
+          const cached = await cache.match(request);
+          const network = fetch(request)
+            .then((response) => {
+              if (response.ok || response.type === 'opaque') {
+                cache.put(request, response.clone()).then(() => trimCache(PRODUCT_IMAGE_CACHE, MAX_PRODUCT_IMAGES));
+              }
+              return response;
+            })
+            .catch(() => cached || Response.error());
+          return cached || network;
+        })
+      );
+    }
+    return;
+  }
 
   // Hashed build assets never change: serve straight from cache, fill on miss.
   if (url.pathname.startsWith('/_next/static/')) {
@@ -83,7 +132,26 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // Images: show the cached copy instantly, refresh in the background.
+  // Next.js optimized product/avatar images: bounded stale-while-revalidate disk cache.
+  if (url.pathname.startsWith('/_next/image')) {
+    event.respondWith(
+      caches.open(PRODUCT_IMAGE_CACHE).then(async (cache) => {
+        const cached = await cache.match(request);
+        const network = fetch(request)
+          .then((response) => {
+            if (response.ok) {
+              cache.put(request, response.clone()).then(() => trimCache(PRODUCT_IMAGE_CACHE, MAX_PRODUCT_IMAGES));
+            }
+            return response;
+          })
+          .catch(() => cached || Response.error());
+        return cached || network;
+      })
+    );
+    return;
+  }
+
+  // Local static images/icons: show cached copy instantly, refresh in background.
   if (request.destination === 'image') {
     event.respondWith(
       caches.open(IMAGE_CACHE).then(async (cache) => {
@@ -116,9 +184,6 @@ self.addEventListener('fetch', function (event) {
     );
     return;
   }
-
-  // Everything else (documents, RSC payloads, API) stays network-first so data
-  // never goes stale; HTTP caching already covers the repeat-visit case.
 });
 
 self.addEventListener('push', function (event) {
@@ -135,9 +200,6 @@ self.addEventListener('push', function (event) {
     const title = data.title || 'KART Notification';
     const notificationIcon = data.icon || data.data?.avatarUrl || data.data?.avatar_url || '/icon.png';
 
-    // Stacking Configuration:
-    // Omit 'tag' and 'renotify' so the browser does NOT replace, overwrite, or dismiss older notifications.
-    // Every notification will stack independently in the system notification center / tray.
     const options = {
       body: data.body || '',
       icon: notificationIcon,
@@ -176,7 +238,6 @@ self.addEventListener('notificationclick', function (event) {
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (windowClients) {
-      // Check if there is already a window open with this app
       for (let i = 0; i < windowClients.length; i++) {
         const client = windowClients[i];
         if (client.url.includes(self.location.origin) && 'focus' in client) {
@@ -187,7 +248,6 @@ self.addEventListener('notificationclick', function (event) {
           });
         }
       }
-      // If no window is open, open a new one
       if (clients.openWindow) {
         return clients.openWindow(targetUrl);
       }

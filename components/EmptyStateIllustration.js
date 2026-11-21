@@ -61,6 +61,10 @@ const ILLUSTRATIONS = {
     src: '/empty-states/offline.webp',
     alt: 'No internet connection illustration',
   },
+  authError: {
+    src: '/empty-states/auth-error.webp',
+    alt: 'Authentication failed illustration',
+  },
 };
 
 export const EMPTY_STATE_ASSET_PATHS = Object.values(ILLUSTRATIONS).map((item) => item.src);
