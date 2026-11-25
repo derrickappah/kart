@@ -15,7 +15,7 @@ export async function POST(req) {
     }
 
     const body = await req.json();
-    const { user_id, title, message, related_order_id, type, url, data, force } = body;
+    const { user_id, sender_id, title, message, related_order_id, type, url, data, force } = body;
 
     if (!user_id || !title || !message) {
       return NextResponse.json({ error: 'Missing required parameters: user_id, title, message' }, { status: 400 });
@@ -39,6 +39,7 @@ export async function POST(req) {
     // Trigger push notification delivery
     const result = await triggerPushNotification(user_id, title, message, related_order_id, {
       type: type || 'order',
+      senderId: sender_id || data?.sender_id || null,
       url: url || null,
       data: data || {},
       force: force || (user && user.id === user_id) // Allow test pushes to same user to bypass category toggles

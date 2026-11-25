@@ -1,11 +1,12 @@
 import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
 import { triggerPushNotification, createNotification } from '@/lib/notifications';
+import { isBlockedBetween } from '@/lib/userBlocks';
 import { isAudioUrl, isVideoUrl, isImageUrl } from '@/utils/mediaUtils';
 import { NextResponse } from 'next/server';
 
 export async function POST(req) {
   try {
-    const supabase = await createClient();
+    const supabase = await createClient(req);
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user) {
@@ -40,6 +41,12 @@ export async function POST(req) {
     const recipientId = participants.find(p => p !== user.id);
     if (!recipientId) {
       return NextResponse.json({ success: true, message: 'No other participant to notify' });
+    }
+
+    // Enforce user_blocks: prevent messaging notifications if either user blocked the other
+    const blocked = await isBlockedBetween(adminClient, user.id, recipientId);
+    if (blocked) {
+      return NextResponse.json({ error: 'You cannot message this user.' }, { status: 403 });
     }
 
     // 2. Fetch sender profile display name and avatar photo

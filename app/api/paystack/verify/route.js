@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
 import { verifyTransaction } from '@/lib/paystack';
 import { createNotifications } from '@/lib/notifications';
+import { handleLatePaymentForCancelledOrder } from '@/lib/latePaymentRefund';
 
 export async function POST(request) {
   try {
@@ -43,6 +44,8 @@ export async function POST(request) {
       });
     }
 
+    const isAlreadyCancelled = order.status?.toLowerCase() === 'cancelled';
+
     // Verify transaction with Paystack
     console.log('[Verify] Verifying transaction with Paystack:', reference);
     let verification;
@@ -56,6 +59,13 @@ export async function POST(request) {
       });
     } catch (verifyError) {
       console.error('[Verify] Paystack verification failed:', verifyError);
+      if (isAlreadyCancelled) {
+        return NextResponse.json({
+          success: false,
+          error: 'Order has been cancelled.',
+          currentStatus: 'Cancelled',
+        }, { status: 400 });
+      }
       return NextResponse.json({
         success: false,
         message: 'Failed to verify with Paystack: ' + verifyError.message,
@@ -64,6 +74,13 @@ export async function POST(request) {
 
     if (verification.data.status !== 'success') {
       console.log('[Verify] Payment not successful, status:', verification.data.status);
+      if (isAlreadyCancelled) {
+        return NextResponse.json({
+          success: false,
+          error: 'Order has been cancelled.',
+          currentStatus: 'Cancelled',
+        }, { status: 400 });
+      }
       return NextResponse.json({
         success: false,
         message: 'Payment not successful',
@@ -113,6 +130,25 @@ export async function POST(request) {
 
     // Use service role client for system updates to bypass RLS
     const adminSupabase = createServiceRoleClient();
+
+    // If order was already cancelled before payment completed, refund late payment safely to buyer wallet
+    if (isAlreadyCancelled) {
+      await handleLatePaymentForCancelledOrder({
+        adminSupabase,
+        order,
+        reference,
+        paystackTransactionId: verification.data.id,
+        paidAmount: paidAmountGHS,
+        source: 'paystack_verify',
+      });
+
+      return NextResponse.json({
+        success: false,
+        refunded: true,
+        error: 'This order was cancelled. Your payment has been refunded to your Kart wallet.',
+        currentStatus: 'Cancelled',
+      }, { status: 400 });
+    }
 
     // Update payment_reference if it was null
     if (!order.payment_reference) {
@@ -238,12 +274,37 @@ export async function POST(request) {
         message: 'Payment verified and order updated',
       });
     } else {
-      // Order is not pending - might have been processed already
-      console.log('[Verify] Order is not pending, current status:', order.status);
+      // Order is not pending - re-fetch live status in case of concurrent cancellation or webhook processing
+      const { data: latestOrder } = await adminSupabase
+        .from('orders')
+        .select('id, buyer_id, currency, status, escrow_status, paystack_transaction_id')
+        .eq('id', order.id)
+        .maybeSingle();
+
+      const liveStatus = latestOrder?.status || order.status;
+      if (liveStatus?.toLowerCase() === 'cancelled') {
+        await handleLatePaymentForCancelledOrder({
+          adminSupabase,
+          order: latestOrder || order,
+          reference,
+          paystackTransactionId: verification.data.id,
+          paidAmount: paidAmountGHS,
+          source: 'paystack_verify_race',
+        });
+
+        return NextResponse.json({
+          success: false,
+          refunded: true,
+          error: 'This order was cancelled. Your payment has been refunded to your Kart wallet.',
+          currentStatus: 'Cancelled',
+        }, { status: 400 });
+      }
+
+      console.log('[Verify] Order is not pending, current status:', liveStatus);
       return NextResponse.json({
-        success: order.status === 'Paid', // Only success if already paid
-        message: order.status === 'Paid' ? 'Order already paid' : `Order status is ${order.status}, cannot verify payment`,
-        currentStatus: order.status,
+        success: liveStatus === 'Paid', // Only success if already paid
+        message: liveStatus === 'Paid' ? 'Order already paid' : `Order status is ${liveStatus}, cannot verify payment`,
+        currentStatus: liveStatus,
       });
     }
   } catch (error) {

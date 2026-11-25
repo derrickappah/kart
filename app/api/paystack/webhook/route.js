@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
 import { verifyTransaction } from '@/lib/paystack';
 import { createNotification, createNotifications } from '@/lib/notifications';
+import { handleLatePaymentForCancelledOrder } from '@/lib/latePaymentRefund';
 import crypto from 'crypto';
 import { logWebhook } from '@/lib/webhookLogger';
 
@@ -530,13 +531,46 @@ export async function POST(request) {
                 return NextResponse.json({ error: 'Resource not found' }, { status: 404 });
             }
 
+            // Validate currency and paid amount against order total
+            const paidCurrency = verification.data.currency;
+            const expectedCurrency = order.currency || 'GHS';
+            const paidAmountGHS = verification.data.amount / 100;
+            const expectedAmount = parseFloat(order.total_amount);
+
+            if (!paidCurrency || paidCurrency.toUpperCase() !== expectedCurrency.toUpperCase()) {
+                console.error('[Webhook] Order currency mismatch. Expected:', expectedCurrency, 'Got:', paidCurrency);
+                return NextResponse.json({ error: 'Payment currency mismatch' }, { status: 400 });
+            }
+
+            if (Math.abs(paidAmountGHS - expectedAmount) > 0.01) {
+                console.error('[Webhook] Order amount mismatch. Paid:', paidAmountGHS, 'Expected:', expectedAmount);
+                return NextResponse.json({ error: 'Payment amount mismatch' }, { status: 400 });
+            }
+
+            // If order was already cancelled before payment arrived, safely refund buyer wallet
+            if (order.status?.toLowerCase() === 'cancelled') {
+                await handleLatePaymentForCancelledOrder({
+                    adminSupabase,
+                    order,
+                    reference,
+                    paystackTransactionId: verification.data.id,
+                    paidAmount: paidAmountGHS,
+                    source: 'paystack_webhook',
+                });
+                logWebhook({ event: 'order_late_payment_refunded', reference, orderId: order.id, amount: paidAmountGHS });
+                return NextResponse.json(
+                    { message: 'Late payment for cancelled order refunded to buyer wallet' },
+                    { status: 200 }
+                );
+            }
+
             // Only process if order is still pending
             if (order.status !== 'Pending') {
                 return NextResponse.json({ message: 'Order already processed' }, { status: 200 });
             }
 
-            // Update order status to Paid
-            await adminSupabase
+            // Atomically update order status from Pending -> Paid to prevent races with cancellation or /verify
+            const { data: updatedOrder, error: orderUpdateError } = await adminSupabase
                 .from('orders')
                 .update({
                     status: 'Paid',
@@ -544,7 +578,41 @@ export async function POST(request) {
                     escrow_status: 'Held',
                     updated_at: new Date().toISOString(),
                 })
-                .eq('id', order.id);
+                .eq('id', order.id)
+                .eq('status', 'Pending')
+                .select('id')
+                .maybeSingle();
+
+            if (orderUpdateError) {
+                console.error('[Webhook] Error atomically updating order to Paid:', orderUpdateError);
+                return NextResponse.json({ error: 'Failed to update order' }, { status: 500 });
+            }
+
+            if (!updatedOrder) {
+                const { data: latestOrder } = await adminSupabase
+                    .from('orders')
+                    .select('id, buyer_id, currency, status, escrow_status, paystack_transaction_id')
+                    .eq('id', order.id)
+                    .maybeSingle();
+
+                if (latestOrder?.status?.toLowerCase() === 'cancelled') {
+                    await handleLatePaymentForCancelledOrder({
+                        adminSupabase,
+                        order: latestOrder,
+                        reference,
+                        paystackTransactionId: verification.data.id,
+                        paidAmount: paidAmountGHS,
+                        source: 'paystack_webhook_race',
+                    });
+                    logWebhook({ event: 'order_late_payment_refunded_race', reference, orderId: order.id, amount: paidAmountGHS });
+                    return NextResponse.json(
+                        { message: 'Late payment for cancelled order refunded to buyer wallet' },
+                        { status: 200 }
+                    );
+                }
+
+                return NextResponse.json({ message: 'Order already processed' }, { status: 200 });
+            }
 
             // Update product stock
             if (order.product && order.product.stock_quantity !== null) {

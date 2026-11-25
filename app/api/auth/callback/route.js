@@ -1,7 +1,13 @@
+import crypto from 'crypto'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { ensureUserProfile } from '@/utils/ensureProfile'
+import { createServiceRoleClient } from '@/utils/supabase/server'
+
+const MOBILE_OAUTH_COOKIE = 'kart_mobile_oauth'
+const PKCE_CHALLENGE_RE = /^[A-Za-z0-9_-]{43,128}$/
+const MOBILE_AUTH_CODE_TTL_MS = 2 * 60 * 1000 // 2 minutes
 
 function sanitizeNext(next) {
     if (
@@ -25,8 +31,67 @@ function escapeHtmlAttribute(value) {
         .replace(/>/g, '&gt;')
 }
 
+function parseMobileOAuthCookie(rawValue) {
+    if (!rawValue) return null
+    try {
+        const parsed = JSON.parse(rawValue)
+        if (parsed && typeof parsed === 'object') {
+            return {
+                return_to_app: Boolean(parsed.return_to_app),
+                code_challenge:
+                    typeof parsed.code_challenge === 'string' && PKCE_CHALLENGE_RE.test(parsed.code_challenge)
+                        ? parsed.code_challenge
+                        : null,
+                state:
+                    typeof parsed.state === 'string' && parsed.state.length <= 512
+                        ? parsed.state
+                        : null,
+            }
+        }
+    } catch {
+        // Ignore malformed cookie
+    }
+    return null
+}
+
+function createMobileCallbackRedirect(paramsObj, cookiesToApply = []) {
+    const appParams = new URLSearchParams()
+    Object.entries(paramsObj).forEach(([key, value]) => {
+        if (value !== null && value !== undefined && value !== '') {
+            appParams.set(key, String(value))
+        }
+    })
+    const query = appParams.toString()
+    const deepLinkUrl = query ? `kart-app://auth-callback?${query}` : 'kart-app://auth-callback'
+
+    const response = new NextResponse(null, {
+        status: 302,
+        headers: {
+            Location: deepLinkUrl,
+            'Cache-Control': 'no-store',
+        },
+    })
+
+    cookiesToApply.forEach(({ name, value, options }) => {
+        response.cookies.set(name, value, options)
+    })
+
+    response.cookies.set(MOBILE_OAUTH_COOKIE, '', {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/api/auth/callback',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 0,
+    })
+
+    return response
+}
+
 export async function GET(request) {
     const { searchParams, origin } = new URL(request.url)
+    const cookieStore = await cookies()
+    const mobileCookie = parseMobileOAuthCookie(cookieStore.get(MOBILE_OAUTH_COOKIE)?.value)
+
     const code = searchParams.get('code')
     const token_hash = searchParams.get('token_hash')
     const type = searchParams.get('type')
@@ -35,20 +100,37 @@ export async function GET(request) {
     const rawNext = (searchParams.get('next') || '').trim()
     const ref = (searchParams.get('ref') || '').trim()
     const returnToApp =
+        Boolean(mobileCookie?.return_to_app) ||
         searchParams.get('return_to_app') === 'true' ||
         rawNext === 'app' ||
         rawNext.includes('payment-redirect')
     const safeNext = sanitizeNext(rawNext)
 
+    const queryChallenge = (searchParams.get('mobile_challenge') || searchParams.get('code_challenge') || '').trim()
+    const mobileCodeChallenge =
+        mobileCookie?.code_challenge ||
+        (queryChallenge && PKCE_CHALLENGE_RE.test(queryChallenge) ? queryChallenge : null)
+
+    const queryMobileState = (searchParams.get('mobile_state') || '').trim()
+    const mobileState =
+        mobileCookie?.state ||
+        (queryMobileState && queryMobileState.length <= 512 ? queryMobileState : null)
+
     const redirectBase = origin
     const targetUrl = `${redirectBase}${safeNext}`
 
     if (oauthError && !code && !(token_hash && type)) {
-        const loginUrl = new URL('/login', origin)
         const friendlyError =
             oauthError === 'access_denied'
                 ? 'Google sign-in was cancelled.'
                 : oauthErrorDesc || oauthError
+        if (returnToApp) {
+            return createMobileCallbackRedirect({
+                error: friendlyError,
+                state: mobileState,
+            })
+        }
+        const loginUrl = new URL('/login', origin)
         loginUrl.searchParams.set('error', friendlyError)
         if (safeNext !== '/') {
             loginUrl.searchParams.set('next', safeNext)
@@ -57,7 +139,6 @@ export async function GET(request) {
     }
 
     if (code || (token_hash && type)) {
-        const cookieStore = await cookies()
         const cookiesToApply = []
 
         const supabase = createServerClient(
@@ -113,6 +194,12 @@ export async function GET(request) {
 
         if (sessionError) {
             console.error('Auth verification error:', sessionError.message, 'Status:', sessionError.status)
+            if (returnToApp) {
+                return createMobileCallbackRedirect({
+                    error: sessionError.message || 'Authentication failed',
+                    state: mobileState,
+                })
+            }
             return NextResponse.redirect(`${origin}/auth/auth-code-error?error=${encodeURIComponent(sessionError.message)}&status=${sessionError.status}`)
         } else {
             console.log('Auth verification Success!')
@@ -128,6 +215,12 @@ export async function GET(request) {
 
             if (banned) {
                 await supabase.auth.signOut()
+                if (returnToApp) {
+                    return createMobileCallbackRedirect(
+                        { error: 'banned', state: mobileState },
+                        cookiesToApply
+                    )
+                }
                 const bannedResponse = NextResponse.redirect(`${origin}/login?error=banned`)
                 cookiesToApply.forEach(({ name, value, options }) => {
                     bannedResponse.cookies.set(name, value, options)
@@ -135,25 +228,61 @@ export async function GET(request) {
                 return bannedResponse
             }
 
-            // Short-Token Handoff: only pass the refresh_token to avoid URL length issues
+            // Mobile PKCE Auth-Code Handoff: issue a single-use short-lived auth_code
+            // and never expose access_token or refresh_token in redirect URLs.
             if (returnToApp) {
-                const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || origin).replace(/\/+$/, '')
-                const { refresh_token } = sessionData.session
+                try {
+                    const adminSupabase = createServiceRoleClient()
+                    const authCode = crypto.randomBytes(32).toString('base64url')
+                    const codeHash = crypto.createHash('sha256').update(authCode).digest('hex')
+                    const expiresAt = new Date(Date.now() + MOBILE_AUTH_CODE_TTL_MS).toISOString()
 
-                const appRedirectParams = new URLSearchParams({
-                    path: 'auth-tokens',
-                    refresh_token,
-                })
-                if (safeNext !== '/') {
-                    appRedirectParams.set('next', safeNext)
+                    const { error: insertError } = await adminSupabase
+                        .from('mobile_auth_codes')
+                        .insert({
+                            code_hash: codeHash,
+                            code_challenge: mobileCodeChallenge,
+                            code_challenge_method: 'S256',
+                            state: mobileState,
+                            access_token: sessionData.session.access_token,
+                            refresh_token: sessionData.session.refresh_token,
+                            user_id: user.id,
+                            user_email: user.email || null,
+                            expires_at: expiresAt,
+                            used_at: null,
+                        })
+
+                    if (insertError) {
+                        console.error('[Auth Callback] Failed to store mobile auth code:', insertError)
+                        return createMobileCallbackRedirect(
+                            { error: 'auth_code_issue_failed', state: mobileState },
+                            cookiesToApply
+                        )
+                    }
+
+                    // Best-effort cleanup of stale expired codes
+                    adminSupabase
+                        .from('mobile_auth_codes')
+                        .delete()
+                        .lt('expires_at', new Date().toISOString())
+                        .then(() => {})
+                        .catch(() => {})
+
+                    return createMobileCallbackRedirect(
+                        {
+                            code: authCode,
+                            state: mobileState,
+                            ...(safeNext !== '/' ? { next: safeNext } : {}),
+                        },
+                        cookiesToApply
+                    )
+                } catch (mobileErr) {
+                    console.error('[Auth Callback] Mobile auth code handoff error:', mobileErr)
+                    return createMobileCallbackRedirect(
+                        { error: 'auth_code_issue_failed', state: mobileState },
+                        cookiesToApply
+                    )
                 }
-
-                const appRedirectUrl = `${siteUrl}/api/payment-redirect?${appRedirectParams.toString()}`
-                const newResponse = NextResponse.redirect(appRedirectUrl)
-                cookiesToApply.forEach(({ name, value, options }) => {
-                    newResponse.cookies.set(name, value, options)
-                })
-                return newResponse
             }
 
             // Normal web flow: Return HTML with client-side redirect to prevent cookie race condition

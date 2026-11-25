@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
 import { createNotification } from '@/lib/notifications';
+import { isBlockedBetween } from '@/lib/userBlocks';
 
 export async function POST(request) {
     try {
-        const supabase = await createClient();
+        const supabase = await createClient(request);
         const { data: { user }, error: authError } = await supabase.auth.getUser();
 
         if (authError || !user) {
@@ -20,6 +21,15 @@ export async function POST(request) {
 
         if (user.id === followingId) {
             return NextResponse.json({ error: 'You cannot follow yourself' }, { status: 400 });
+        }
+
+        const adminSupabase = createServiceRoleClient();
+        const blocked = await isBlockedBetween(adminSupabase, user.id, followingId);
+        if (blocked) {
+            return NextResponse.json(
+                { error: 'You cannot follow this user.' },
+                { status: 403 }
+            );
         }
 
         // Check if follow record already exists
@@ -76,7 +86,6 @@ export async function POST(request) {
 
             // Send notification to the followed user & trigger push
             try {
-                const adminSupabase = createServiceRoleClient();
                 const { data: followerProfile } = await adminSupabase
                     .from('profiles')
                     .select('display_name, username, avatar_url')
@@ -91,6 +100,7 @@ export async function POST(request) {
                     title: 'New Follower',
                     message: `${followerName} started following you.`,
                     options: {
+                        senderId: user.id,
                         icon: followerProfile?.avatar_url || '/icon.png',
                         avatarUrl: followerProfile?.avatar_url,
                         url: `/profile/${user.id}`
