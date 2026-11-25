@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
 import { Resend } from 'resend';
@@ -7,7 +8,7 @@ export async function POST(request) {
         const apiKey = process.env.RESEND_API_KEY;
         const resend = apiKey ? new Resend(apiKey) : null;
 
-        const supabase = await createClient();
+        const supabase = await createClient(request);
         const { data: { user } } = await supabase.auth.getUser();
 
         if (!user) {
@@ -40,8 +41,20 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Only the buyer can request a verification code' }, { status: 403 });
         }
 
-        // Generate 6-digit OTP
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        if (order.status !== 'Paid' && order.status !== 'Shipped') {
+            return NextResponse.json(
+                { error: `Order must be Paid or Shipped to request a delivery code. Current status: ${order.status}` },
+                { status: 400 }
+            );
+        }
+
+        const recipientEmail = order.buyer?.email || user.email;
+        if (!recipientEmail) {
+            return NextResponse.json({ error: 'No email address found for your account.' }, { status: 400 });
+        }
+
+        // Generate cryptographically secure 6-digit OTP
+        const otp = crypto.randomInt(100000, 1000000).toString();
         const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString(); // 10 minutes expiry
 
         // Use service role client for update
@@ -61,54 +74,52 @@ export async function POST(request) {
         }
 
         // Send Email via Resend
-        if (resend) {
-            console.log('Attempting to send OTP email to:', order.buyer.email);
-            try {
-                const { data, error: emailError } = await resend.emails.send({
-                    // Use verified domain kart.cx
-                    from: 'Kart <noreply@kart.cx>',
-                    to: [order.buyer.email],
-                    subject: 'Verify your order delivery - Kart',
-                    html: `
-                        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 20px;">
-                            <p style="color: #333; font-size: 15px; margin: 0 0 16px;">Hi there,</p>
-                            <p style="color: #333; font-size: 15px; margin: 0 0 16px;">Here's your delivery verification code for order <strong>#${order.id.slice(0, 8)}</strong>:</p>
-                            <div style="background: #f5f5f5; padding: 20px; text-align: center; margin: 20px 0; border-radius: 6px;">
-                                <span style="font-size: 32px; font-weight: 700; letter-spacing: 6px; color: #111;">${otp}</span>
-                            </div>
-                            <p style="color: #555; font-size: 14px; margin: 0 0 8px;">This code expires in 10 minutes.</p>
-                            <p style="color: #888; font-size: 13px; margin: 0;">If you didn't request this, you can safely ignore this email.</p>
-                            <p style="color: #aaa; font-size: 12px; margin: 32px 0 0; border-top: 1px solid #eee; padding-top: 16px;">Kart</p>
-                        </div>
-                    `,
-                });
+        if (!resend) {
+            console.error('Resend instance is null. RESEND_API_KEY is missing.');
+            return NextResponse.json(
+                { error: 'Email service is not configured. Please use your Delivery PIN or QR handover.' },
+                { status: 503 }
+            );
+        }
 
-                if (emailError) {
-                    console.error('Resend API Error:', emailError);
-                    if (process.env.NODE_ENV === 'development') {
-                        return NextResponse.json({
-                            error: 'Resend Error: ' + emailError.message,
-                            details: emailError
-                        }, { status: 400 });
-                    }
-                } else {
-                    console.log('Email sent successfully:', data);
-                }
-            } catch (err) {
-                console.error('Failed to send email:', err);
-                if (process.env.NODE_ENV === 'development') {
-                    return NextResponse.json({ 
-                        error: 'Mail Client Error: ' + err.message
-                    }, { status: 500 });
-                }
+        console.log('Attempting to send OTP email to:', recipientEmail);
+        try {
+            const { data, error: emailError } = await resend.emails.send({
+                // Use verified domain kart.cx
+                from: 'Kart <noreply@kart.cx>',
+                to: [recipientEmail],
+                subject: 'Verify your order delivery - Kart',
+                html: `
+                    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 20px;">
+                        <p style="color: #333; font-size: 15px; margin: 0 0 16px;">Hi there,</p>
+                        <p style="color: #333; font-size: 15px; margin: 0 0 16px;">Here's your delivery verification code for order <strong>#${order.id.slice(0, 8)}</strong>:</p>
+                        <div style="background: #f5f5f5; padding: 20px; text-align: center; margin: 20px 0; border-radius: 6px;">
+                            <span style="font-size: 32px; font-weight: 700; letter-spacing: 6px; color: #111;">${otp}</span>
+                        </div>
+                        <p style="color: #555; font-size: 14px; margin: 0 0 8px;">This code expires in 10 minutes.</p>
+                        <p style="color: #888; font-size: 13px; margin: 0;">If you didn't request this, you can safely ignore this email.</p>
+                        <p style="color: #aaa; font-size: 12px; margin: 32px 0 0; border-top: 1px solid #eee; padding-top: 16px;">Kart</p>
+                    </div>
+                `,
+            });
+
+            if (emailError) {
+                console.error('Resend API Error:', emailError);
+                return NextResponse.json(
+                    {
+                        error: emailError.message || 'Failed to send delivery verification email.',
+                        details: process.env.NODE_ENV === 'development' ? emailError : undefined,
+                    },
+                    { status: 502 }
+                );
             }
-        } else {
-            console.warn('Resend instance is null. Check RESEND_API_KEY environment variable.');
-            if (process.env.NODE_ENV === 'development') {
-                return NextResponse.json({ 
-                    error: 'RESEND_API_KEY is missing. Please configure email service.'
-                }, { status: 500 });
-            }
+            console.log('Email sent successfully:', data);
+        } catch (err) {
+            console.error('Failed to send email:', err);
+            return NextResponse.json(
+                { error: err.message || 'Failed to send delivery verification email.' },
+                { status: 502 }
+            );
         }
 
         // Record in history
@@ -121,7 +132,9 @@ export async function POST(request) {
         });
 
         return NextResponse.json({
+            ok: true,
             success: true,
+            expiresAt,
             message: 'Delivery verification code dispatched to email'
         });
 

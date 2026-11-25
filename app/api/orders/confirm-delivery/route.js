@@ -31,13 +31,17 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
         }
 
-        const { orderId, method, pin, otp, verificationCode, qrToken } = body || {};
+        const { orderId, method, pin, otp, verificationCode, code, qrToken } = body || {};
 
         if (!orderId || typeof orderId !== 'string') {
             return NextResponse.json({ error: 'Order ID is required' }, { status: 400 });
         }
 
-        // Resolve verification method while remaining backwards-compatible with `{ orderId, verificationCode }`
+        // Resolve verification method:
+        // - Explicit `method` ('pin' | 'otp' | 'qr') is honored strictly.
+        // - If `method` is omitted and `qrToken` is provided -> 'qr'.
+        // - If `method` is omitted and `otp` is provided -> 'otp'.
+        // - If `method` is omitted with `verificationCode`/`pin`/`code` -> 'auto' (checks active OTP first, then Delivery PIN).
         let resolvedMethod;
         if (method !== undefined && method !== null && method !== '') {
             const normalized = String(method).trim().toLowerCase();
@@ -53,7 +57,7 @@ export async function POST(request) {
         } else if (otp) {
             resolvedMethod = 'otp';
         } else {
-            resolvedMethod = 'pin';
+            resolvedMethod = 'auto';
         }
 
         const adminSupabase = createServiceRoleClient();
@@ -79,11 +83,89 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Only the buyer can confirm delivery' }, { status: 403 });
         }
 
+        let effectiveMethod = resolvedMethod;
+
         // Verify credentials according to method
-        if (resolvedMethod === 'pin') {
-            const pinValue = typeof (pin ?? verificationCode) === 'string'
-                ? String(pin ?? verificationCode).trim()
-                : '';
+        if (resolvedMethod === 'auto') {
+            const rawCode = pin ?? verificationCode ?? code;
+            const codeValue = rawCode !== undefined && rawCode !== null ? String(rawCode).trim() : '';
+
+            if (!codeValue) {
+                return NextResponse.json({ error: 'Delivery PIN or OTP code is required' }, { status: 400 });
+            }
+
+            if (order.status !== 'Paid' && order.status !== 'Shipped') {
+                return NextResponse.json(
+                    { error: `Order must be Paid or Shipped to confirm delivery. Current status: ${order.status}` },
+                    { status: 400 }
+                );
+            }
+
+            const currentAttempts = order.delivery_otp_attempts || 0;
+            if (currentAttempts >= MAX_ATTEMPTS) {
+                return NextResponse.json({
+                    error: 'Too many incorrect attempts. Please request a new code or contact support.'
+                }, { status: 429 });
+            }
+
+            const hasStoredOtp = Boolean(order.delivery_verification_otp && order.delivery_verification_expires_at);
+            const otpIsActive =
+                hasStoredOtp && new Date(order.delivery_verification_expires_at).getTime() > Date.now();
+
+            // 1. Check active one-time email OTP first
+            let verified = false;
+            if (otpIsActive && constantTimeEqual(codeValue, String(order.delivery_verification_otp))) {
+                verified = true;
+                effectiveMethod = 'otp';
+            }
+
+            // 2. Otherwise check buyer's configured Delivery PIN
+            let hasPinHash = false;
+            if (!verified) {
+                const { data: buyerProfile } = await adminSupabase
+                    .from('profiles')
+                    .select('delivery_pin_hash')
+                    .eq('id', user.id)
+                    .maybeSingle();
+
+                hasPinHash = Boolean(buyerProfile?.delivery_pin_hash);
+                if (hasPinHash) {
+                    const pinMatch = await bcrypt.compare(codeValue, buyerProfile.delivery_pin_hash);
+                    if (pinMatch) {
+                        verified = true;
+                        effectiveMethod = 'pin';
+                    }
+                }
+            }
+
+            if (!verified) {
+                if (!otpIsActive && !hasPinHash) {
+                    if (hasStoredOtp) {
+                        return NextResponse.json(
+                            { error: 'Delivery OTP has expired. Please request a new code.' },
+                            { status: 400 }
+                        );
+                    }
+                    return NextResponse.json(
+                        { error: 'Delivery PIN is not set and no active delivery OTP was found. Set a delivery PIN in settings or request a one-time code.' },
+                        { status: 400 }
+                    );
+                }
+
+                await adminSupabase
+                    .from('orders')
+                    .update({ delivery_otp_attempts: currentAttempts + 1 })
+                    .eq('id', orderId);
+
+                const remaining = MAX_ATTEMPTS - currentAttempts - 1;
+                const label = otpIsActive && !hasPinHash ? 'delivery OTP' : (!otpIsActive && hasPinHash ? 'delivery PIN' : 'delivery PIN or OTP');
+                return NextResponse.json({
+                    error: `Incorrect ${label}. ${remaining} attempt${remaining !== 1 ? 's' : ''} remaining.`
+                }, { status: 400 });
+            }
+        } else if (resolvedMethod === 'pin') {
+            const rawPin = pin ?? verificationCode ?? code;
+            const pinValue = rawPin !== undefined && rawPin !== null ? String(rawPin).trim() : '';
 
             if (!pinValue) {
                 return NextResponse.json({ error: 'Delivery PIN is required' }, { status: 400 });
@@ -129,9 +211,8 @@ export async function POST(request) {
                 }, { status: 400 });
             }
         } else if (resolvedMethod === 'otp') {
-            const otpValue = typeof (otp ?? verificationCode) === 'string'
-                ? String(otp ?? verificationCode).trim()
-                : '';
+            const rawOtp = otp ?? verificationCode ?? code;
+            const otpValue = rawOtp !== undefined && rawOtp !== null ? String(rawOtp).trim() : '';
 
             if (!otpValue) {
                 return NextResponse.json({ error: 'Delivery OTP is required' }, { status: 400 });
@@ -387,7 +468,7 @@ export async function POST(request) {
                             status: 'Completed',
                             reference: order.id,
                             description: 'Escrow Released',
-                            admin_notes: `Escrow released automatically upon delivery confirmation (${resolvedMethod})`,
+                            admin_notes: `Escrow released automatically upon delivery confirmation (${effectiveMethod})`,
                         });
 
                         await createNotification(adminSupabase, {
@@ -412,7 +493,7 @@ export async function POST(request) {
                 old_status: order.status,
                 new_status: 'Delivered',
                 changed_by: user.id,
-                notes: `Delivery confirmed by buyer (${resolvedMethod})`,
+                notes: `Delivery confirmed by buyer (${effectiveMethod})`,
             });
 
         if (historyError) {

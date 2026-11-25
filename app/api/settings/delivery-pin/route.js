@@ -4,15 +4,25 @@ import bcrypt from 'bcryptjs';
 
 export async function POST(request) {
   try {
-    const supabase = await createClient();
+    const supabase = await createClient(request);
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { currentPin, newPin } = body;
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 });
+    }
+
+    // Accept both web ({ currentPin, newPin }) and mobile ({ pin } / { current_pin, new_pin }) field names
+    const rawNewPin = body?.newPin ?? body?.pin ?? body?.new_pin ?? body?.deliveryPin;
+    const rawCurrentPin = body?.currentPin ?? body?.current_pin ?? body?.oldPin ?? body?.old_pin;
+    const newPin = rawNewPin !== undefined && rawNewPin !== null ? String(rawNewPin).trim() : '';
+    const currentPin = rawCurrentPin !== undefined && rawCurrentPin !== null ? String(rawCurrentPin).trim() : '';
 
     if (!newPin) {
       return NextResponse.json(
@@ -21,9 +31,9 @@ export async function POST(request) {
       );
     }
 
-    if (!/^\d{6}$/.test(newPin)) {
+    if (!/^\d{4,6}$/.test(newPin)) {
       return NextResponse.json(
-        { error: 'PIN must be exactly 6 digits (0-9)' },
+        { error: 'PIN must be 4 to 6 digits (0-9)' },
         { status: 400 }
       );
     }
@@ -85,7 +95,9 @@ export async function POST(request) {
     }
 
     return NextResponse.json({
+      ok: true,
       success: true,
+      hasPin: true,
       message: profile?.delivery_pin_hash
         ? 'Delivery PIN updated successfully'
         : 'Delivery PIN configured successfully',
