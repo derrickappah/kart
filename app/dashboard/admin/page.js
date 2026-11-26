@@ -43,57 +43,71 @@ export default async function AdminDashboard() {
     let volumeData = [];
     let dbError = null;
 
+    let totalRevenue = 0;
+    let totalVolume = 0;
+
     try {
+        const sixMonthsAgo = new Date();
+        sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+        const sixMonthsAgoIso = sixMonthsAgo.toISOString();
+
         const [
-            { count: fetchedUserCount },
-            { count: fetchedProductCount },
-            { count: fetchedOrderCount },
-            { count: fetchedActiveSubscriptions },
-            { count: fetchedPendingVerifications },
-            { count: fetchedPendingReports },
-            { count: fetchedPendingRefunds },
+            { data: kpis, error: kpiErr },
             { data: fetchedRecentUsers },
             { data: fetchedRecentListings },
             { data: fetchedRecentOrders },
             { data: fetchedRecentSubscriptions },
-            { data: fetchedRevenueData },
             { data: fetchedVolumeData }
         ] = await Promise.all([
-            adminSupabase.from('profiles').select('id', { count: 'exact', head: true }),
-            adminSupabase.from('products').select('id', { count: 'exact', head: true }),
-            adminSupabase.from('orders').select('id', { count: 'exact', head: true }),
-            adminSupabase.from('subscriptions').select('id', { count: 'exact', head: true }).eq('status', 'Active'),
-            adminSupabase.from('verification_requests').select('id', { count: 'exact', head: true }).eq('status', 'Pending'),
-            adminSupabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'Pending'),
-            adminSupabase.from('orders').select('id', { count: 'exact', head: true }).eq('refund_status', 'Requested'),
+            adminSupabase.rpc('get_admin_dashboard_kpis'),
             adminSupabase.from('profiles').select('id, display_name, created_at, email').order('created_at', { ascending: false }).limit(3),
             adminSupabase.from('products').select('id, title, created_at, seller:profiles!seller_id(email)').order('created_at', { ascending: false }).limit(5),
             adminSupabase.from('orders').select('id, created_at, product:products(title), buyer:profiles!orders_buyer_id_profiles_fkey(email)').order('created_at', { ascending: false }).limit(3),
             adminSupabase.from('subscriptions').select('id, created_at, plan:subscription_plans(name), user:profiles!user_id(email)').order('created_at', { ascending: false }).limit(5),
-            adminSupabase.from('orders').select('total_amount').in('status', ['Paid', 'Delivered', 'Completed']),
-            adminSupabase.from('orders').select('total_amount, created_at')
+            adminSupabase.from('orders').select('total_amount, created_at').gte('created_at', sixMonthsAgoIso).order('created_at', { ascending: false }).limit(1000)
         ]);
 
-        userCount = fetchedUserCount || 0;
-        productCount = fetchedProductCount || 0;
-        orderCount = fetchedOrderCount || 0;
-        activeSubscriptions = fetchedActiveSubscriptions || 0;
-        pendingVerifications = fetchedPendingVerifications || 0;
-        pendingReports = fetchedPendingReports || 0;
-        pendingRefunds = fetchedPendingRefunds || 0;
+        if (!kpiErr && kpis) {
+            userCount = Number(kpis.users?.total || 0);
+            productCount = Number(kpis.products?.total || 0);
+            orderCount = Number(kpis.orders?.total || 0);
+            activeSubscriptions = Number(kpis.subscriptions?.active || 0);
+            pendingVerifications = Number(kpis.verifications?.pending || 0);
+            pendingReports = Number(kpis.reports?.pending || 0);
+            pendingRefunds = Number(kpis.orders?.pendingRefunds || 0);
+            totalRevenue = Number(kpis.orders?.totalRevenue || 0);
+            totalVolume = Number(kpis.orders?.totalVolume || 0);
+        } else {
+            const [uRes, pRes, oRes, sRes, vRes, rRes, rfRes] = await Promise.all([
+                adminSupabase.from('profiles').select('id', { count: 'estimated', head: true }),
+                adminSupabase.from('products').select('id', { count: 'estimated', head: true }),
+                adminSupabase.from('orders').select('id', { count: 'estimated', head: true }),
+                adminSupabase.from('subscriptions').select('id', { count: 'estimated', head: true }).eq('status', 'Active'),
+                adminSupabase.from('verification_requests').select('id', { count: 'estimated', head: true }).eq('status', 'Pending'),
+                adminSupabase.from('reports').select('id', { count: 'estimated', head: true }).eq('status', 'Pending'),
+                adminSupabase.from('orders').select('id', { count: 'estimated', head: true }).eq('refund_status', 'Requested'),
+            ]);
+            userCount = uRes.count || 0;
+            productCount = pRes.count || 0;
+            orderCount = oRes.count || 0;
+            activeSubscriptions = sRes.count || 0;
+            pendingVerifications = vRes.count || 0;
+            pendingReports = rRes.count || 0;
+            pendingRefunds = rfRes.count || 0;
+            volumeData = fetchedVolumeData || [];
+            totalVolume = volumeData.reduce((sum, order) => sum + parseFloat(order.total_amount || 0), 0);
+            totalRevenue = totalVolume;
+        }
+
         recentUsers = fetchedRecentUsers || [];
         recentListings = fetchedRecentListings || [];
         recentOrders = fetchedRecentOrders || [];
         recentSubscriptions = fetchedRecentSubscriptions || [];
-        revenueData = fetchedRevenueData || [];
         volumeData = fetchedVolumeData || [];
     } catch (err) {
         console.error('Error fetching admin dashboard statistics:', err);
         dbError = err.message || 'Failed to fetch platform metrics from the database.';
     }
-
-    const totalRevenue = revenueData.reduce((sum, order) => sum + parseFloat(order.total_amount || 0), 0) || 0;
-    const totalVolume = volumeData.reduce((sum, order) => sum + parseFloat(order.total_amount || 0), 0) || 0;
 
     // --- AGGREGATE DATA FOR TRENDS CHART ---
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

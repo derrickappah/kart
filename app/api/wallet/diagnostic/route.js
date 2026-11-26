@@ -1,28 +1,18 @@
 import { NextResponse } from 'next/server';
-import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
+import { requireAdmin } from '@/utils/supabase/server';
 import crypto from 'crypto';
 
 export async function GET(request) {
+    if (process.env.NODE_ENV === 'production') {
+        return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+
     try {
-        const supabase = await createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-
-        if (!user) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        const admin = await requireAdmin(request);
+        if (!admin.ok) {
+            return NextResponse.json({ error: admin.error }, { status: admin.status });
         }
-
-        // Admin access control check
-        const { data: profile } = await supabase
-            .from('profiles')
-            .select('is_admin')
-            .eq('id', user.id)
-            .single();
-
-        if (!profile?.is_admin) {
-            return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
-        }
-
-        const adminSupabase = createServiceRoleClient();
+        const { user, adminSupabase } = admin;
         const { searchParams } = new URL(request.url);
         const action = searchParams.get('action');
 

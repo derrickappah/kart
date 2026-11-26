@@ -5,10 +5,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { login, resendConfirmationEmail } from '../auth/actions';
 import { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { mutate as globalMutate } from 'swr';
 import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { syncSessionUserId } from '@/app/hooks/useSessionUserId';
 
 function LoginForm() {
+    const router = useRouter();
     const searchParams = useSearchParams();
     const next = searchParams.get('next') || searchParams.get('returnUrl');
     const paramEmail = searchParams.get('email');
@@ -102,8 +105,15 @@ function LoginForm() {
                 setUnconfirmedEmail(result.email || cleanEmail);
             }
         } else {
-            // Login successful, redirecting
+            // Sync client auth store + navbar SWR before navigating so protected pages never bounce back to /login
             setRedirecting(true);
+            syncSessionUserId(result?.userId);
+            if (typeof document !== 'undefined') {
+                document.documentElement.classList.add('has-session');
+            }
+            globalMutate('layout-user');
+            router.replace(result?.redirectTo || '/');
+            router.refresh();
         }
     }
 

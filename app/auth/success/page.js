@@ -3,7 +3,9 @@
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { mutate as globalMutate } from 'swr';
 import { createClient } from '../../../utils/supabase/client';
+import { syncSessionUserId } from '@/app/hooks/useSessionUserId';
 
 function SuccessContent() {
     const router = useRouter();
@@ -33,12 +35,16 @@ function SuccessContent() {
                 const supabase = createClient();
                 
                 // Establish session by exchanging the refresh token for a new active session
-                const { error: sessionError } = await supabase.auth.refreshSession({
+                const { data: sessionData, error: sessionError } = await supabase.auth.refreshSession({
                     refresh_token: refreshToken,
                 });
 
                 if (!sessionError) {
-                    console.log('Session adopted via refresh token! Redirecting...');
+                    syncSessionUserId(sessionData?.session?.user?.id);
+                    if (typeof document !== 'undefined') {
+                        document.documentElement.classList.add('has-session');
+                    }
+                    globalMutate('layout-user', sessionData?.session?.user || null, false);
                     router.replace(redirectTarget);
                 } else {
                     setError(sessionError.message || 'Failed to establish session.');

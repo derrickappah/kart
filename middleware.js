@@ -4,19 +4,8 @@ import { createResilientFetch } from './utils/supabase/fetch'
 
 const timedMiddlewareFetch = createResilientFetch({ timeoutMs: 4000, retryGetOnce: false })
 
-/**
- * Any Supabase session cookie (including chunked `.0`/`.1` variants).
- * When this is absent we can skip the Supabase client entirely — anonymous
- * visitors (i.e. almost every first page view) then pay zero auth cost.
- */
 const AUTH_COOKIE_RE = /^sb-.*-auth-token(\.\d+)?$/
 
-/**
- * Exact routes that render either public ISR/static content or client-auth shells
- * (`useSessionUserId` / `usePersistedSWR`). Running a server-side Supabase JWT refresh
- * on these routes after idle expiry adds multi-second latency (and races the browser's
- * refresh token rotation) without protecting any server-rendered data.
- */
 const CLIENT_SHELL_AND_PUBLIC_PATHS = new Set([
   '/',
   '/about',
@@ -59,10 +48,14 @@ const CLIENT_SHELL_AND_PUBLIC_PATHS = new Set([
   '/terms',
   '/api/feed/google.xml',
   '/api/marketplace/products',
+  '/api/home',
+  '/api/campuses',
+  '/api/platform/settings',
 ])
 
 const PUBLIC_PRODUCT_PATH_RE = /^\/marketplace\/[^/]+$/
 const PUBLIC_PROFILE_PATH_RE = /^\/profile\/(?!edit(?:\/|$))[^/]+$/
+const PUBLIC_API_PREFIX_RE = /^\/api\/(profiles\/[^/]+|products\/[^/]+\/increment-(?:views|shares)|ads\/track|paystack\/public-key)$/
 
 function shouldSkipMiddlewareAuth(request, url) {
   const pathname = url.pathname
@@ -78,7 +71,7 @@ function shouldSkipMiddlewareAuth(request, url) {
   if (CLIENT_SHELL_AND_PUBLIC_PATHS.has(pathname)) {
     return true
   }
-  if (PUBLIC_PRODUCT_PATH_RE.test(pathname) || PUBLIC_PROFILE_PATH_RE.test(pathname)) {
+  if (PUBLIC_PRODUCT_PATH_RE.test(pathname) || PUBLIC_PROFILE_PATH_RE.test(pathname) || PUBLIC_API_PREFIX_RE.test(pathname)) {
     return true
   }
   return false
@@ -92,23 +85,27 @@ function hasAuthCookie(request) {
   }
 }
 
-function nextWithRequestCookies(request) {
-  return NextResponse.next({ request: { headers: request.headers } })
+function nextWithRequestCookies(request, requestId) {
+  const headers = new Headers(request.headers)
+  if (!headers.get('x-request-id')) {
+    headers.set('x-request-id', requestId)
+  }
+  const res = NextResponse.next({ request: { headers } })
+  res.headers.set('x-request-id', requestId)
+  return res
 }
 
 export async function middleware(request) {
   const url = new URL(request.url)
   const code = url.searchParams.get('code')
+  const requestId = request.headers.get('x-request-id') || crypto.randomUUID()
 
-  // 1. Canonical Redirect: redirect naked domain to www in production
   if (process.env.NODE_ENV === 'production' && url.hostname === 'kart.cx') {
     const canonicalUrl = new URL(request.url)
     canonicalUrl.hostname = 'www.kart.cx'
     return NextResponse.redirect(canonicalUrl, 301)
   }
 
-  // Self-healing: if we receive an auth code on a page other than the callback,
-  // redirect to the callback route handler to exchange the code for a session.
   if (code && !url.pathname.startsWith('/api/auth/callback')) {
     const callbackUrl = new URL('/api/auth/callback', request.url)
     url.searchParams.forEach((value, key) => {
@@ -117,14 +114,11 @@ export async function middleware(request) {
     return NextResponse.redirect(callbackUrl)
   }
 
-  // Fast path: no session cookie, prefetch, or static/client-shell route means there is
-  // nothing that needs a synchronous server-side token refresh.
   if (!hasAuthCookie(request) || shouldSkipMiddlewareAuth(request, url)) {
-    return nextWithRequestCookies(request)
+    return nextWithRequestCookies(request, requestId)
   }
 
-  let response = nextWithRequestCookies(request)
-
+  let response = nextWithRequestCookies(request, requestId)
   let cookiesMutated = false
 
   const supabase = createServerClient(
@@ -146,8 +140,8 @@ export async function middleware(request) {
         },
         setAll(cookiesToSet) {
           cookiesMutated = true
-          cookiesToSet.forEach(({ name, value, options }) => request.cookies.set(name, value))
-          response = nextWithRequestCookies(request)
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+          response = nextWithRequestCookies(request, requestId)
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, {
               ...options,
@@ -162,9 +156,6 @@ export async function middleware(request) {
     }
   )
 
-  // Refresh the user's session — this is the core purpose of the middleware.
-  // getClaims() verifies the JWT locally against cached JWKS (asymmetric keys),
-  // avoiding the per-request network call getUser() always makes.
   let userId = null
   try {
     const { data: claimsData } = await supabase.auth.getClaims()
@@ -174,7 +165,6 @@ export async function middleware(request) {
     userId = user?.id || null
   }
 
-  // Centralized Defense-in-Depth for Admin Routes
   const isAdminPath = url.pathname.startsWith('/api/admin') || url.pathname.startsWith('/dashboard/admin')
   if (isAdminPath) {
     if (!userId) {
@@ -184,7 +174,6 @@ export async function middleware(request) {
       return NextResponse.redirect(new URL('/login', request.url))
     }
 
-    // Only admin routes pay for the extra profile lookup.
     const { data: profile } = await supabase
       .from('profiles')
       .select('is_admin')
@@ -199,7 +188,6 @@ export async function middleware(request) {
     }
   }
 
-  // Let the CDN/browser reuse static/ISR HTML unless cookies actually rotated or this is an API/admin route.
   if (cookiesMutated || url.pathname.startsWith('/api/') || isAdminPath) {
     response.headers.set('x-middleware-cache', 'no-cache')
   }
@@ -209,13 +197,6 @@ export async function middleware(request) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - images, icons, etc.
-     */
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

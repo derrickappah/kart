@@ -104,7 +104,11 @@ export async function login(formData) {
         redirectTarget = next
     }
 
-    redirect(redirectTarget)
+    return {
+        success: true,
+        redirectTo: redirectTarget,
+        userId: signInData?.user?.id || null,
+    }
 }
 
 export async function signup(formData) {
@@ -194,11 +198,22 @@ export async function signup(formData) {
         }
     }
 
-    // If session was immediately created (auto-confirm enabled), redirect to destination
+    // If session was immediately created (auto-confirm enabled), return destination so client syncs auth state before navigating
     if (signUpData.session) {
         revalidatePath('/', 'layout')
-        const redirectTarget = (next && next.startsWith('/') && !next.startsWith('//')) ? next : '/'
-        redirect(redirectTarget)
+        const redirectTarget = (
+            next &&
+            next.startsWith('/') &&
+            !next.startsWith('//') &&
+            !next.startsWith('/login') &&
+            !next.startsWith('/signup') &&
+            !next.startsWith('/auth/')
+        ) ? next : '/'
+        return {
+            success: true,
+            redirectTo: redirectTarget,
+            userId: signUpData.user?.id || null,
+        }
     }
 
     // If session is null, email confirmation is required by Supabase

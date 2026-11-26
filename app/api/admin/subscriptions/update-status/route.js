@@ -1,4 +1,6 @@
-import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
+import { requireAdmin } from '@/utils/supabase/server';
+import { isValidUuid } from '@/lib/pagination';
+import { invalidateProfileCache, invalidateSubscriptionCaches } from '@/lib/cache';
 import { NextResponse } from 'next/server';
 
 /**
@@ -7,27 +9,17 @@ import { NextResponse } from 'next/server';
  * Activates or cancels a subscription. Requires server-verified admin. (BUG-04)
  */
 export async function POST(request) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const admin = await requireAdmin(request);
+  if (!admin.ok) {
+    return NextResponse.json({ error: admin.error }, { status: admin.status });
   }
+  const { adminSupabase } = admin;
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single();
+  const body = await request.json().catch(() => ({}));
+  const { subscriptionId, status } = body;
 
-  if (!profile?.is_admin) {
-    return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
-  }
-
-  const { subscriptionId, status } = await request.json();
-
-  if (!subscriptionId || !status) {
-    return NextResponse.json({ error: 'Missing subscriptionId or status' }, { status: 400 });
+  if (!isValidUuid(subscriptionId) || !status) {
+    return NextResponse.json({ error: 'Missing valid subscriptionId or status' }, { status: 400 });
   }
 
   const allowedStatuses = ['Active', 'Cancelled', 'Expired', 'Pending'];
@@ -35,15 +27,24 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Invalid status value' }, { status: 400 });
   }
 
-  const adminSupabase = createServiceRoleClient();
-  const { error } = await adminSupabase
+  const { data: updated, error } = await adminSupabase
     .from('subscriptions')
     .update({ status, updated_at: new Date().toISOString() })
-    .eq('id', subscriptionId);
+    .eq('id', subscriptionId)
+    .select('id, seller_id')
+    .maybeSingle();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to update subscription status' }, { status: 500 });
   }
+  if (!updated) {
+    return NextResponse.json({ error: 'Subscription not found' }, { status: 404 });
+  }
+
+  await Promise.allSettled([
+    invalidateSubscriptionCaches(),
+    updated.seller_id ? invalidateProfileCache(updated.seller_id) : Promise.resolve(),
+  ]);
 
   return NextResponse.json({ success: true });
 }

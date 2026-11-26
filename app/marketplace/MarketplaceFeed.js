@@ -12,6 +12,7 @@ import WishlistButton from '@/components/WishlistButton';
 import AdTracker from '@/components/AdTracker';
 import MarketplaceSkeleton from './MarketplaceSkeleton';
 import { toSentenceCase, formatPrice } from '@/utils/formatters';
+import { getOptimizedImageUrl } from '@/utils/mediaUtils';
 import {
     readFeedViewState,
     readPublicCache,
@@ -24,9 +25,13 @@ function sanitizeTextParam(val) {
     return val.trim().slice(0, 200);
 }
 
-export function buildMarketplaceApiUrl(filterParams, page = 1, limit = 12) {
+export function buildMarketplaceApiUrl(filterParams, page = 1, limit = 12, cursor = null) {
     const sp = new URLSearchParams();
-    sp.set('page', String(page));
+    if (cursor) {
+        sp.set('cursor', cursor);
+    } else {
+        sp.set('page', String(page));
+    }
     sp.set('limit', String(limit));
     if (filterParams.search) sp.set('search', filterParams.search);
     if (filterParams.campus) sp.set('campus', filterParams.campus);
@@ -121,6 +126,7 @@ export default function MarketplaceFeed({
                 key: swrUrl,
                 products: saved.products,
                 page: saved.page || 1,
+                nextCursor: saved.nextCursor ?? null,
                 hasMore: saved.hasMore,
             };
         }
@@ -128,6 +134,7 @@ export default function MarketplaceFeed({
             key: swrUrl,
             products: [],
             page: 1,
+            nextCursor: undefined,
             hasMore: undefined,
         };
     });
@@ -152,12 +159,15 @@ export default function MarketplaceFeed({
 
     const activeExtra = extraPagesState.key === swrUrl
         ? extraPagesState
-        : { key: swrUrl, products: [], page: 1, hasMore: undefined };
+        : { key: swrUrl, products: [], page: 1, nextCursor: undefined, hasMore: undefined };
 
     const baseProducts = pageOneData?.products || (isDefaultFeed ? initialProducts : []);
     const baseHasMore = pageOneData?.hasMore ?? (isDefaultFeed ? initialHasMore : false);
     const hasMore = activeExtra.hasMore !== undefined ? activeExtra.hasMore : baseHasMore;
     const currentPage = activeExtra.page;
+    const currentCursor = activeExtra.nextCursor !== undefined
+        ? activeExtra.nextCursor
+        : (pageOneData?.nextCursor ?? null);
 
     const products = useMemo(() => {
         if (activeExtra.products.length === 0) return baseProducts;
@@ -177,7 +187,7 @@ export default function MarketplaceFeed({
         const targetKey = swrUrl;
 
         try {
-            const url = buildMarketplaceApiUrl(filterParams, nextPage, 12);
+            const url = buildMarketplaceApiUrl(filterParams, nextPage, 12, currentCursor);
             const res = await marketplaceFeedFetcher(url);
 
             if (res.error) {
@@ -193,11 +203,13 @@ export default function MarketplaceFeed({
                     key: targetKey,
                     products: [...prevProducts, ...newItems],
                     page: nextPage,
+                    nextCursor: res.nextCursor ?? null,
                     hasMore: Boolean(res.hasMore),
                 };
                 saveFeedViewState(targetKey, {
                     products: nextState.products,
                     page: nextState.page,
+                    nextCursor: nextState.nextCursor,
                     hasMore: nextState.hasMore,
                     scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
                 });
@@ -210,7 +222,7 @@ export default function MarketplaceFeed({
             setIsLoadingMore(false);
             isFetchingRef.current = false;
         }
-    }, [hasMore, isLoadingMore, currentPage, swrUrl, filterParams]);
+    }, [hasMore, isLoadingMore, currentPage, currentCursor, swrUrl, filterParams]);
 
     // IntersectionObserver to trigger infinite scroll
     useEffect(() => {
@@ -302,6 +314,7 @@ export default function MarketplaceFeed({
                                 saveFeedViewState(swrUrl, {
                                     products: activeExtra.products,
                                     page: activeExtra.page,
+                                    nextCursor: activeExtra.nextCursor,
                                     hasMore: activeExtra.hasMore,
                                     scrollY: typeof window !== 'undefined' ? window.scrollY : 0,
                                 });
@@ -311,7 +324,7 @@ export default function MarketplaceFeed({
                         >
                             <div className="relative w-full aspect-[4/5] rounded-xl overflow-hidden bg-gray-100 dark:bg-[#2f2f35]">
                                 <Image
-                                    src={p.images?.[0] || p.image_url || '/placeholder.png'}
+                                    src={getOptimizedImageUrl(p.images?.[0] || p.image_url || '/placeholder.png', 'card')}
                                     alt={toSentenceCase(p.title)}
                                     fill
                                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"

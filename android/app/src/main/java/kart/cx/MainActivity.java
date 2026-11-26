@@ -26,6 +26,8 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
 
     private static final String DEFAULT_CHANNEL_ID = "kart_default_channel";
+    private static final String MESSAGES_CHANNEL_ID = "kart_messages";
+    private static final String UPDATES_CHANNEL_ID = "kart_updates";
     private FrameLayout splashLayout;
     private LottieAnimationView lottieView;
     private boolean isSplashActive = false;
@@ -68,6 +70,27 @@ public class MainActivity extends BridgeActivity {
                 channel.setLightColor(Color.parseColor("#1DADDD"));
                 channel.enableVibration(true);
                 manager.createNotificationChannel(channel);
+            }
+            if (manager.getNotificationChannel(MESSAGES_CHANNEL_ID) == null) {
+                NotificationChannel messagesChannel = new NotificationChannel(
+                    MESSAGES_CHANNEL_ID,
+                    "KART Messages",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                messagesChannel.setDescription("Direct buyer and seller chat messages");
+                messagesChannel.enableLights(true);
+                messagesChannel.setLightColor(Color.parseColor("#1DADDD"));
+                messagesChannel.enableVibration(true);
+                manager.createNotificationChannel(messagesChannel);
+            }
+            if (manager.getNotificationChannel(UPDATES_CHANNEL_ID) == null) {
+                NotificationChannel updatesChannel = new NotificationChannel(
+                    UPDATES_CHANNEL_ID,
+                    "KART Updates",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                );
+                updatesChannel.setDescription("Order status, wallet, and marketplace updates");
+                manager.createNotificationChannel(updatesChannel);
             }
         }
     }

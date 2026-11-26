@@ -1,4 +1,5 @@
-import { createClient } from '../../../../utils/supabase/server';
+import { createClient, createServiceRoleClient } from '../../../../utils/supabase/server';
+import { createPresignedR2Url, isR2Configured } from '@/lib/r2';
 import { redirect } from 'next/navigation';
 import VerificationsClient from './VerificationsClient';
 
@@ -21,28 +22,39 @@ export default async function AdminVerificationsPage({ searchParams }) {
         redirect('/dashboard');
     }
 
+    let adminSupabase;
+    try {
+        adminSupabase = createServiceRoleClient();
+    } catch {
+        adminSupabase = supabase;
+    }
+
     // Get filter from search params
     const resolvedSearchParams = await searchParams;
     const statusFilter = resolvedSearchParams?.status || 'all';
 
-    // 1. Build query for filtered verifications
-    let query = supabase
+    // 1. Build bounded query for filtered verifications
+    let query = adminSupabase
         .from('verification_requests')
         .select('*')
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(50);
 
     // Apply status filter
     if (statusFilter !== 'all') {
         query = query.eq('status', statusFilter);
     }
 
-    const { data: verifications, error } = await query;
+    const [{ data: verifications, error }, { data: kpis, error: kpiErr }] = await Promise.all([
+        query,
+        adminSupabase.rpc('get_admin_dashboard_kpis'),
+    ]);
 
-    // Manual mapping for profiles and generating batch signed URLs for private files
+    // Manual mapping for profiles and generating batch signed URLs for private files (R2 or Supabase Storage)
     let verificationsWithUsers = [];
     if (verifications && verifications.length > 0) {
         const userIds = [...new Set(verifications.map(v => v.user_id))];
-        const { data: profiles } = await supabase
+        const { data: profiles } = await adminSupabase
             .from('profiles')
             .select('id, email, display_name, is_verified')
             .in('id', userIds);
@@ -58,19 +70,42 @@ export default async function AdminVerificationsPage({ searchParams }) {
 
         const allRelativePaths = [...new Set([...idPaths, ...facePaths])];
 
-        let signedUrlMap = {};
+        const signedUrlMap = {};
         if (allRelativePaths.length > 0) {
-            const { data: signedUrls, error: signError } = await supabase.storage
-                .from('verifications')
-                .createSignedUrls(allRelativePaths, 3600); // 1 hour expiry
+            const r2Paths = [];
+            const supabasePaths = [];
+            const r2Ready = isR2Configured();
 
-            if (!signError && signedUrls) {
-                // Map the relative path back to its signed URL
-                allRelativePaths.forEach((path, idx) => {
-                    if (signedUrls[idx]?.signedUrl) {
-                        signedUrlMap[path] = signedUrls[idx].signedUrl;
-                    }
-                });
+            for (const p of allRelativePaths) {
+                if (r2Ready && p.startsWith('verifications/')) {
+                    r2Paths.push(p);
+                } else {
+                    supabasePaths.push(p);
+                }
+            }
+
+            for (const r2Key of r2Paths) {
+                try {
+                    signedUrlMap[r2Key] = createPresignedR2Url({
+                        method: 'GET',
+                        objectKey: r2Key,
+                        expiresInSeconds: 3600,
+                    });
+                } catch {}
+            }
+
+            if (supabasePaths.length > 0) {
+                const { data: signedUrls, error: signError } = await adminSupabase.storage
+                    .from('verifications')
+                    .createSignedUrls(supabasePaths, 3600); // 1 hour expiry
+
+                if (!signError && signedUrls) {
+                    supabasePaths.forEach((path, idx) => {
+                        if (signedUrls[idx]?.signedUrl) {
+                            signedUrlMap[path] = signedUrls[idx].signedUrl;
+                        }
+                    });
+                }
             }
         }
 
@@ -94,17 +129,29 @@ export default async function AdminVerificationsPage({ searchParams }) {
         });
     }
 
-    // 2. Fetch Global Stats (Independent of filters)
-    const { data: allStats } = await supabase
-        .from('verification_requests')
-        .select('status');
-
-    const stats = {
-        total: allStats?.length || 0,
-        pending: allStats?.filter(v => v.status === 'Pending').length || 0,
-        approved: allStats?.filter(v => v.status === 'Approved').length || 0,
-        rejected: allStats?.filter(v => v.status === 'Rejected').length || 0
-    };
+    // 2. Global Stats from SQL KPI RPC (never scanning full table)
+    let stats;
+    if (!kpiErr && kpis?.verifications) {
+        stats = {
+            total: Number(kpis.verifications.total || 0),
+            pending: Number(kpis.verifications.pending || 0),
+            approved: Number(kpis.verifications.approved || 0),
+            rejected: Number(kpis.verifications.rejected || 0),
+        };
+    } else {
+        const [totalR, pendingR, approvedR, rejectedR] = await Promise.all([
+            adminSupabase.from('verification_requests').select('id', { count: 'estimated', head: true }),
+            adminSupabase.from('verification_requests').select('id', { count: 'estimated', head: true }).eq('status', 'Pending'),
+            adminSupabase.from('verification_requests').select('id', { count: 'estimated', head: true }).eq('status', 'Approved'),
+            adminSupabase.from('verification_requests').select('id', { count: 'estimated', head: true }).eq('status', 'Rejected'),
+        ]);
+        stats = {
+            total: totalR.count || 0,
+            pending: pendingR.count || 0,
+            approved: approvedR.count || 0,
+            rejected: rejectedR.count || 0,
+        };
+    }
 
     return (
         <div className="space-y-8">

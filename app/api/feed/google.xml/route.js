@@ -1,6 +1,11 @@
-import { createClient } from '@supabase/supabase-js';
+import { createReadReplicaClient } from '@/utils/supabase/public';
+import { applyKeysetPagination, encodeCursor } from '@/lib/pagination';
+import { buildCdnImageUrl } from '@/lib/r2';
 
 export const revalidate = 3600; // Cache and revalidate feed every hour
+
+const BATCH_SIZE = 1000;
+const MAX_FEED_ITEMS = 10000;
 
 function escapeXml(unsafe) {
     if (unsafe == null) return '';
@@ -30,35 +35,73 @@ function normalizeCondition(cond) {
 function resolveImageUrl(imgUrl, baseUrl) {
     if (!imgUrl) return `${baseUrl}/icon.png`;
     if (imgUrl.startsWith('http://') || imgUrl.startsWith('https://')) {
-        return imgUrl;
+        return buildCdnImageUrl(imgUrl, 'detail');
     }
     const cleanPath = imgUrl.startsWith('/') ? imgUrl : `/${imgUrl}`;
     return `${baseUrl}${cleanPath}`;
 }
 
 export async function GET() {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.kart.cx';
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ldenazbzeidskjbqjxwe.supabase.co';
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxkZW5hemJ6ZWlkc2tqYnFqeHdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY3ODExNzYsImV4cCI6MjA4MjM1NzE3Nn0.4m7Rj_qgjdQEmT4KS__SxTDRAs62VFNPeVSm3vuHXpQ';
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+        return new Response('Feed service unavailable', {
+            status: 503,
+            headers: { 'Cache-Control': 'no-store' },
+        });
+    }
 
-    let products = [];
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.kart.cx';
+    const products = [];
 
     try {
-        const supabase = createClient(supabaseUrl, supabaseAnonKey);
-        const { data, error } = await supabase
-            .from('products')
-            .select('id, title, description, price, category, condition, status, image_url, images, created_at')
-            .eq('status', 'Active')
-            .order('created_at', { ascending: false })
-            .limit(50000);
+        const supabase = createReadReplicaClient();
+        let cursor = null;
 
-        if (!error && data) {
-            products = data;
-        } else if (error) {
-            console.error('Google Merchant Feed: Database error fetching products:', error);
+        while (products.length < MAX_FEED_ITEMS) {
+            const take = Math.min(BATCH_SIZE, MAX_FEED_ITEMS - products.length);
+            let query = supabase
+                .from('products')
+                .select('id, title, description, price, category, condition, status, image_url, images, created_at')
+                .eq('status', 'Active')
+                .order('created_at', { ascending: false })
+                .order('id', { ascending: false })
+                .limit(take);
+
+            if (cursor) {
+                query = applyKeysetPagination(query, cursor);
+            }
+
+            const { data, error } = await query;
+            if (error) {
+                console.error('Google Merchant Feed: Database error fetching products:', error);
+                if (products.length === 0) {
+                    return new Response('Feed service unavailable', {
+                        status: 503,
+                        headers: { 'Cache-Control': 'no-store' },
+                    });
+                }
+                break;
+            }
+
+            if (!Array.isArray(data) || data.length === 0) {
+                break;
+            }
+
+            products.push(...data);
+            if (data.length < take) {
+                break;
+            }
+
+            const last = data[data.length - 1];
+            cursor = encodeCursor({ createdAt: last.created_at, id: last.id });
         }
     } catch (err) {
         console.error('Google Merchant Feed: Unexpected error:', err);
+        if (products.length === 0) {
+            return new Response('Feed service unavailable', {
+                status: 503,
+                headers: { 'Cache-Control': 'no-store' },
+            });
+        }
     }
 
     const itemsXml = products.map((product) => {

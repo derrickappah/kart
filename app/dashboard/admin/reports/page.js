@@ -1,5 +1,5 @@
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
-import { createClient } from '@/utils/supabase/server';
+import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
 import { redirect } from 'next/navigation';
 import ReportsClient from './ReportsClient';
 
@@ -11,23 +11,33 @@ export default async function AdminReportsPage({ searchParams }) {
     redirect('/login');
   }
 
-  // Admin check is handled by layout
+  let adminSupabase;
+  try {
+    adminSupabase = createServiceRoleClient();
+  } catch {
+    adminSupabase = supabase;
+  }
+
   // Get filter from search params
   const resolvedSearchParams = await searchParams;
   const statusFilter = resolvedSearchParams?.status || 'all';
 
-  // Fetch reports
-  let query = supabase
+  // Fetch bounded reports page
+  let query = adminSupabase
     .from('reports')
     .select('*')
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .limit(50);
 
   // Apply status filter
   if (statusFilter !== 'all') {
     query = query.eq('status', statusFilter);
   }
 
-  const { data: rawReports, error } = await query;
+  const [{ data: rawReports, error }, { data: kpis, error: kpiErr }] = await Promise.all([
+    query,
+    adminSupabase.rpc('get_admin_dashboard_kpis'),
+  ]);
   let reports = rawReports || [];
 
   // Manually fetch related data
@@ -37,9 +47,9 @@ export default async function AdminReportsPage({ searchParams }) {
     const reportedUserIds = [...new Set(reports.map(r => r.reported_user_id).filter(Boolean))];
 
     const [productsResult, reportersResult, reportedUsersResult] = await Promise.all([
-      productIds.length > 0 ? supabase.from('products').select('id, title').in('id', productIds) : { data: [] },
-      reporterIds.length > 0 ? supabase.from('profiles').select('id, email, display_name').in('id', reporterIds) : { data: [] },
-      reportedUserIds.length > 0 ? supabase.from('profiles').select('id, email, display_name').in('id', reportedUserIds) : { data: [] }
+      productIds.length > 0 ? adminSupabase.from('products').select('id, title').in('id', productIds) : { data: [] },
+      reporterIds.length > 0 ? adminSupabase.from('profiles').select('id, email, display_name').in('id', reporterIds) : { data: [] },
+      reportedUserIds.length > 0 ? adminSupabase.from('profiles').select('id, email, display_name').in('id', reportedUserIds) : { data: [] }
     ]);
 
     const products = productsResult.data || [];
@@ -58,23 +68,28 @@ export default async function AdminReportsPage({ searchParams }) {
     }));
   }
 
-  // Fetch all reports for stats (unfiltered)
-  const { data: allReports } = await supabase
-    .from('reports')
-    .select('status');
-
-  // Calculate stats from all reports
-  const totalCount = allReports?.length || 0;
-  const pendingCount = allReports?.filter(r => r.status === 'Pending').length || 0;
-  const resolvedCount = allReports?.filter(r => r.status === 'Resolved').length || 0;
-  const dismissedCount = allReports?.filter(r => r.status === 'Dismissed').length || 0;
-
-  const stats = {
-    total: totalCount,
-    pending: pendingCount,
-    resolved: resolvedCount,
-    dismissed: dismissedCount
-  };
+  let stats;
+  if (!kpiErr && kpis?.reports) {
+    stats = {
+      total: Number(kpis.reports.total || 0),
+      pending: Number(kpis.reports.pending || 0),
+      resolved: Number(kpis.reports.resolved || 0),
+      dismissed: Number(kpis.reports.dismissed || 0),
+    };
+  } else {
+    const [totalR, pendingR, resolvedR, dismissedR] = await Promise.all([
+      adminSupabase.from('reports').select('id', { count: 'estimated', head: true }),
+      adminSupabase.from('reports').select('id', { count: 'estimated', head: true }).eq('status', 'Pending'),
+      adminSupabase.from('reports').select('id', { count: 'estimated', head: true }).eq('status', 'Resolved'),
+      adminSupabase.from('reports').select('id', { count: 'estimated', head: true }).eq('status', 'Dismissed'),
+    ]);
+    stats = {
+      total: totalR.count || 0,
+      pending: pendingR.count || 0,
+      resolved: resolvedR.count || 0,
+      dismissed: dismissedR.count || 0,
+    };
+  }
 
   return (
     <div className="space-y-8">

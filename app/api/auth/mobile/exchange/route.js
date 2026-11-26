@@ -1,6 +1,7 @@
 import crypto from 'crypto'
 import { NextResponse } from 'next/server'
 import { createServiceRoleClient } from '@/utils/supabase/server'
+import { enforceRateLimit } from '@/lib/rateLimit'
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' }
 
@@ -14,6 +15,9 @@ function constantTimeEqual(a, b) {
 
 export async function POST(request) {
     try {
+        const rl = await enforceRateLimit(request, 'auth')
+        if (!rl.allowed) return rl.response
+
         let body
         try {
             body = await request.json()

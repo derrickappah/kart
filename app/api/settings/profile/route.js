@@ -1,49 +1,59 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
+import { enforceRateLimit } from '@/lib/rateLimit';
+import { invalidateProfileCache } from '@/lib/cache';
+
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
+const SAFE_PROFILE_COLUMNS = 'id, display_name, email, campus, avatar_url, updated_at';
 
 export async function POST(request) {
   try {
-    const supabase = await createClient();
+    const supabase = await createClient(request);
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: NO_STORE_HEADERS });
     }
 
-    const body = await request.json();
-    const { display_name, email, campus } = body;
+    const rl = await enforceRateLimit(request, 'mutation', { userId: user.id });
+    if (!rl.allowed) return rl.response;
 
-    // Build update payload - handle empty strings properly
+    const body = await request.json().catch(() => ({}));
+    const { display_name, campus } = body;
+
+    // Build update payload - handle empty strings properly with length caps
     const updatePayload = {};
-    
+
     if (display_name !== undefined) {
-      updatePayload.display_name = (typeof display_name === 'string' && display_name.trim()) || null;
+      updatePayload.display_name = (typeof display_name === 'string' && display_name.trim().slice(0, 100)) || null;
     }
     if (campus !== undefined) {
-      updatePayload.campus = (typeof campus === 'string' && campus.trim()) || null;
+      updatePayload.campus = (typeof campus === 'string' && campus.trim().slice(0, 120)) || null;
     }
 
     // Ensure we have at least one field to update
     if (Object.keys(updatePayload).length === 0) {
       return NextResponse.json(
         { error: 'No fields to update' },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
-    // Update profile
+    updatePayload.updated_at = new Date().toISOString();
+
+    // Update profile with explicit safe columns (never return delivery_pin_hash)
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .update(updatePayload)
       .eq('id', user.id)
-      .select()
+      .select(SAFE_PROFILE_COLUMNS)
       .single();
 
     if (profileError) {
       console.error('Error updating profile:', profileError);
       return NextResponse.json(
-        { error: `Failed to update profile: ${profileError.message}` },
-        { status: 500 }
+        { error: 'Failed to update profile' },
+        { status: 500, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -55,19 +65,20 @@ export async function POST(request) {
 
       if (metadataError) {
         console.error('Error updating user metadata:', metadataError);
-        // Don't fail the request, profile was updated
       }
     }
 
+    await invalidateProfileCache(user.id).catch(() => {});
+
     return NextResponse.json({
       success: true,
-      profile: profile,
-    });
+      profile,
+    }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     console.error('Profile update error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to update profile' },
-      { status: 500 }
+      { error: 'Failed to update profile' },
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

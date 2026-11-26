@@ -558,7 +558,7 @@ export async function GET(request) {
                     </main>
                     <script>
                         // Prevent cookie race condition on mobile browsers by redirecting client-side
-                        window.location.href = ${JSON.stringify(targetUrl)};
+                        window.location.href = ${JSON.stringify(targetUrl).replace(/</g, '\\u003c')};
                     </script>
                 </body>
                 </html>
@@ -568,6 +568,7 @@ export async function GET(request) {
                 status: 200,
                 headers: {
                     'Content-Type': 'text/html; charset=utf-8',
+                    'Cache-Control': 'no-store',
                     'x-middleware-cache': 'no-cache',
                 }
             });

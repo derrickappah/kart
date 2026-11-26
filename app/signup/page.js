@@ -6,7 +6,9 @@ import Link from 'next/link';
 import { signup, resendConfirmationEmail } from '../auth/actions';
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { mutate as globalMutate } from 'swr';
 import { Loader2, MailCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { syncSessionUserId } from '@/app/hooks/useSessionUserId';
 
 function SignupForm() {
     const router = useRouter();
@@ -53,9 +55,17 @@ function SignupForm() {
             setRegisteredEmail(result.email || formData.get('email') || '');
             setNeedsConfirmation(true);
             setLoading(false);
+        } else if (result?.redirectTo) {
+            syncSessionUserId(result.userId);
+            if (typeof document !== 'undefined') {
+                document.documentElement.classList.add('has-session');
+            }
+            globalMutate('layout-user');
+            router.replace(result.redirectTo);
+            router.refresh();
+        } else {
+            setLoading(false);
         }
-        // If signup succeeded with an active session, redirect() was called server-side.
-        setTimeout(() => setLoading(false), 5000);
     }
 
     async function handleResendEmail() {

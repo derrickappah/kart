@@ -404,19 +404,34 @@ export default function ChatPage() {
                     setLoading(false);
                 }
 
-                // Fetch conversation metadata and messages in parallel
-                const [{ data: conversation }, { data: initialMessages }] = await Promise.all([
+                // Fetch conversation metadata and cursor-bounded messages page via scalable API
+                const authHeaders = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
+
+                const [{ data: conversation }, msgRes] = await Promise.all([
                     supabase
                         .from('conversations')
-                        .select('*')
+                        .select('id, participants, product_id, updated_at')
                         .eq('id', conversationId)
                         .maybeSingle(),
-                    supabase
-                        .from('messages')
-                        .select('*')
-                        .eq('conversation_id', conversationId)
-                        .order('created_at', { ascending: true }),
+                    fetch(`/api/messages/${conversationId}?limit=50`, {
+                        headers: authHeaders,
+                        credentials: 'include',
+                    }).catch(() => null),
                 ]);
+
+                let initialMessages = null;
+                if (msgRes?.ok) {
+                    const msgPayload = await msgRes.json();
+                    initialMessages = Array.isArray(msgPayload?.messages) ? msgPayload.messages : [];
+                } else {
+                    const { data: fallbackMsgs } = await supabase
+                        .from('messages')
+                        .select('id, conversation_id, sender_id, content, is_read, created_at')
+                        .eq('conversation_id', conversationId)
+                        .order('created_at', { ascending: false })
+                        .limit(50);
+                    initialMessages = fallbackMsgs ? [...fallbackMsgs].reverse() : null;
+                }
 
                 let resolvedOtherUser = cached?.otherUser || null;
                 let resolvedProduct = cached?.productContext || null;
@@ -466,36 +481,58 @@ export default function ChatPage() {
 
         init();
 
+        let cleanupDedicatedWs = () => {};
         if (conversationId !== 'new') {
-            channel = supabase
-                .channel(`room:${conversationId}`)
-                .on('postgres_changes', {
-                    event: 'INSERT',
-                    schema: 'public',
-                    table: 'messages',
-                    filter: `conversation_id=eq.${conversationId}`
-                }, (payload) => {
-                    setMessages(prev => {
-                        const exists = prev.some(m => m.id === payload.new.id);
-                        if (exists) return prev;
-                        const updated = [...prev, payload.new];
-                        const uid = currentUserRef.current?.id;
-                        if (uid) {
-                            const existingCache = readUserCache(`chat:${conversationId}`, uid) || {};
-                            writeUserCache(`chat:${conversationId}`, uid, {
-                                ...existingCache,
-                                messages: updated.slice(-60),
-                            });
-                        }
-                        return updated;
-                    });
-
-                    const currentUserId = currentUserRef.current?.id;
-                    if (currentUserId && payload.new.sender_id !== currentUserId) {
-                        markConversationAsRead(conversationId, currentUserId);
+            const handleIncomingMessage = (incoming) => {
+                if (!incoming?.id) return;
+                setMessages(prev => {
+                    const exists = prev.some(m => m.id === incoming.id);
+                    if (exists) return prev;
+                    const updated = [...prev, incoming];
+                    const uid = currentUserRef.current?.id;
+                    if (uid) {
+                        const existingCache = readUserCache(`chat:${conversationId}`, uid) || {};
+                        writeUserCache(`chat:${conversationId}`, uid, {
+                            ...existingCache,
+                            messages: updated.slice(-60),
+                        });
                     }
-                })
-                .subscribe();
+                    return updated;
+                });
+
+                const currentUserId = currentUserRef.current?.id;
+                if (currentUserId && incoming.sender_id !== currentUserId) {
+                    markConversationAsRead(conversationId, currentUserId);
+                }
+            };
+
+            import('@/lib/realtimeClient').then(({ getRealtimeClient, isDedicatedRealtimeEnabled }) => {
+                if (!isMounted) return;
+                if (isDedicatedRealtimeEnabled()) {
+                    const client = getRealtimeClient();
+                    const unsubRoom = client.subscribe(`conv:${conversationId}`);
+                    const unsubMsg = client.on('message.new', (evt) => {
+                        const msg = evt?.payload || evt?.message || evt;
+                        if (msg?.conversation_id === conversationId) {
+                            handleIncomingMessage(msg);
+                        }
+                    });
+                    cleanupDedicatedWs = () => {
+                        unsubMsg();
+                        unsubRoom();
+                    };
+                } else {
+                    channel = supabase
+                        .channel(`room:${conversationId}`)
+                        .on('postgres_changes', {
+                            event: 'INSERT',
+                            schema: 'public',
+                            table: 'messages',
+                            filter: `conversation_id=eq.${conversationId}`
+                        }, (payload) => handleIncomingMessage(payload.new))
+                        .subscribe();
+                }
+            }).catch(() => {});
         }
 
         // Window focus and visibility listener to clear badges on app switch/focus
@@ -516,6 +553,7 @@ export default function ChatPage() {
             window.removeEventListener('focus', handleFocusOrVisible);
             document.removeEventListener('visibilitychange', handleFocusOrVisible);
             if (channel) supabase.removeChannel(channel);
+            cleanupDedicatedWs();
             if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
             if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop());
         };
@@ -535,45 +573,69 @@ export default function ChatPage() {
         textareaRef.current?.focus();
     };
 
-    // Robust file upload helper using server API (service role) with client fallback
+    // Presigned direct-to-R2 upload primary with backward-compatible /api/upload fallback
     const uploadMediaFile = async (fileOrBlob, fileName, mimeType) => {
-        try {
-            const formData = new FormData();
-            formData.append('file', fileOrBlob, fileName);
-            formData.append('bucket', 'chat-attachments');
-            formData.append('filePath', `${conversationId}/${fileName}`);
-            if (mimeType) {
-                formData.append('contentType', mimeType);
-            }
+        const { data: { session } } = await supabase.auth.getSession();
+        const authHeaders = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
+        const resolvedMime = mimeType || fileOrBlob?.type || 'application/octet-stream';
 
-            const res = await fetch('/api/upload', {
-                method: 'POST',
-                body: formData,
-            });
+        // Primary: Presigned R2 PUT URL
+        if (conversationId && conversationId !== 'new') {
+            try {
+                const presignRes = await fetch('/api/uploads/presign', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', ...authHeaders },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        bucket: 'chat-attachments',
+                        contentType: resolvedMime,
+                        fileSize: fileOrBlob?.size || undefined,
+                        conversationId,
+                    }),
+                });
 
-            if (res.ok) {
-                const data = await res.json();
-                if (data.publicUrl) return data.publicUrl;
+                if (presignRes.ok) {
+                    const presign = await presignRes.json();
+                    if (presign?.uploadUrl && presign?.publicUrl) {
+                        const putRes = await fetch(presign.uploadUrl, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': resolvedMime, ...(presign.headers || {}) },
+                            body: fileOrBlob,
+                        });
+                        if (putRes.ok) {
+                            return presign.publicUrl;
+                        }
+                    }
+                }
+            } catch (presignErr) {
+                console.warn('[ChatPage] Presigned upload unavailable, falling back to /api/upload:', presignErr?.message);
             }
-        } catch (apiErr) {
-            console.warn('[ChatPage] /api/upload failed, falling back to direct storage:', apiErr);
         }
 
-        // Direct client fallback
-        const { data: uploadData, error: uploadError } = await supabase.storage
-            .from('chat-attachments')
-            .upload(`${conversationId}/${fileName}`, fileOrBlob, {
-                contentType: mimeType,
-                upsert: true
-            });
+        // Secondary fallback: hardened server /api/upload
+        const formData = new FormData();
+        formData.append('file', fileOrBlob, fileName);
+        formData.append('bucket', 'chat-attachments');
+        formData.append('filePath', `${conversationId}/${fileName}`);
+        formData.append('conversationId', conversationId);
+        formData.append('contentType', resolvedMime);
 
-        if (uploadError) throw uploadError;
+        const res = await fetch('/api/upload', {
+            method: 'POST',
+            headers: authHeaders,
+            credentials: 'include',
+            body: formData,
+        });
 
-        const { data: { publicUrl } } = supabase.storage
-            .from('chat-attachments')
-            .getPublicUrl(`${conversationId}/${fileName}`);
-
-        return publicUrl;
+        if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody?.error || `Upload failed (${res.status})`);
+        }
+        const data = await res.json();
+        if (!data?.publicUrl) {
+            throw new Error('Upload succeeded without publicUrl');
+        }
+        return data.publicUrl;
     };
 
     const handleFileUpload = async (e) => {
@@ -789,20 +851,47 @@ export default function ChatPage() {
                 router.replace(`/dashboard/messages/${newConv.id}`);
             }
 
-            const { data: sentMsg, error } = await supabase
-                .from('messages')
-                .insert([
-                    {
-                        conversation_id: activeConversationId,
-                        sender_id: currentUser.id,
-                        content: content,
-                        is_read: false
-                    }
-                ])
-                .select()
-                .single();
+            let sentMsg = null;
+            const { data: { session } } = await supabase.auth.getSession();
+            const sendHeaders = {
+                'Content-Type': 'application/json',
+                ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+            };
 
-            if (error) throw error;
+            const apiRes = await fetch(`/api/messages/${activeConversationId}`, {
+                method: 'POST',
+                headers: sendHeaders,
+                credentials: 'include',
+                body: JSON.stringify({ content }),
+            }).catch(() => null);
+
+            if (apiRes?.ok) {
+                const apiJson = await apiRes.json();
+                sentMsg = apiJson?.message || null;
+            } else if (apiRes && apiRes.status >= 400 && apiRes.status < 500) {
+                const errJson = await apiRes.json().catch(() => ({}));
+                throw new Error(errJson?.error || 'Failed to send message');
+            } else {
+                const { data: fallbackMsg, error } = await supabase
+                    .from('messages')
+                    .insert([
+                        {
+                            conversation_id: activeConversationId,
+                            sender_id: currentUser.id,
+                            content: content,
+                            is_read: false
+                        }
+                    ])
+                    .select()
+                    .single();
+                if (error) throw error;
+                sentMsg = fallbackMsg;
+
+                await supabase
+                    .from('conversations')
+                    .update({ updated_at: new Date().toISOString() })
+                    .eq('id', activeConversationId);
+            }
 
             if (sentMsg) {
                 setMessages(prev => {
@@ -812,15 +901,10 @@ export default function ChatPage() {
                 });
             }
 
-            await supabase
-                .from('conversations')
-                .update({ updated_at: new Date().toISOString() })
-                .eq('id', activeConversationId);
-
             // Dispatch push notification to recipient
             fetch('/api/messages/notify', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: sendHeaders,
                 body: JSON.stringify({
                     conversationId: activeConversationId,
                     messageContent: content

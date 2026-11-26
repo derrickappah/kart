@@ -2,7 +2,8 @@
 
 import { usePathname } from 'next/navigation';
 import useSWR from 'swr';
-import { consumeSuppressSignOutRefresh, createClient } from '../utils/supabase/client';
+import { consumeSuppressSignOutRefresh, createClient, readUserIdFromAuthCookies } from '../utils/supabase/client';
+import { syncSessionUserId } from '@/app/hooks/useSessionUserId';
 import Navbar from './Navbar';
 import MobileBottomNav from './MobileBottomNav';
 import AppDeepLinkHandler from './AppDeepLinkHandler';
@@ -31,14 +32,17 @@ const userFetcher = async () => {
     }
 };
 
-// Lightweight fetcher for maintenance mode — replaces the middleware DB query
+// Lightweight fetcher for maintenance mode — uses Redis + CDN cached /api/platform/settings
 const maintenanceFetcher = async () => {
-    const { data } = await supabase
-        .from('platform_settings')
-        .select('value')
-        .eq('key', 'maintenance_mode')
-        .single();
-    return data?.value === true || data?.value === 'true';
+    try {
+        const res = await fetch('/api/platform/settings');
+        if (!res.ok) return false;
+        const json = await res.json();
+        const val = json?.settings?.maintenance_mode;
+        return val === true || val === 'true';
+    } catch {
+        return false;
+    }
 };
 
 // Lightweight fetcher for profile status & info — replaces the middleware DB query
@@ -67,6 +71,19 @@ export default function LayoutWrapper({ children }) {
             lastUserIdRef.current = user?.id ?? null;
         }
     }, [user]);
+
+    // Self-heal client auth state after any server-side login/callback cookie change
+    useEffect(() => {
+        const cookieUid = readUserIdFromAuthCookies();
+        if (cookieUid && cookieUid !== lastUserIdRef.current) {
+            lastUserIdRef.current = cookieUid;
+            syncSessionUserId(cookieUid);
+            if (typeof document !== 'undefined') {
+                document.documentElement.classList.add('has-session');
+            }
+            mutate();
+        }
+    }, [pathname, mutate]);
 
     // Maintenance mode check (cached, revalidates every 60s)
     const { data: isMaintenance } = useSWR('maintenance-mode', maintenanceFetcher, {

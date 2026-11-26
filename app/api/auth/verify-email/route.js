@@ -1,106 +1,59 @@
 import { NextResponse } from 'next/server';
 import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
+import { enforceRateLimit } from '@/lib/rateLimit';
+import { invalidateProfileCache } from '@/lib/cache';
+
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
 export async function POST(request) {
     try {
-        const supabase = await createClient();
+        const supabase = await createClient(request);
         const { data: { user } } = await supabase.auth.getUser();
 
         if (!user) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: NO_STORE_HEADERS });
         }
 
-        const body = await request.json();
-        const { otp } = body;
+        const rl = await enforceRateLimit(request, 'otpVerify', { userId: user.id });
+        if (!rl.allowed) return rl.response;
 
-        if (!otp) {
-            return NextResponse.json({ error: 'OTP is required' }, { status: 400 });
+        const body = await request.json().catch(() => ({}));
+        const otp = typeof body?.otp === 'string' ? body.otp.trim() : '';
+
+        if (!otp || otp.length > 16) {
+            return NextResponse.json({ error: 'OTP is required' }, { status: 400, headers: NO_STORE_HEADERS });
         }
 
         const adminSupabase = createServiceRoleClient();
+        const { data: result, error: rpcError } = await adminSupabase.rpc('verify_user_otp', {
+            p_kind: 'email',
+            p_user_id: user.id,
+            p_otp: otp,
+            p_expected_email: user.email || null,
+            p_max_attempts: 5,
+        });
 
-        // Fetch the verification session for the user
-        const { data: verification } = await adminSupabase
-            .from('email_verifications')
-            .select('*')
-            .eq('user_id', user.id)
-            .maybeSingle();
-
-        if (!verification) {
-            return NextResponse.json({ error: 'No verification code requested or session expired.' }, { status: 400 });
+        if (rpcError) {
+            console.error('verify_user_otp (email) error:', rpcError);
+            return NextResponse.json({ error: 'Failed to verify email' }, { status: 500, headers: NO_STORE_HEADERS });
         }
 
-        const MAX_ATTEMPTS = 5;
-
-        // If user already exceeded attempts, delete record and block
-        if (verification.attempts >= MAX_ATTEMPTS) {
-            await adminSupabase
-                .from('email_verifications')
-                .delete()
-                .eq('id', verification.id);
-
-            return NextResponse.json({
-                error: 'Too many incorrect attempts. Please request a new verification code.'
-            }, { status: 429 });
+        if (!result?.ok) {
+            return NextResponse.json(
+                { error: result?.error || 'Invalid verification code.' },
+                { status: Number(result?.status) || 400, headers: NO_STORE_HEADERS }
+            );
         }
 
-        // Validate the OTP
-        if (verification.otp !== otp) {
-            const nextAttempts = (verification.attempts || 0) + 1;
-            
-            if (nextAttempts >= MAX_ATTEMPTS) {
-                // Delete verification record on final failure
-                await adminSupabase
-                    .from('email_verifications')
-                    .delete()
-                    .eq('id', verification.id);
-
-                return NextResponse.json({
-                    error: 'Too many incorrect attempts. Please request a new verification code.'
-                }, { status: 429 });
-            }
-
-            // Increment attempts counter
-            await adminSupabase
-                .from('email_verifications')
-                .update({ attempts: nextAttempts })
-                .eq('id', verification.id);
-
-            const remaining = MAX_ATTEMPTS - nextAttempts;
-            return NextResponse.json({
-                error: `Invalid verification code. ${remaining} attempts remaining.`
-            }, { status: 400 });
-        }
-
-        // Check if expired
-        if (new Date(verification.expires_at) < new Date()) {
-            return NextResponse.json({ error: 'Verification code has expired' }, { status: 400 });
-        }
-
-        // Mark email as verified in profiles
-        const { error: profileError } = await adminSupabase
-            .from('profiles')
-            .update({ email_verified: true })
-            .eq('id', user.id);
-
-        if (profileError) {
-            console.error('Error updating profile:', profileError);
-            return NextResponse.json({ error: 'Failed to update profile' }, { status: 500 });
-        }
-
-        // Delete the verification record
-        await adminSupabase
-            .from('email_verifications')
-            .delete()
-            .eq('id', verification.id);
+        await invalidateProfileCache(user.id).catch(() => {});
 
         return NextResponse.json({
             success: true,
             message: 'Email verified successfully'
-        });
+        }, { headers: NO_STORE_HEADERS });
 
     } catch (error) {
         console.error('Verify email error:', error);
-        return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+        return NextResponse.json({ error: 'Internal server error' }, { status: 500, headers: NO_STORE_HEADERS });
     }
 }

@@ -28,44 +28,48 @@ export default async function AdminWithdrawalsPage() {
     adminSupabase = supabase;
   }
 
-  // Fetch withdrawal requests using service role client to bypass RLS
-  const { data: withdrawalRequests, error: queryError } = await adminSupabase
-    .from('withdrawal_requests')
-    .select('*')
-    .order('created_at', { ascending: false });
+  // Fetch bounded withdrawal requests page + KPI summary in parallel
+  const [{ data: withdrawalRequests, error: queryError }, { data: kpis, error: kpiErr }] = await Promise.all([
+    adminSupabase
+      .from('withdrawal_requests')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100),
+    adminSupabase.rpc('get_admin_dashboard_kpis'),
+  ]);
 
   // Log error if query fails
   if (queryError) {
     console.error('Error fetching withdrawal requests:', queryError);
   }
 
-  // Fetch related data separately if we have requests
+  // Fetch related data separately if we have requests (scoped strictly to userIds on this page)
   let normalizedRequests = [];
   if (withdrawalRequests && withdrawalRequests.length > 0) {
     // Get unique user IDs
     const userIds = [...new Set(withdrawalRequests.map(r => r.user_id).filter(Boolean))];
 
-    // Fetch profiles with payment details
+    // Fetch profiles and scoped wallets in parallel
     let profiles = [];
-    if (userIds.length > 0) {
-      const { data: profilesData, error: profilesError } = await adminSupabase
-        .from('profiles')
-        .select('id, display_name, email, bank_account_details, momo_details')
-        .in('id', userIds);
-
-      if (!profilesError && profilesData) {
-        profiles = profilesData;
-      }
-    }
-
-    // Fetch wallets using adminSupabase (bypasses RLS)
     let wallets = [];
-    const { data: walletsData, error: walletsError } = await adminSupabase
-      .from('wallets')
-      .select('id, user_id, balance, pending_balance');
+    if (userIds.length > 0) {
+      const [profilesRes, walletsRes] = await Promise.all([
+        adminSupabase
+          .from('profiles')
+          .select('id, display_name, email, bank_account_details, momo_details')
+          .in('id', userIds),
+        adminSupabase
+          .from('wallets')
+          .select('id, user_id, balance, pending_balance')
+          .in('user_id', userIds),
+      ]);
 
-    if (!walletsError && walletsData) {
-      wallets = walletsData;
+      if (!profilesRes.error && profilesRes.data) {
+        profiles = profilesRes.data;
+      }
+      if (!walletsRes.error && walletsRes.data) {
+        wallets = walletsRes.data;
+      }
     }
 
     // Join the data by matching wallet_id OR user_id
@@ -76,14 +80,15 @@ export default async function AdminWithdrawalsPage() {
     }));
   }
 
-  // Calculate stats
-  const totalCount = normalizedRequests.length;
-  const pendingCount = normalizedRequests.filter(r => r.status === 'Pending').length;
-  const approvedCount = normalizedRequests.filter(r => r.status === 'Approved').length;
-  const rejectedCount = normalizedRequests.filter(r => r.status === 'Rejected').length;
+  // Calculate global stats from SQL KPI RPC (fallback to page slice if RPC not yet applied)
+  const wKpi = !kpiErr && kpis?.withdrawals ? kpis.withdrawals : null;
+  const totalCount = wKpi ? Number(wKpi.total || 0) : normalizedRequests.length;
+  const pendingCount = wKpi ? Number(wKpi.pending || 0) : normalizedRequests.filter(r => r.status === 'Pending').length;
+  const approvedCount = wKpi ? Number(wKpi.approved || 0) : normalizedRequests.filter(r => r.status === 'Approved').length;
+  const rejectedCount = wKpi ? Number(wKpi.rejected || 0) : normalizedRequests.filter(r => r.status === 'Rejected').length;
   const completedCount = normalizedRequests.filter(r => r.status === 'Completed').length;
-  const totalAmount = normalizedRequests.reduce((sum, r) => sum + parseFloat(r.amount || 0), 0);
-  const pendingAmount = normalizedRequests
+  const totalAmount = wKpi ? Number(wKpi.totalAmount || 0) : normalizedRequests.reduce((sum, r) => sum + parseFloat(r.amount || 0), 0);
+  const pendingAmount = wKpi ? Number(wKpi.pendingAmount || 0) : normalizedRequests
     .filter(r => r.status === 'Pending')
     .reduce((sum, r) => sum + parseFloat(r.amount || 0), 0);
 

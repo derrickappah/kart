@@ -137,7 +137,7 @@ Deno.serve(async (req: Request) => {
         ? "Sent you a photo"
         : (payload.record.content ?? "You have a new message");
       type = "message";
-      deepLink = `/messages/${convId}`;
+      deepLink = `/dashboard/messages/${convId}`;
     }
 
     if (!userId || !body) {
@@ -162,12 +162,20 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const { data: tokens } = await supabase
-      .from("device_tokens")
-      .select("fcm_token")
-      .eq("user_id", userId);
+    const { data: subRows } = await supabase
+      .from("push_subscriptions")
+      .select("token, token_type, subscription_data")
+      .eq("user_id", userId)
+      .eq("is_active", true)
+      .in("token_type", ["fcm", "android", "ios"]);
 
-    if (!tokens || tokens.length === 0) {
+    const tokens = (subRows ?? [])
+      .map((row: { token?: string; subscription_data?: { fcmToken?: string } }) => ({
+        fcm_token: row.token || row.subscription_data?.fcmToken,
+      }))
+      .filter((row: { fcm_token?: string }) => Boolean(row.fcm_token));
+
+    if (tokens.length === 0) {
       return new Response(JSON.stringify({ sent: 0 }), {
         headers: { "Content-Type": "application/json" },
       });
@@ -203,7 +211,10 @@ Deno.serve(async (req: Request) => {
       } else {
         const errText = await res.text();
         if (errText.includes("UNREGISTERED")) {
-          await supabase.from("device_tokens").delete().eq("fcm_token", row.fcm_token);
+          await supabase
+            .from("push_subscriptions")
+            .update({ is_active: false })
+            .eq("token", row.fcm_token);
         }
       }
     }

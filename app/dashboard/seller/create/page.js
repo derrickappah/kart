@@ -6,11 +6,12 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import useSWR from 'swr';
 import { createClient } from '@/utils/supabase/client';
+import { readUserIdFromAuthCookies } from '@/utils/supabase/authCookie';
 import Link from 'next/link';
 import { validateImage, compressProductImage, convertHeicToJpeg } from '@/utils/imageUtils';
 import { createListingAction } from './actions';
 import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
-import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { syncSessionUserId, useSessionUserId } from '@/app/hooks/useSessionUserId';
 import { usePersistedSWR } from '@/lib/clientCache';
 import { fetchSellerAccessBundle } from '@/lib/accountBundles';
 
@@ -143,6 +144,11 @@ export default function CreateListingPage() {
     // Redirect signed-out visitors to login
     useEffect(() => {
         if (userId === null) {
+            const cookieUid = readUserIdFromAuthCookies();
+            if (cookieUid) {
+                syncSessionUserId(cookieUid);
+                return;
+            }
             router.push('/login');
         }
     }, [userId, router]);

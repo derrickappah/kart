@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
+import { enforceRateLimit } from '@/lib/rateLimit'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const PKCE_CHALLENGE_RE = /^[A-Za-z0-9_-]{43,128}$/
@@ -21,6 +22,9 @@ function sanitizeNext(next) {
 }
 
 export async function GET(request) {
+    const rl = await enforceRateLimit(request, 'auth')
+    if (!rl.allowed) return rl.response
+
     const { searchParams, origin } = new URL(request.url)
     const safeNext = sanitizeNext((searchParams.get('next') || '').trim())
     const ref = (searchParams.get('ref') || '').trim()
@@ -151,5 +155,6 @@ export async function GET(request) {
         )
     }
 
+    response.headers.set('Cache-Control', 'no-store')
     return response
 }

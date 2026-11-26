@@ -34,10 +34,16 @@ export default async function AdminAnalyticsPage() {
     let fetchedVerifications = [];
     let fetchedReports = [];
     let fetchedWithdrawals = [];
+    let kpis = null;
     let dbError = null;
 
     try {
+        const windowStart = new Date();
+        windowStart.setDate(windowStart.getDate() - 180);
+        const windowIso = windowStart.toISOString();
+
         const [
+            { data: kpiData },
             { data: usersResult, error: errU },
             { data: productsResult, error: errP },
             { data: ordersResult, error: errO },
@@ -47,15 +53,18 @@ export default async function AdminAnalyticsPage() {
             { data: reportsResult, error: errR },
             { data: withdrawalsResult, error: errW }
         ] = await Promise.all([
-            adminSupabase.from('profiles').select('id, created_at, campus, banned, is_admin'),
-            adminSupabase.from('products').select('id, created_at, category, status, views_count, likes_count, shares_count, campus'),
-            adminSupabase.from('orders').select('id, created_at, total_amount, status, product_id'),
-            adminSupabase.from('subscriptions').select('id, created_at, status, plan:subscription_plans(price, name)'),
-            adminSupabase.from('advertisements').select('id, created_at, status, cost, views, clicks'),
-            adminSupabase.from('verification_requests').select('id, created_at, status'),
-            adminSupabase.from('reports').select('id, created_at, status'),
-            adminSupabase.from('withdrawal_requests').select('id, created_at, status, amount')
+            adminSupabase.rpc('get_admin_dashboard_kpis'),
+            adminSupabase.from('profiles').select('id, created_at, campus, banned, is_admin').gte('created_at', windowIso).order('created_at', { ascending: false }).limit(500),
+            adminSupabase.from('products').select('id, created_at, category, status, views_count, likes_count, shares_count, campus').gte('created_at', windowIso).order('created_at', { ascending: false }).limit(500),
+            adminSupabase.from('orders').select('id, created_at, total_amount, status, product_id').gte('created_at', windowIso).order('created_at', { ascending: false }).limit(500),
+            adminSupabase.from('subscriptions').select('id, created_at, status, plan:subscription_plans(price, name)').gte('created_at', windowIso).order('created_at', { ascending: false }).limit(500),
+            adminSupabase.from('advertisements').select('id, created_at, status, cost, views, clicks').gte('created_at', windowIso).order('created_at', { ascending: false }).limit(500),
+            adminSupabase.from('verification_requests').select('id, created_at, status').gte('created_at', windowIso).order('created_at', { ascending: false }).limit(500),
+            adminSupabase.from('reports').select('id, created_at, status').gte('created_at', windowIso).order('created_at', { ascending: false }).limit(500),
+            adminSupabase.from('withdrawal_requests').select('id, created_at, status, amount').gte('created_at', windowIso).order('created_at', { ascending: false }).limit(500)
         ]);
+
+        kpis = kpiData || null;
 
         if (errU || errP || errO || errS || errA || errV || errR || errW) {
             throw new Error(
@@ -79,16 +88,20 @@ export default async function AdminAnalyticsPage() {
         dbError = err.message || 'Failed to fetch analytics datasets from the database.';
     }
 
-    // --- KPI Aggregations ---
-    const totalUsers = fetchedUsers.length;
-    const activeUsers = fetchedUsers.filter(u => !u.banned).length;
+    // --- KPI Aggregations (prefer global SQL RPC totals; sample fallback for trends) ---
+    const totalUsers = kpis?.users?.total ?? fetchedUsers.length;
+    const activeUsers = kpis?.users?.active ?? fetchedUsers.filter(u => !u.banned).length;
 
-    const totalListings = fetchedProducts.length;
-    const activeListings = fetchedProducts.filter(p => p.status === 'Active').length;
+    const totalListings = kpis?.products?.total ?? fetchedProducts.length;
+    const activeListings = kpis?.products?.active ?? fetchedProducts.filter(p => p.status === 'Active').length;
 
     const completedOrders = fetchedOrders.filter(o => ['Completed', 'Delivered'].includes(o.status));
-    const gtv = completedOrders.reduce((sum, o) => sum + parseFloat(o.total_amount || 0), 0);
-    const escrowAmount = fetchedOrders.filter(o => o.status === 'Paid').reduce((sum, o) => sum + parseFloat(o.total_amount || 0), 0);
+    const gtv = kpis?.orders?.totalRevenue != null
+        ? Number(kpis.orders.totalRevenue)
+        : completedOrders.reduce((sum, o) => sum + parseFloat(o.total_amount || 0), 0);
+    const escrowAmount = kpis?.orders?.escrowAmount != null
+        ? Number(kpis.orders.escrowAmount)
+        : fetchedOrders.filter(o => o.status === 'Paid').reduce((sum, o) => sum + parseFloat(o.total_amount || 0), 0);
 
     const activeSubscriptionsCount = fetchedSubscriptions.filter(s => s.status === 'Active').length;
     const subRevenue = fetchedSubscriptions.filter(s => s.status === 'Active').reduce((sum, s) => sum + parseFloat(s.plan?.price || 0), 0);
@@ -265,17 +278,17 @@ export default async function AdminAnalyticsPage() {
     const adCtr = totalAdViews > 0 ? ((totalAdClicks / totalAdViews) * 100).toFixed(2) : 0;
 
     // --- Moderation status ---
-    const verificationsCount = fetchedVerifications.length;
-    const verificationsApproved = fetchedVerifications.filter(v => v.status === 'Approved').length;
-    const verificationsPending = fetchedVerifications.filter(v => v.status === 'Pending').length;
-    const verificationsRejected = fetchedVerifications.filter(v => v.status === 'Rejected').length;
+    const verificationsCount = kpis?.verifications?.total ?? fetchedVerifications.length;
+    const verificationsApproved = kpis?.verifications?.approved ?? fetchedVerifications.filter(v => v.status === 'Approved').length;
+    const verificationsPending = kpis?.verifications?.pending ?? fetchedVerifications.filter(v => v.status === 'Pending').length;
+    const verificationsRejected = kpis?.verifications?.rejected ?? fetchedVerifications.filter(v => v.status === 'Rejected').length;
     const verificationApprovalRate = verificationsCount > 0 
         ? ((verificationsApproved / verificationsCount) * 100).toFixed(1)
         : 0;
 
-    const reportsCount = fetchedReports.length;
-    const reportsPending = fetchedReports.filter(r => r.status === 'Pending').length;
-    const reportsResolved = fetchedReports.filter(r => r.status === 'Resolved').length;
+    const reportsCount = kpis?.reports?.total ?? fetchedReports.length;
+    const reportsPending = kpis?.reports?.pending ?? fetchedReports.filter(r => r.status === 'Pending').length;
+    const reportsResolved = kpis?.reports?.resolved ?? fetchedReports.filter(r => r.status === 'Resolved').length;
 
     // --- Rich Analytics Additions ---
     // 1. Subscription Plans Tier Distribution

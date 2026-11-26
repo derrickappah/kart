@@ -1,45 +1,37 @@
 import { NextResponse } from 'next/server';
-import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
+import { requireAdmin } from '@/utils/supabase/server';
+import { isValidUuid } from '@/lib/pagination';
 
 export async function POST(request) {
     try {
-        const supabase = await createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-
-        if (!user) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        const admin = await requireAdmin(request);
+        if (!admin.ok) {
+            return NextResponse.json({ error: admin.error }, { status: admin.status });
         }
+        const { user, adminSupabase } = admin;
 
-        // Check if user is admin
-        const { data: profile } = await supabase
-            .from('profiles')
-            .select('is_admin')
-            .eq('id', user.id)
-            .single();
+        const body = await request.json().catch(() => ({}));
+        const { requestId } = body;
+        const reason = typeof body?.reason === 'string' ? body.reason.trim().slice(0, 500) : '';
 
-        if (!profile || !profile.is_admin) {
-            return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
+        if (!isValidUuid(requestId)) {
+            return NextResponse.json({ error: 'Valid Request ID is required' }, { status: 400 });
         }
-
-        const body = await request.json();
-        const { requestId, reason } = body;
-
-        if (!requestId) {
-            return NextResponse.json({ error: 'Request ID is required' }, { status: 400 });
-        }
-
-        const adminSupabase = createServiceRoleClient();
 
         // 1. Get refund request or fallback to order by ID
         let refundRequest = null;
+        let hasRefundRequestRow = false;
         try {
             const { data: fetchedRequest } = await adminSupabase
                 .from('refund_requests')
-                .select('*')
+                .select('id, order_id, buyer_id, status')
                 .eq('id', requestId)
                 .maybeSingle();
 
-            refundRequest = fetchedRequest;
+            if (fetchedRequest) {
+                refundRequest = fetchedRequest;
+                hasRefundRequestRow = true;
+            }
         } catch (e) {
             console.warn('Notice: refund_requests fetch skipped:', e?.message || e);
         }
@@ -47,7 +39,7 @@ export async function POST(request) {
         if (!refundRequest) {
             const { data: order } = await adminSupabase
                 .from('orders')
-                .select('*')
+                .select('id, buyer_id, refund_status')
                 .eq('id', requestId)
                 .maybeSingle();
 
@@ -69,31 +61,47 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Request is already resolved' }, { status: 400 });
         }
 
-        // 2. Update refund request status if table exists
-        try {
-            await adminSupabase
+        // 2. Atomically claim Pending refund_requests row if present
+        if (hasRefundRequestRow) {
+            const { data: updatedReq, error: reqUpdateErr } = await adminSupabase
                 .from('refund_requests')
                 .update({
                     status: 'Rejected',
                     admin_notes: reason || 'Refund request rejected by admin.',
                     updated_at: new Date().toISOString()
                 })
-                .eq('id', requestId);
-        } catch (e) {
-            console.warn('Notice: refund_requests update skipped:', e?.message || e);
+                .eq('id', requestId)
+                .eq('status', 'Pending')
+                .select('id')
+                .maybeSingle();
+
+            if (reqUpdateErr) {
+                console.error('Error rejecting refund_request:', reqUpdateErr);
+                return NextResponse.json({ error: 'Failed to reject refund request' }, { status: 500 });
+            }
+            if (!updatedReq) {
+                return NextResponse.json({ error: 'Request is already resolved' }, { status: 409 });
+            }
         }
 
-        // 3. Update order refund_status
-        await adminSupabase
+        // 3. Update order refund_status atomically
+        const { data: updatedOrder } = await adminSupabase
             .from('orders')
             .update({ refund_status: 'Rejected' })
-            .eq('id', refundRequest.order_id);
+            .eq('id', refundRequest.order_id)
+            .in('refund_status', ['Requested', 'Pending'])
+            .select('id')
+            .maybeSingle();
+
+        if (!hasRefundRequestRow && !updatedOrder) {
+            return NextResponse.json({ error: 'Request is already resolved' }, { status: 409 });
+        }
 
         // 4. Record history
         await adminSupabase.from('order_status_history').insert({
             order_id: refundRequest.order_id,
-            old_status: 'Paid', // Assuming it was paid
-            new_status: 'Paid', 
+            old_status: 'Paid',
+            new_status: 'Paid',
             changed_by: user.id,
             notes: `Refund request rejected by admin. Reason: ${reason || 'N/A'}`,
         });

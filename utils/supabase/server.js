@@ -90,8 +90,6 @@ export async function createClient(request = null) {
                         )
                     } catch {
                         // The `setAll` method was called from a Server Component.
-                        // This can be ignored if you have middleware refreshing
-                        // user sessions.
                     }
                 },
             },
@@ -100,9 +98,8 @@ export async function createClient(request = null) {
 }
 
 /**
- * Creates a Supabase client with service role key that bypasses RLS
- * Use this ONLY for admin operations that need to bypass Row Level Security
- * @returns {import('@supabase/supabase-js').SupabaseClient}
+ * Creates a Supabase client with service role key that bypasses RLS.
+ * Configured with resilient timeout fetch for Supavisor / PostgREST calls.
  */
 export function createServiceRoleClient() {
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -113,10 +110,88 @@ export function createServiceRoleClient() {
         process.env.NEXT_PUBLIC_SUPABASE_URL,
         process.env.SUPABASE_SERVICE_ROLE_KEY,
         {
+            global: {
+                fetch: timedServerFetch,
+            },
             auth: {
                 autoRefreshToken: false,
                 persistSession: false
             }
         }
     )
+}
+
+/**
+ * Service-role read client routed to Read Replica URL when configured.
+ */
+export function createServiceRoleReadClient() {
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        throw new Error('SUPABASE_SERVICE_ROLE_KEY is not set in environment variables')
+    }
+
+    const url = process.env.SUPABASE_READ_REPLICA_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+    return createSupabaseClient(
+        url,
+        process.env.SUPABASE_SERVICE_ROLE_KEY,
+        {
+            global: {
+                fetch: timedServerFetch,
+            },
+            auth: {
+                autoRefreshToken: false,
+                persistSession: false
+            }
+        }
+    )
+}
+
+/**
+ * Resolves the authenticated user ID using local JWKS verification (getClaims) first,
+ * avoiding a remote Auth round-trip on hot read paths.
+ */
+export async function getAuthUserId(supabase) {
+    if (!supabase?.auth) return null
+    try {
+        if (typeof supabase.auth.getClaims === 'function') {
+            const { data } = await supabase.auth.getClaims()
+            if (data?.claims?.sub) return data.claims.sub
+        }
+    } catch {
+        // Fallback to getUser()
+    }
+    try {
+        const { data: { user } } = await supabase.auth.getUser()
+        return user?.id || null
+    } catch {
+        return null
+    }
+}
+
+/**
+ * Standardized admin check using service-role profile lookup.
+ */
+export async function requireAdmin(request = null) {
+    const supabase = await createClient(request)
+    const userId = await getAuthUserId(supabase)
+    if (!userId) {
+        return { ok: false, status: 401, error: 'Unauthorized' }
+    }
+
+    const adminSupabase = createServiceRoleClient()
+    const { data: profile, error } = await adminSupabase
+        .from('profiles')
+        .select('id, is_admin, banned, email')
+        .eq('id', userId)
+        .maybeSingle()
+
+    if (error || !profile?.is_admin || profile?.banned) {
+        return { ok: false, status: 403, error: 'Forbidden: Admin access required' }
+    }
+
+    return {
+        ok: true,
+        user: { id: userId, email: profile.email || null },
+        supabase,
+        adminSupabase,
+    }
 }

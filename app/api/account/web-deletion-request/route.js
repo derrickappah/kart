@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createServiceRoleClient } from '@/utils/supabase/server';
-import { Resend } from 'resend';
+import { enforceRateLimit } from '@/lib/rateLimit';
 
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function escapeHtml(value) {
@@ -19,9 +20,12 @@ function escapeHtml(value) {
  */
 export async function POST(request) {
     try {
+        const rl = await enforceRateLimit(request, 'otp');
+        if (!rl.allowed) return rl.response;
+
         const body = await request.json().catch(() => null);
         if (!body || typeof body !== 'object') {
-            return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+            return NextResponse.json({ error: 'Invalid request body' }, { status: 400, headers: NO_STORE_HEADERS });
         }
 
         // Honeypot check to silently drop automated spam submissions
@@ -29,7 +33,7 @@ export async function POST(request) {
             return NextResponse.json({
                 success: true,
                 message: 'If an account matches the email provided, your deletion request has been logged for review.',
-            });
+            }, { headers: NO_STORE_HEADERS });
         }
 
         const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -37,7 +41,7 @@ export async function POST(request) {
         const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 1000) : '';
 
         if (!email || email.length > 254 || !EMAIL_RE.test(email)) {
-            return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
+            return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400, headers: NO_STORE_HEADERS });
         }
 
         const adminSupabase = createServiceRoleClient();
@@ -49,11 +53,11 @@ export async function POST(request) {
             .filter(Boolean)
             .join(' | ');
 
-        // Look up profile by email (case-insensitive exact match)
+        // Look up profile by normalized lowercase email using exact equality (avoids ILIKE wildcard injection)
         const { data: profile, error: profileError } = await adminSupabase
             .from('profiles')
             .select('id, email')
-            .ilike('email', email)
+            .eq('email', email)
             .limit(1)
             .maybeSingle();
 
@@ -81,25 +85,15 @@ export async function POST(request) {
                 if (insertError) {
                     console.error('[WebDeletionRequest] Insert error:', insertError.message);
                 }
-            } else if (existingRequest.status === 'rejected') {
-                const { error: updateError } = await adminSupabase
-                    .from('account_deletion_requests')
-                    .update({
-                        status: 'pending',
-                        reason: combinedReason,
-                    })
-                    .eq('id', existingRequest.id);
-
-                if (updateError) {
-                    console.error('[WebDeletionRequest] Update error:', updateError.message);
-                }
             }
+            // Do not allow unauthenticated reopening of previously rejected/approved requests
         }
 
         // Notify support team via Resend when configured (covers unlinked emails too)
         const apiKey = process.env.RESEND_API_KEY;
         if (apiKey) {
             try {
+                const { Resend } = await import('resend');
                 const resend = new Resend(apiKey);
                 await resend.emails.send({
                     from: 'Kart <noreply@kart.cx>',
@@ -124,12 +118,12 @@ export async function POST(request) {
         return NextResponse.json({
             success: true,
             message: 'If an account is associated with that email, your deletion request has been received and will be processed within 7 business days.',
-        });
+        }, { headers: NO_STORE_HEADERS });
     } catch (err) {
         console.error('[WebDeletionRequest] Unexpected error:', err);
         return NextResponse.json(
             { error: 'Unable to submit your request right now. Please try again or email kartzendo@gmail.com.' },
-            { status: 500 }
+            { status: 500, headers: NO_STORE_HEADERS }
         );
     }
 }

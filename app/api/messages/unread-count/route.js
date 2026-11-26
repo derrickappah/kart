@@ -1,67 +1,82 @@
-import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
+import { createClient, createServiceRoleReadClient, getAuthUserId } from '@/utils/supabase/server';
 import { NextResponse } from 'next/server';
+import { getUserUnreadSummaryFromRedis, seedUserUnreadHash } from '@/lib/counters';
 
-export async function GET() {
+export async function GET(request) {
   try {
-    const supabase = await createClient();
-
-    let userId = null;
-    try {
-      const { data: claimsData } = await supabase.auth.getClaims();
-      userId = claimsData?.claims?.sub || null;
-    } catch {
-      const { data: { user } } = await supabase.auth.getUser();
-      userId = user?.id || null;
-    }
+    const supabase = await createClient(request);
+    const userId = await getAuthUserId(supabase);
 
     if (!userId) {
-      return NextResponse.json({ unreadCount: 0, unreadConversations: [] });
+      return NextResponse.json(
+        { unreadCount: 0, unreadConversations: [] },
+        { headers: { 'Cache-Control': 'private, no-store' } }
+      );
     }
 
-    const adminClient = createServiceRoleClient ? createServiceRoleClient() : supabase;
+    // 1. O(1) Redis Hash lookup
+    const cached = await getUserUnreadSummaryFromRedis(userId);
+    if (cached) {
+      return NextResponse.json(cached, {
+        headers: { 'Cache-Control': 'private, no-store' },
+      });
+    }
 
-    // Find all conversations where current user is a participant
-    let convs = [];
-    const { data: directConvs, error: convError } = await adminClient
-      .from('conversations')
-      .select('id, participants')
-      .contains('participants', [userId]);
+    const readClient = createServiceRoleReadClient();
+    const unreadMap = {};
 
-    if (convError || !directConvs || directConvs.length === 0) {
-      const { data: allConvs } = await adminClient
-        .from('conversations')
-        .select('id, participants');
-      convs = (allConvs || []).filter(c => Array.isArray(c.participants) && c.participants.includes(userId));
+    // 2. Indexed per-user conversation_read_state lookup
+    const { data: stateRows, error: stateErr } = await readClient
+      .from('conversation_read_state')
+      .select('conversation_id, unread_count')
+      .eq('user_id', userId)
+      .gt('unread_count', 0)
+      .limit(200);
+
+    if (!stateErr && Array.isArray(stateRows)) {
+      for (const row of stateRows) {
+        unreadMap[row.conversation_id] = row.unread_count;
+      }
     } else {
-      convs = directConvs;
+      // Safe bounded fallback (never scans full conversations table)
+      const { data: directConvs } = await readClient
+        .from('conversations')
+        .select('id')
+        .contains('participants', [userId])
+        .order('updated_at', { ascending: false })
+        .limit(100);
+
+      const convIds = (directConvs || []).map((c) => c.id);
+      if (convIds.length > 0) {
+        const { data: unreadMsgs } = await readClient
+          .from('messages')
+          .select('conversation_id')
+          .in('conversation_id', convIds)
+          .neq('sender_id', userId)
+          .or('is_read.eq.false,is_read.is.null')
+          .limit(500);
+
+        for (const msg of unreadMsgs || []) {
+          unreadMap[msg.conversation_id] = (unreadMap[msg.conversation_id] || 0) + 1;
+        }
+      }
     }
 
-    if (!convs || convs.length === 0) {
-      return NextResponse.json({ unreadCount: 0, unreadConversations: [] });
-    }
+    await seedUserUnreadHash(userId, unreadMap);
+    const unreadConversations = Object.keys(unreadMap);
 
-    const convIds = convs.map(c => c.id);
-
-    // Filter unread messages directly in SQL rather than scanning all historical messages
-    const { data: unreadMsgs, error: msgError } = await adminClient
-      .from('messages')
-      .select('conversation_id')
-      .in('conversation_id', convIds)
-      .neq('sender_id', userId)
-      .neq('is_read', true);
-
-    if (msgError || !unreadMsgs || unreadMsgs.length === 0) {
-      return NextResponse.json({ unreadCount: 0, unreadConversations: [] });
-    }
-
-    const unreadConversationIds = new Set(unreadMsgs.map(m => m.conversation_id));
-
-    return NextResponse.json({
-      unreadCount: unreadConversationIds.size,
-      unreadConversations: Array.from(unreadConversationIds)
-    });
+    return NextResponse.json(
+      {
+        unreadCount: unreadConversations.length,
+        unreadConversations,
+      },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
   } catch (err) {
     console.error('[Unread Count] Error:', err);
-    return NextResponse.json({ unreadCount: 0, unreadConversations: [], error: err.message });
+    return NextResponse.json(
+      { unreadCount: 0, unreadConversations: [] },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
   }
 }

@@ -1,21 +1,25 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/utils/supabase/server';
+import { isValidUuid } from '@/lib/pagination';
+import { enforceRateLimit, getClientIp } from '@/lib/rateLimit';
+import { bufferProductView } from '@/lib/counters';
 
 export async function POST(request, { params }) {
-    try {
-        const { id } = await params;
-        const supabase = await createClient();
-
-        const { error } = await supabase.rpc('increment_product_views', { product_id: id });
-
-        if (error) {
-            console.error('Error incrementing views:', error);
-            return NextResponse.json({ error: 'Failed to increment views' }, { status: 500 });
-        }
-
-        return NextResponse.json({ success: true });
-    } catch (error) {
-        console.error('View increment error:', error);
-        return NextResponse.json({ error: 'Server error' }, { status: 500 });
+  try {
+    const { id } = await params;
+    if (!isValidUuid(id)) {
+      return NextResponse.json({ error: 'Invalid product ID' }, { status: 400 });
     }
+
+    const rl = await enforceRateLimit(request, 'counter');
+    if (!rl.allowed) return rl.response;
+
+    const ip = getClientIp(request);
+    const viewerKey = ip !== 'unknown' ? ip : null;
+    await bufferProductView(id, viewerKey);
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('View increment error:', error);
+    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+  }
 }

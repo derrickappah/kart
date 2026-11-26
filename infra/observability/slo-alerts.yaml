@@ -1,0 +1,59 @@
+# Kart 10M-User Production SLOs & Alert Rules (Prometheus / Grafana / Sentry)
+groups:
+  - name: kart-api-and-slo-budgets
+    rules:
+      - alert: KartMarketplaceBrowseLatencyHigh
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_ms_bucket{route="/api/marketplace/products"}[5m])) by (le)) > 150
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Marketplace browse p95 latency > 150ms"
+
+      - alert: KartCheckoutLatencyHigh
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_ms_bucket{route=~"/api/(orders/create|orders/pay-with-wallet|paystack/webhook)"}[5m])) by (le)) > 400
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Financial/checkout p95 latency > 400ms"
+
+      - alert: KartPostgresQueryBudgetBreach
+        expr: histogram_quantile(0.95, sum(rate(kart_db_query_duration_ms_bucket[5m])) by (le)) > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Postgres query p95 > 50ms SLO budget"
+
+      - alert: KartRedisHitRatioLow
+        expr: (sum(rate(redis_keyspace_hits_total[5m])) / (sum(rate(redis_keyspace_hits_total[5m])) + sum(rate(redis_keyspace_misses_total[5m])))) < 0.85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis cache hit ratio dropped below 85%"
+
+      - alert: KartOutboxDlqGrowing
+        expr: increase(kart_outbox_dlq_total[15m]) > 10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Outbox events entering dead-letter queue"
+
+      - alert: KartPaystackWebhookErrors
+        expr: sum(rate(http_requests_total{route="/api/paystack/webhook",status=~"5.."}[5m])) > 0.01
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "Paystack webhook 5xx failures detected"
+
+      - alert: KartWebSocketSlowConsumerDrops
+        expr: rate(kart_ws_slow_consumers_dropped_total[5m]) > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High slow-consumer backpressure disconnect rate on chat-ws"

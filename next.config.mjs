@@ -4,15 +4,6 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: '10mb',
     },
-    /**
-     * Keep server-rendered (and prefetched) route payloads in the client-side
-     * router cache so revisits, back/forward and rapid tab switching are
-     * instant instead of re-hitting the server every time.
-     *
-     * Dynamic entries are short-lived on purpose: personalised pages must not
-     * stay logged-out/stale for minutes after sign-in, while static entries can
-     * be reused freely because they only change on a deploy.
-     */
     staleTimes: {
       dynamic: 300,
       static: 1800,
@@ -21,6 +12,24 @@ const nextConfig = {
   images: {
     dangerouslyAllowSVG: true,
     remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'cdn.kart.cx',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.r2.dev',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.r2.cloudflarestorage.com',
+        port: '',
+        pathname: '/**',
+      },
       {
         protocol: 'https',
         hostname: 'api.dicebear.com',
@@ -88,10 +97,13 @@ const nextConfig = {
       {
         source: '/api/:path*',
         headers: [
-          { key: 'Access-Control-Allow-Credentials', value: 'true' },
           { key: 'Access-Control-Allow-Origin', value: '*' },
           { key: 'Access-Control-Allow-Methods', value: 'GET,DELETE,PATCH,POST,PUT,OPTIONS' },
-          { key: 'Access-Control-Allow-Headers', value: 'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization' },
+          {
+            key: 'Access-Control-Allow-Headers',
+            value:
+              'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization, Idempotency-Key, X-Idempotency-Key, X-Firebase-AppCheck',
+          },
         ],
       },
       {

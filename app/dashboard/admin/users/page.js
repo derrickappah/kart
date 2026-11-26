@@ -21,30 +21,52 @@ export default async function AdminUsersPage({ searchParams }) {
 
     const adminSupabase = createServiceRoleClient();
 
-    // Fetch system-wide user counts for KPI widgets and campuses list in parallel
-    const [allProfilesResult, campusesResult] = await Promise.all([
-        adminSupabase.from('profiles').select('id, is_admin, banned, is_verified'),
-        adminSupabase.from('campuses').select('name, abbreviation').order('name', { ascending: true })
+    // Fetch aggregated user counts via SQL RPC + campus_locations (not nonexistent campuses table)
+    const [kpiResult, campusesResult] = await Promise.all([
+        adminSupabase.rpc('get_admin_dashboard_kpis'),
+        adminSupabase.from('campus_locations').select('name, abbreviation').order('name', { ascending: true }).limit(100)
     ]);
 
-    const allProfiles = allProfilesResult.data || [];
+    const kpis = kpiResult.data;
     const campusesList = campusesResult.data || [];
 
-    const stats = {
-        total: allProfiles.length,
-        active: allProfiles.filter((u) => !u.banned).length,
-        admins: allProfiles.filter((u) => u.is_admin).length,
-        banned: allProfiles.filter((u) => u.banned).length,
-        verified: allProfiles.filter((u) => u.is_verified).length
-    };
+    let stats;
+    if (!kpiResult.error && kpis?.users) {
+        stats = {
+            total: Number(kpis.users.total || 0),
+            active: Number(kpis.users.active || 0),
+            admins: Number(kpis.users.admins || 0),
+            banned: Number(kpis.users.banned || 0),
+            verified: Number(kpis.users.verified || 0)
+        };
+    } else {
+        const [totalR, adminsR, bannedR, verifiedR] = await Promise.all([
+            adminSupabase.from('profiles').select('id', { count: 'estimated', head: true }),
+            adminSupabase.from('profiles').select('id', { count: 'estimated', head: true }).eq('is_admin', true),
+            adminSupabase.from('profiles').select('id', { count: 'estimated', head: true }).eq('banned', true),
+            adminSupabase.from('profiles').select('id', { count: 'estimated', head: true }).eq('is_verified', true),
+        ]);
+        const total = totalR.count || 0;
+        const banned = bannedR.count || 0;
+        stats = {
+            total,
+            active: Math.max(0, total - banned),
+            admins: adminsR.count || 0,
+            banned,
+            verified: verifiedR.count || 0,
+        };
+    }
 
-    // Filtered users query with exact total count
+    // Filtered users query (explicit safe columns, never exposing delivery_pin_hash)
     let query = adminSupabase
         .from('profiles')
-        .select('*', { count: 'exact' });
+        .select('id, email, display_name, full_name, phone, campus, avatar_url, is_admin, banned, is_verified, verification_status, average_rating, total_reviews, followers_count, following_count, created_at, updated_at', { count: 'estimated' });
 
     if (q) {
-        query = query.or(`email.ilike.%${q}%,display_name.ilike.%${q}%,phone.ilike.%${q}%`);
+        const safeQ = q.replace(/[,%*()\\]/g, '').slice(0, 100);
+        if (safeQ) {
+            query = query.or(`email.ilike.%${safeQ}%,display_name.ilike.%${safeQ}%,phone.ilike.%${safeQ}%`);
+        }
     }
 
     if (campus) {

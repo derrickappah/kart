@@ -1,0 +1,33 @@
+// Merge into app/build.gradle.kts (Android Kotlin client repository)
+
+plugins {
+    id("com.google.devtools.ksp")
+}
+
+dependencies {
+    val roomVersion = "2.6.1"
+    val pagingVersion = "3.3.5"
+
+    // Offline-first persistence + Paging 3 cursor caching
+    implementation("androidx.room:room-runtime:$roomVersion")
+    implementation("androidx.room:room-ktx:$roomVersion")
+    implementation("androidx.room:room-paging:$roomVersion")
+    ksp("androidx.room:room-compiler:$roomVersion")
+
+    implementation("androidx.paging:paging-runtime-ktx:$pagingVersion")
+    implementation("androidx.paging:paging-compose:$pagingVersion")
+
+    // Networking & Direct-to-R2 Streaming Upload
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    implementation("com.jakewharton.retrofit:retrofit2-kotlinx-serialization-converter:1.0.0")
+
+    // Play Integrity / Firebase App Check
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-appcheck-playintegrity")
+    implementation("com.google.firebase:firebase-messaging-ktx")
+
+    // Image loading tuned for Cloudflare WebP transforms
+    implementation("io.coil-kt:coil-compose:2.7.0")
+}

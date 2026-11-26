@@ -1,19 +1,34 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
+import { enforceRateLimit } from '@/lib/rateLimit';
+import { invalidateProfileCache } from '@/lib/cache';
+
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
+const SAFE_PROFILE_PAYMENT_COLUMNS = 'id, display_name, email, campus, bank_account_details, momo_details, updated_at';
+
+function sanitizeShortField(val, maxLen) {
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, maxLen);
+}
 
 export async function POST(request) {
   try {
-    const supabase = await createClient();
+    const supabase = await createClient(request);
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: NO_STORE_HEADERS });
     }
 
-    const body = await request.json();
-    const { 
-      bank_account_number, 
-      bank_code, 
+    const rl = await enforceRateLimit(request, 'mutation', { userId: user.id });
+    if (!rl.allowed) return rl.response;
+
+    const body = await request.json().catch(() => ({}));
+    const {
+      bank_account_number,
+      bank_code,
       bank_account_name,
       momo_number,
       momo_network,
@@ -31,70 +46,70 @@ export async function POST(request) {
       console.error('Error fetching profile:', fetchError);
       return NextResponse.json(
         { error: 'Failed to fetch profile' },
-        { status: 500 }
+        { status: 500, headers: NO_STORE_HEADERS }
       );
     }
 
     // Prepare payment details objects - merge with existing data
     const existingBankDetails = currentProfile?.bank_account_details || {};
     const bankAccountDetails = { ...existingBankDetails };
-    
-    // Update bank fields if provided (empty strings become null)
+
     if (bank_account_number !== undefined) {
-      bankAccountDetails.account_number = (typeof bank_account_number === 'string' && bank_account_number.trim()) || null;
+      bankAccountDetails.account_number = sanitizeShortField(bank_account_number, 64);
     }
     if (bank_code !== undefined) {
-      bankAccountDetails.bank_code = (typeof bank_code === 'string' && bank_code.trim()) || null;
+      bankAccountDetails.bank_code = sanitizeShortField(bank_code, 64);
     }
     if (bank_account_name !== undefined) {
-      bankAccountDetails.account_name = (typeof bank_account_name === 'string' && bank_account_name.trim()) || null;
+      bankAccountDetails.account_name = sanitizeShortField(bank_account_name, 120);
     }
 
     const existingMomoDetails = currentProfile?.momo_details || {};
     const momoDetails = { ...existingMomoDetails };
-    
-    // Update momo fields if provided (empty strings become null)
+
     if (momo_number !== undefined) {
-      momoDetails.number = (typeof momo_number === 'string' && momo_number.trim()) || null;
+      momoDetails.number = sanitizeShortField(momo_number, 32);
     }
     if (momo_network !== undefined) {
-      momoDetails.network = (typeof momo_network === 'string' && momo_network.trim()) || null;
+      momoDetails.network = sanitizeShortField(momo_network, 32);
     }
     if (momo_name !== undefined) {
-      momoDetails.name = (typeof momo_name === 'string' && momo_name.trim()) || null;
+      momoDetails.name = sanitizeShortField(momo_name, 120);
     }
 
-    // Build update payload - always include both if we have existing data or new data
     const updatePayload = {
       bank_account_details: bankAccountDetails,
       momo_details: momoDetails,
+      updated_at: new Date().toISOString(),
     };
 
-    // Update profile with payment details
+    // Explicitly project safe columns so delivery_pin_hash is never exposed
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .update(updatePayload)
       .eq('id', user.id)
-      .select()
+      .select(SAFE_PROFILE_PAYMENT_COLUMNS)
       .single();
 
     if (profileError) {
       console.error('Error updating payment details:', profileError);
       return NextResponse.json(
-        { error: `Failed to update payment details: ${profileError.message}` },
-        { status: 500 }
+        { error: 'Failed to update payment details' },
+        { status: 500, headers: NO_STORE_HEADERS }
       );
     }
 
+    await invalidateProfileCache(user.id).catch(() => {});
+
     return NextResponse.json({
       success: true,
-      profile: profile,
-    });
+      profile,
+    }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     console.error('Payment details update error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to update payment details' },
-      { status: 500 }
+      { error: 'Failed to update payment details' },
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }

@@ -62,25 +62,40 @@ export function useUnreadMessagesCount(user) {
 
     window.addEventListener('kart:messages-read', handleLocalRead);
 
-    // Real-time subscription to update unread message count on any change
-    const channel = supabase
-      .channel('realtime:unread-messages-count-global')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'messages',
-        },
-        () => {
-          mutate();
-        }
-      )
-      .subscribe();
+    // Subscribe to user-scoped dedicated WebSocket channel when enabled, or fall back to calm visibility-aware polling
+    // (eliminates global unfiltered postgres_changes firehose across all users' messages).
+    let cleanupRealtime = () => {};
+    let pollTimer = null;
+    let cancelled = false;
+
+    import('@/lib/realtimeClient').then(({ getRealtimeClient, isDedicatedRealtimeEnabled }) => {
+      if (cancelled) return;
+      if (isDedicatedRealtimeEnabled()) {
+        const client = getRealtimeClient();
+        const unsubChannel = client.subscribe(`user:${user.id}`);
+        const unsubMsg = client.on('message', () => mutate());
+        const unsubUnread = client.on('unread', () => mutate());
+        const unsubRead = client.on('read', () => mutate());
+        cleanupRealtime = () => {
+          unsubMsg();
+          unsubUnread();
+          unsubRead();
+          unsubChannel();
+        };
+      } else {
+        pollTimer = setInterval(() => {
+          if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+            mutate();
+          }
+        }, 30000);
+      }
+    }).catch(() => {});
 
     return () => {
+      cancelled = true;
       window.removeEventListener('kart:messages-read', handleLocalRead);
-      supabase.removeChannel(channel);
+      if (pollTimer) clearInterval(pollTimer);
+      cleanupRealtime();
     };
   }, [user, supabase, mutate]);
 

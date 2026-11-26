@@ -1,4 +1,6 @@
-import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
+import { requireAdmin } from '@/utils/supabase/server';
+import { isValidUuid } from '@/lib/pagination';
+import { invalidateProfileCache } from '@/lib/cache';
 import { NextResponse } from 'next/server';
 
 /**
@@ -7,28 +9,17 @@ import { NextResponse } from 'next/server';
  * Promotes or revokes admin role for a user. Requires server-verified admin session.
  */
 export async function POST(request) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const admin = await requireAdmin(request);
+  if (!admin.ok) {
+    return NextResponse.json({ error: admin.error }, { status: admin.status });
   }
+  const { user, adminSupabase } = admin;
 
-  // Server-side admin check
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single();
+  const body = await request.json().catch(() => ({}));
+  const { userId, isAdmin } = body;
 
-  if (!profile?.is_admin) {
-    return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
-  }
-
-  const { userId, isAdmin } = await request.json();
-
-  if (!userId || typeof isAdmin !== 'boolean') {
-    return NextResponse.json({ error: 'Missing userId or isAdmin boolean' }, { status: 400 });
+  if (!isValidUuid(userId) || typeof isAdmin !== 'boolean') {
+    return NextResponse.json({ error: 'Missing valid userId or isAdmin boolean' }, { status: 400 });
   }
 
   // Prevent admin from revoking their own admin access
@@ -39,15 +30,21 @@ export async function POST(request) {
     );
   }
 
-  const adminSupabase = createServiceRoleClient();
-  const { error } = await adminSupabase
+  const { data: updated, error } = await adminSupabase
     .from('profiles')
-    .update({ is_admin: isAdmin })
-    .eq('id', userId);
+    .update({ is_admin: isAdmin, updated_at: new Date().toISOString() })
+    .eq('id', userId)
+    .select('id')
+    .maybeSingle();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to update user role' }, { status: 500 });
   }
+  if (!updated) {
+    return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  }
+
+  await invalidateProfileCache(userId).catch(() => {});
 
   return NextResponse.json({ success: true, userId, isAdmin });
 }

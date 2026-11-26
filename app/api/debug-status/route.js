@@ -1,27 +1,21 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/utils/supabase/server';
+import { requireAdmin } from '@/utils/supabase/server';
 
-export async function GET() {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+export async function GET(request) {
+    if (process.env.NODE_ENV === 'production') {
+        return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
 
-    const { data: profile } = await supabase
-        .from('profiles')
-        .select('is_admin')
-        .eq('id', user.id)
-        .single();
-
-    if (!profile?.is_admin) {
-        return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    const admin = await requireAdmin(request);
+    if (!admin.ok) {
+        return NextResponse.json({ error: admin.error }, { status: admin.status });
     }
+    const { user, adminSupabase } = admin;
 
-    const { data: existingStatuses, error: statusError } = await supabase
+    const { data: existingStatuses } = await adminSupabase
         .from('subscriptions')
-        .select('status');
+        .select('status')
+        .limit(100);
 
     let statuses = [];
     if (existingStatuses) {
@@ -29,13 +23,13 @@ export async function GET() {
     }
 
     // Try to find the check constraint definition
-    const { data: constraints, error: constraintError } = await supabase
+    const { data: constraints, error: constraintError } = await adminSupabase
         .rpc('get_check_constraints', { table_name: 'subscriptions' });
 
     return NextResponse.json({
         existing_statuses: statuses,
         constraint_rpc_error: constraintError,
-        constraints: constraints,
-        user_id: user?.id
+        constraints,
+        user_id: user.id
     });
 }

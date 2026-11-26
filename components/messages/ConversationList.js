@@ -23,82 +23,34 @@ const getMessagePreview = (content) => {
 export const fetchConversations = async (userId) => {
     try {
         let activeUserId = userId;
+        const { data: { session } } = await supabase.auth.getSession();
         if (!activeUserId) {
-            const { data: { session }, error: userError } = await supabase.auth.getSession();
-            if (userError || !session?.user) return { user: null, conversations: [] };
-            activeUserId = session.user.id;
+            activeUserId = session?.user?.id || null;
+        }
+        if (!activeUserId) {
+            return { user: null, conversations: [] };
         }
 
-        const { data: convs, error } = await supabase
-            .from('conversations')
-            .select('*')
-            .contains('participants', [activeUserId])
-            .order('updated_at', { ascending: false });
-
-        let convsToProcess = [];
-        if (error || !convs) {
-            const { data: fallbackConvs } = await supabase.from('conversations').select('*').order('updated_at', { ascending: false });
-            convsToProcess = (fallbackConvs || []).filter(c => Array.isArray(c.participants) && c.participants.includes(activeUserId));
-        } else {
-            convsToProcess = convs;
+        const headers = { Accept: 'application/json' };
+        if (session?.access_token) {
+            headers['Authorization'] = `Bearer ${session.access_token}`;
         }
 
-        if (!convsToProcess || convsToProcess.length === 0) return { user: { id: activeUserId }, conversations: [] };
-
-        const convIds = convsToProcess.map(c => c.id);
-        const otherUserIds = [...new Set(convsToProcess.map(c => c.participants?.find(p => p !== activeUserId)).filter(Boolean))];
-        const productIds = [...new Set(convsToProcess.map(c => c.product_id).filter(Boolean))];
-
-        // Single batched query across all conversations eliminates N+1 message waterfalls
-        const [profilesResult, productsResult, messagesResult] = await Promise.all([
-            otherUserIds.length > 0
-                ? supabase.from('profiles').select('id, display_name, email, avatar_url').in('id', otherUserIds)
-                : Promise.resolve({ data: [] }),
-            productIds.length > 0
-                ? supabase.from('products').select('id, title, image_url').in('id', productIds)
-                : Promise.resolve({ data: [] }),
-            supabase
-                .from('messages')
-                .select('conversation_id, content, created_at, sender_id, is_read')
-                .in('conversation_id', convIds)
-                .order('created_at', { ascending: false })
-                .limit(Math.max(100, convIds.length * 10)),
-        ]);
-
-        const profilesMap = (profilesResult.data || []).reduce((acc, p) => ({ ...acc, [p.id]: p }), {});
-        const productsMap = (productsResult.data || []).reduce((acc, p) => ({ ...acc, [p.id]: p }), {});
-
-        const lastMessageByConv = {};
-        const unreadByConv = {};
-        for (const msg of (messagesResult.data || [])) {
-            const cid = msg.conversation_id;
-            if (!lastMessageByConv[cid]) {
-                lastMessageByConv[cid] = msg;
-            }
-            if (msg.sender_id !== activeUserId && msg.is_read !== true) {
-                unreadByConv[cid] = (unreadByConv[cid] || 0) + 1;
-            }
-        }
-
-        const enrichedConvs = convsToProcess.map((c) => {
-            const otherUserId = c.participants?.find(p => p !== activeUserId);
-            return {
-                ...c,
-                otherUser: profilesMap[otherUserId] || { display_name: 'Unknown User', email: '', avatar_url: null },
-                product: productsMap[c.product_id] || null,
-                lastMessage: lastMessageByConv[c.id] || null,
-                unreadCount: unreadByConv[c.id] || 0,
-            };
+        const res = await fetch('/api/messages?limit=30', {
+            headers,
+            credentials: 'include',
         });
 
-        // Sort by the latest message timestamp (or conversation updated_at / created_at)
-        enrichedConvs.sort((a, b) => {
-            const timeA = parseSafeDate(a.lastMessage?.created_at || a.updated_at || a.created_at)?.getTime() || 0;
-            const timeB = parseSafeDate(b.lastMessage?.created_at || b.updated_at || b.created_at)?.getTime() || 0;
-            return timeB - timeA;
-        });
+        if (res.status === 401) {
+            return { user: null, conversations: [] };
+        }
+        if (!res.ok) {
+            throw new Error(`Failed to fetch conversations (${res.status})`);
+        }
 
-        return { user: { id: activeUserId }, conversations: enrichedConvs };
+        const payload = await res.json();
+        const conversations = Array.isArray(payload?.conversations) ? payload.conversations : [];
+        return { user: { id: activeUserId }, conversations };
     } catch (err) {
         console.error('fetchConversations error:', err);
         return { user: null, conversations: [] };
@@ -155,15 +107,99 @@ export default function ConversationList({ isDesktopSplitView = false }) {
         };
     }, [mutate]);
 
-    // Real-time subscription that invalidates the SWR cache on new messages/conversations/read status changes
+    // Real-time subscription using user-scoped dedicated WebSocket or calm visibility-aware polling
     useEffect(() => {
-        const channel = supabase
-            .channel('public:conversations')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => mutate())
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => mutate())
-            .subscribe();
-        return () => { supabase.removeChannel(channel); };
-    }, [mutate]);
+        let cancelled = false;
+        let pollTimer = null;
+        let cleanupRealtime = () => {};
+
+        const onRead = () => mutate();
+        if (typeof window !== 'undefined') {
+            window.addEventListener('kart:messages-read', onRead);
+        }
+
+        import('@/lib/realtimeClient').then(({ getRealtimeClient, isDedicatedRealtimeEnabled }) => {
+            if (cancelled) return;
+            if (isDedicatedRealtimeEnabled()) {
+                const client = getRealtimeClient();
+                const unsubUser = userId ? client.subscribe(`user:${userId}`) : () => {};
+                const unsubMsg = client.on('message', () => mutate());
+                const unsubUnread = client.on('unread', () => mutate());
+                const unsubRead = client.on('read', () => mutate());
+                cleanupRealtime = () => {
+                    unsubMsg();
+                    unsubUnread();
+                    unsubRead();
+                    unsubUser();
+                };
+            } else {
+                pollTimer = setInterval(() => {
+                    if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+                        mutate();
+                    }
+                }, 20000);
+            }
+        }).catch(() => {});
+
+        return () => {
+            cancelled = true;
+            if (typeof window !== 'undefined') {
+                window.removeEventListener('kart:messages-read', onRead);
+            }
+            if (pollTimer) clearInterval(pollTimer);
+            cleanupRealtime();
+        };
+    }, [mutate, userId]);
+
+    // Batched peer presence refresh (only for visible inbox peers, max 40, avoiding global broadcast storms)
+    useEffect(() => {
+        if (!userId || conversations.length === 0) return;
+
+        let cancelled = false;
+        const peerIds = [...new Set(
+            conversations.map((c) => c.otherUser?.id || c.participants?.find((p) => p !== userId)).filter(Boolean)
+        )].slice(0, 40);
+
+        if (peerIds.length === 0) return;
+
+        const refreshPresence = async () => {
+            if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+            try {
+                const { data: { session } } = await supabase.auth.getSession();
+                const headers = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
+                await fetch('/api/presence', { method: 'POST', headers, credentials: 'include' }).catch(() => {});
+                const res = await fetch(`/api/presence?userIds=${encodeURIComponent(peerIds.join(','))}`, {
+                    headers,
+                    credentials: 'include',
+                });
+                if (!res.ok || cancelled) return;
+                const { presence } = await res.json();
+                if (!presence || cancelled) return;
+                mutate((prev) => {
+                    if (!prev?.conversations) return prev;
+                    return {
+                        ...prev,
+                        conversations: prev.conversations.map((c) => {
+                            const pid = c.otherUser?.id;
+                            const status = pid ? presence[pid] : null;
+                            if (!status) return c;
+                            return {
+                                ...c,
+                                otherUser: { ...c.otherUser, online: Boolean(status.online), lastSeen: status.lastSeen || null },
+                            };
+                        }),
+                    };
+                }, false);
+            } catch {}
+        };
+
+        refreshPresence();
+        const timer = setInterval(refreshPresence, 30000);
+        return () => {
+            cancelled = true;
+            clearInterval(timer);
+        };
+    }, [userId, conversations.length, mutate]);
 
     const handleSelectConversation = useCallback((convId) => {
         broadcastMessagesRead(convId);

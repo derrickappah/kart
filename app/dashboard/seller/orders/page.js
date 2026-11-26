@@ -8,7 +8,8 @@ import Image from 'next/image';
 import { formatPrice } from '@/utils/formatters';
 import DashboardShellSkeleton from '@/components/dashboard/DashboardShellSkeleton';
 import DesktopDashboardShell from '@/components/dashboard/DesktopDashboardShell';
-import { useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { syncSessionUserId, useSessionUserId } from '@/app/hooks/useSessionUserId';
+import { readUserIdFromAuthCookies } from '@/utils/supabase/authCookie';
 import { usePersistedSWR } from '@/lib/clientCache';
 import { fetchSellerOrdersBundle } from '@/lib/accountBundles';
 
@@ -24,6 +25,11 @@ export default function SellerOrdersPage() {
 
   useEffect(() => {
     if (userId === null) {
+      const cookieUid = readUserIdFromAuthCookies();
+      if (cookieUid) {
+        syncSessionUserId(cookieUid);
+        return;
+      }
       router.push('/login');
     }
   }, [userId, router]);

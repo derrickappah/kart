@@ -21,26 +21,44 @@ export default async function AdminProductsPage({ searchParams }) {
 
     const adminSupabase = createServiceRoleClient();
 
-    // Fetch system-wide status counts for KPI widgets
-    const { data: allProducts } = await adminSupabase
-        .from('products')
-        .select('status');
-
-    const stats = {
-        total: allProducts?.length || 0,
-        active: allProducts?.filter(p => p.status === 'Active').length || 0,
-        pending: allProducts?.filter(p => p.status === 'Pending').length || 0,
-        banned: allProducts?.filter(p => p.status === 'Banned').length || 0,
-        sold: allProducts?.filter(p => p.status === 'Sold').length || 0
-    };
+    // Fetch aggregated product status counts via SQL RPC (never downloading full table)
+    const { data: kpis, error: kpiErr } = await adminSupabase.rpc('get_admin_dashboard_kpis');
+    let stats;
+    if (!kpiErr && kpis?.products) {
+        stats = {
+            total: Number(kpis.products.total || 0),
+            active: Number(kpis.products.active || 0),
+            pending: Number(kpis.products.pending || 0),
+            banned: Number(kpis.products.banned || 0),
+            sold: Number(kpis.products.sold || 0),
+        };
+    } else {
+        const [totalR, activeR, pendingR, bannedR, soldR] = await Promise.all([
+            adminSupabase.from('products').select('id', { count: 'estimated', head: true }),
+            adminSupabase.from('products').select('id', { count: 'estimated', head: true }).eq('status', 'Active'),
+            adminSupabase.from('products').select('id', { count: 'estimated', head: true }).eq('status', 'Pending'),
+            adminSupabase.from('products').select('id', { count: 'estimated', head: true }).eq('status', 'Banned'),
+            adminSupabase.from('products').select('id', { count: 'estimated', head: true }).eq('status', 'Sold'),
+        ]);
+        stats = {
+            total: totalR.count || 0,
+            active: activeR.count || 0,
+            pending: pendingR.count || 0,
+            banned: bannedR.count || 0,
+            sold: soldR.count || 0,
+        };
+    }
 
     // Filtered products query with joined seller profile info
     let query = adminSupabase
         .from('products')
-        .select('*, seller:profiles(id, email, display_name, avatar_url, campus, is_verified)', { count: 'exact' });
+        .select('*, seller:profiles(id, email, display_name, avatar_url, campus, is_verified)', { count: 'estimated' });
 
     if (q) {
-        query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%`);
+        const safeQ = q.replace(/[,%*()\\]/g, '').slice(0, 100);
+        if (safeQ) {
+            query = query.or(`title.ilike.%${safeQ}%,description.ilike.%${safeQ}%`);
+        }
     }
 
     if (category) {

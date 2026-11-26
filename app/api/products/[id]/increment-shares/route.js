@@ -1,21 +1,22 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/utils/supabase/server';
+import { isValidUuid } from '@/lib/pagination';
+import { enforceRateLimit } from '@/lib/rateLimit';
+import { bufferProductShare } from '@/lib/counters';
 
 export async function POST(request, { params }) {
-    try {
-        const { id } = await params;
-        const supabase = await createClient();
-
-        const { error } = await supabase.rpc('increment_product_shares', { product_id: id });
-
-        if (error) {
-            console.error('Error incrementing shares:', error);
-            return NextResponse.json({ error: 'Failed to increment shares' }, { status: 500 });
-        }
-
-        return NextResponse.json({ success: true });
-    } catch (error) {
-        console.error('Share increment error:', error);
-        return NextResponse.json({ error: 'Server error' }, { status: 500 });
+  try {
+    const { id } = await params;
+    if (!isValidUuid(id)) {
+      return NextResponse.json({ error: 'Invalid product ID' }, { status: 400 });
     }
+
+    const rl = await enforceRateLimit(request, 'counter');
+    if (!rl.allowed) return rl.response;
+
+    await bufferProductShare(id);
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Share increment error:', error);
+    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+  }
 }

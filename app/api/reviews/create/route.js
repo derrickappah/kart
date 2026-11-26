@@ -1,20 +1,31 @@
 import { NextResponse } from 'next/server';
 import { createClient, createServiceRoleClient } from '@/utils/supabase/server';
+import { enforceRateLimit } from '@/lib/rateLimit';
+import { isValidUuid } from '@/lib/pagination';
+import { deleteCache, invalidateProfileCache } from '@/lib/cache';
 
 export async function POST(request) {
   try {
-    const authClient = await createClient();
+    const authClient = await createClient(request);
     const { data: { user }, error: authError } = await authClient.auth.getUser();
 
     if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized. Please sign in to submit a review.' }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { orderId, productId, rating, comment } = body;
+    const rl = await enforceRateLimit(request, 'mutation', { userId: user.id });
+    if (!rl.allowed) return rl.response;
+
+    const body = await request.json().catch(() => ({}));
+    const { orderId, productId, rating } = body;
+    const rawComment = typeof body?.comment === 'string' ? body.comment.trim() : null;
 
     if ((!orderId && !productId) || !rating) {
       return NextResponse.json({ error: 'Missing required fields (rating and either orderId or productId are required)' }, { status: 400 });
+    }
+
+    if ((orderId && !isValidUuid(orderId)) || (productId && !isValidUuid(productId))) {
+      return NextResponse.json({ error: 'Invalid order or product identifier' }, { status: 400 });
     }
 
     if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) {
@@ -22,9 +33,10 @@ export async function POST(request) {
     }
 
     // Server-side comment length cap (mirrors client 500-char limit)
-    if (comment && typeof comment === 'string' && comment.length > 600) {
+    if (rawComment && rawComment.length > 600) {
       return NextResponse.json({ error: 'Review comment exceeds maximum length' }, { status: 400 });
     }
+    const comment = rawComment || null;
 
     // Use service role client if available to ensure RLS doesn't block updates/stats
     const db = process.env.SUPABASE_SERVICE_ROLE_KEY ? createServiceRoleClient() : authClient;
@@ -56,7 +68,7 @@ export async function POST(request) {
       // Check if review already exists for this order
       const { data: existingReview } = await db
         .from('reviews')
-        .select('*')
+        .select('id')
         .eq('order_id', orderId)
         .maybeSingle();
 
@@ -76,14 +88,14 @@ export async function POST(request) {
           seller_id: order.seller_id,
           buyer_id: user.id,
           rating,
-          comment: comment || null,
+          comment,
         })
         .select()
         .single();
 
       if (reviewError) {
         console.error('Error creating order review:', reviewError);
-        return NextResponse.json({ error: reviewError.message || 'Failed to create review' }, { status: 500 });
+        return NextResponse.json({ error: 'Failed to create review' }, { status: 500 });
       }
 
       createdOrUpdatedReview = insertedReview;
@@ -120,7 +132,7 @@ export async function POST(request) {
           .from('reviews')
           .update({
             rating,
-            comment: comment || null,
+            comment,
           })
           .eq('id', existingReview.id)
           .select()
@@ -128,11 +140,28 @@ export async function POST(request) {
 
         if (updateError) {
           console.error('Error updating review:', updateError);
-          return NextResponse.json({ error: updateError.message || 'Failed to update review' }, { status: 500 });
+          return NextResponse.json({ error: 'Failed to update review' }, { status: 500 });
         }
 
         createdOrUpdatedReview = updatedReview;
       } else {
+        // Require a verified paid/shipped/delivered/completed order for new product reviews
+        const { data: purchasedOrder } = await db
+          .from('orders')
+          .select('id')
+          .eq('buyer_id', user.id)
+          .eq('product_id', productId)
+          .in('status', ['Paid', 'Shipped', 'Delivered', 'Completed'])
+          .limit(1)
+          .maybeSingle();
+
+        if (!purchasedOrder) {
+          return NextResponse.json(
+            { error: 'You can only review products you have purchased' },
+            { status: 403 }
+          );
+        }
+
         // Insert new review
         const { data: insertedReview, error: insertError } = await db
           .from('reviews')
@@ -141,44 +170,26 @@ export async function POST(request) {
             seller_id: product.seller_id,
             buyer_id: user.id,
             rating,
-            comment: comment || null,
+            comment,
           })
           .select()
           .single();
 
         if (insertError) {
           console.error('Error creating product review:', insertError);
-          return NextResponse.json({ error: insertError.message || 'Failed to create review' }, { status: 500 });
+          return NextResponse.json({ error: 'Failed to create review' }, { status: 500 });
         }
 
         createdOrUpdatedReview = insertedReview;
       }
     }
 
-    // Sync seller aggregate stats in profiles
-    if (targetSellerId) {
-      try {
-        const { data: sellerReviews } = await db
-          .from('reviews')
-          .select('rating')
-          .eq('seller_id', targetSellerId);
-
-        if (sellerReviews && sellerReviews.length > 0) {
-          const avgRating = sellerReviews.reduce((sum, r) => sum + r.rating, 0) / sellerReviews.length;
-          const totalReviews = sellerReviews.length;
-
-          await db
-            .from('profiles')
-            .update({
-              average_rating: avgRating,
-              total_reviews: totalReviews,
-            })
-            .eq('id', targetSellerId);
-        }
-      } catch (statsErr) {
-        console.error('Error syncing seller rating stats:', statsErr);
-      }
-    }
+    // profiles.average_rating & total_reviews are maintained atomically by DB trigger on_review_change;
+    // invalidate cached product & seller profile read projections.
+    await Promise.allSettled([
+      targetProductId ? deleteCache(`product:${targetProductId}:details`) : Promise.resolve(),
+      targetSellerId ? invalidateProfileCache(targetSellerId) : Promise.resolve(),
+    ]);
 
     return NextResponse.json({
       success: true,
@@ -187,6 +198,6 @@ export async function POST(request) {
     });
   } catch (error) {
     console.error('Create review error:', error);
-    return NextResponse.json({ error: error.message || 'Server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
 }

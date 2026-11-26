@@ -1,0 +1,17 @@
+{
+  "name": "kart-chat-ws",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Horizontally scalable WebSocket chat & Redis Pub/Sub presence gateway for Kart (150k-300k concurrent users)",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs"
+  },
+  "dependencies": {
+    "ioredis": "^5.4.1",
+    "jose": "^5.9.6",
+    "pg": "^8.13.1",
+    "ws": "^8.18.0"
+  }
+}

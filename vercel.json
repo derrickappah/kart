@@ -1,4 +1,22 @@
 {
-    "framework": "nextjs",
-    "cleanUrls": true
+  "framework": "nextjs",
+  "cleanUrls": true,
+  "crons": [
+    {
+      "path": "/api/internal/workers/flush-counters",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/internal/workers/outbox",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/internal/workers/feed-refresh",
+      "schedule": "*/2 * * * *"
+    },
+    {
+      "path": "/api/internal/cron/reconcile-paystack",
+      "schedule": "0 2 * * *"
+    }
+  ]
 }

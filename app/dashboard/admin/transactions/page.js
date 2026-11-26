@@ -22,12 +22,18 @@ export default async function AdminTransactionsPage() {
         redirect('/');
     }
 
-    // 3. Fetch data using service role client to bypass user RLS policies and see all transactions
+    // 3. Fetch bounded latest transactions page using service role client (never full-table scan)
     const adminSupabase = createServiceRoleClient();
-    const { data: transactionsData, error: queryError } = await adminSupabase
-        .from('wallet_transactions')
-        .select('*')
-        .order('created_at', { ascending: false });
+    const [{ data: transactionsData, error: queryError }, { count: estTotalCount }] = await Promise.all([
+        adminSupabase
+            .from('wallet_transactions')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(100),
+        adminSupabase
+            .from('wallet_transactions')
+            .select('id', { count: 'estimated', head: true }),
+    ]);
 
     if (queryError) {
         console.error('Error fetching transactions:', queryError);
@@ -90,9 +96,9 @@ export default async function AdminTransactionsPage() {
         });
     }
 
-    // 4. Calculate metrics
+    // 4. Calculate metrics (total uses estimated system count; volumes reflect bounded window)
     const transactions = normalizedTransactions;
-    const totalCount = transactions.length;
+    const totalCount = estTotalCount ?? transactions.length;
 
     // Filters for volume calculation
     const creditTransactions = transactions.filter(t => t.transaction_type === 'Credit');
