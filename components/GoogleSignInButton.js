@@ -34,24 +34,8 @@ export default function GoogleSignInButton({
             if (next) params.set('next', next);
             if (referralCode) params.set('ref', referralCode);
 
-            const { Capacitor } = await import('@capacitor/core');
-            const isNative = Capacitor.isNativePlatform();
-
-            if (isNative) {
-                params.set('return_to_app', 'true');
-                const authUrl = `${window.location.origin}/api/auth/google?${params.toString()}`;
-                const { Browser } = await import('@capacitor/browser');
-
-                browserListenerRef.current?.remove?.().catch(() => {});
-                browserListenerRef.current = await Browser.addListener('browserFinished', () => {
-                    setLoading(false);
-                });
-
-                await Browser.open({ url: authUrl });
-            } else {
-                const query = params.toString();
-                window.location.assign(query ? `/api/auth/google?${query}` : '/api/auth/google');
-            }
+            const query = params.toString();
+            window.location.assign(query ? `/api/auth/google?${query}` : '/api/auth/google');
         } catch (err) {
             console.error('[GoogleSignInButton] Failed to initiate Google sign-in:', err);
             setLoading(false);

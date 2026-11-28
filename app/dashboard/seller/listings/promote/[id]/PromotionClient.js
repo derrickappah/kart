@@ -68,9 +68,6 @@ export default function PromotionClient({ product, pricing = {}, activeAds = [] 
             setLoading(true);
             setError(null);
 
-            const { Capacitor } = await import('@capacitor/core');
-            const isNative = Capacitor.isNativePlatform();
-
             const response = await fetch('/api/promotions/create', {
                 method: 'POST',
                 headers: {
@@ -81,7 +78,7 @@ export default function PromotionClient({ product, pricing = {}, activeAds = [] 
                     tierId: selectedTier,
                     adType: currentTier.adType,
                     amount: currentTier.price,
-                    isApp: isNative
+                    isApp: false
                 }),
             });
 
@@ -98,12 +95,7 @@ export default function PromotionClient({ product, pricing = {}, activeAds = [] 
             }
 
             if (data.authorization_url) {
-                if (isNative) {
-                    const { Browser } = await import('@capacitor/browser');
-                    await Browser.open({ url: data.authorization_url, presentationStyle: 'popover' });
-                } else {
-                    window.location.href = data.authorization_url;
-                }
+                window.location.href = data.authorization_url;
             } else {
                 throw new Error('No payment URL received');
             }

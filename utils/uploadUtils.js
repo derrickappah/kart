@@ -4,9 +4,7 @@ import { createClient } from './supabase/client';
 function resolveApiEndpoint(path) {
   if (typeof window !== 'undefined' && window.location.origin) {
     const isLocalhostApp = window.location.origin.includes('localhost') && !window.location.origin.includes(':3000');
-    const isCapacitorScheme =
-      window.location.origin.startsWith('capacitor:') || window.location.origin.startsWith('ionic:');
-    if (isLocalhostApp || isCapacitorScheme) {
+    if (isLocalhostApp) {
       const appHost = (process.env.NEXT_PUBLIC_APP_URL || 'https://www.kart.cx').replace(/\/+$/, '');
       return `${appHost}${path}`;
     }

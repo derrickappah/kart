@@ -45,9 +45,6 @@ export default function SubscriptionClient({
             setLoading(true);
             setError(null);
 
-            const { Capacitor } = await import('@capacitor/core');
-            const isNative = Capacitor.isNativePlatform();
-
             const response = await fetch('/api/subscriptions/create', {
                 method: 'POST',
                 headers: {
@@ -55,7 +52,7 @@ export default function SubscriptionClient({
                 },
                 body: JSON.stringify({ 
                     planId,
-                    isApp: isNative
+                    isApp: false
                 }),
             });
 
@@ -67,12 +64,7 @@ export default function SubscriptionClient({
 
             if (data.authorization_url) {
                 // Redirect to Paystack
-                if (isNative) {
-                    const { Browser } = await import('@capacitor/browser');
-                    await Browser.open({ url: data.authorization_url, presentationStyle: 'popover' });
-                } else {
-                    window.location.href = data.authorization_url;
-                }
+                window.location.href = data.authorization_url;
             } else if (data.redirectUrl) {
                 // Direct activation for free ($0) plan
                 router.push(data.redirectUrl);

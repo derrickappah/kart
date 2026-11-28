@@ -51,16 +51,13 @@ export default function CheckoutClient({ product, user, walletBalance, serviceFe
                 router.refresh();
             } else {
                 // Paystack Payment
-                const { Capacitor } = await import('@capacitor/core');
-                const isNative = Capacitor.isNativePlatform();
-
                 const response = await fetch('/api/orders/create', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         productId: product.id,
                         quantity: 1,
-                        isApp: isNative
+                        isApp: false
                     }),
                 });
 
@@ -71,12 +68,7 @@ export default function CheckoutClient({ product, user, walletBalance, serviceFe
                 }
 
                 if (data.payment?.authorization_url) {
-                    if (isNative) {
-                        const { Browser } = await import('@capacitor/browser');
-                        await Browser.open({ url: data.payment.authorization_url, presentationStyle: 'popover' });
-                    } else {
-                        window.location.href = data.payment.authorization_url;
-                    }
+                    window.location.href = data.payment.authorization_url;
                 } else {
                     throw new Error('Payment URL not received');
                 }

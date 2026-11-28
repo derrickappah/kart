@@ -6,7 +6,6 @@ import { consumeSuppressSignOutRefresh, createClient, readUserIdFromAuthCookies 
 import { syncSessionUserId } from '@/app/hooks/useSessionUserId';
 import Navbar from './Navbar';
 import MobileBottomNav from './MobileBottomNav';
-import AppDeepLinkHandler from './AppDeepLinkHandler';
 import PageTransition from './PageTransition';
 import PullToRefresh from './PullToRefresh';
 import FilterSidebar from './FilterSidebar';
@@ -231,7 +230,6 @@ export default function LayoutWrapper({ children }) {
     if (isFullViewportPage) {
         return (
             <>
-                <AppDeepLinkHandler />
                 <InstantNavWarmer />
                 {children}
             </>
@@ -247,7 +245,6 @@ export default function LayoutWrapper({ children }) {
 
     return (
         <>
-            <AppDeepLinkHandler />
             <InstantNavWarmer />
             <NavigationProgress />
             <div className={hideChromeBelowLg ? "hidden lg:block" : isMessagesDetailPage ? "hidden md:block" : "block"}>

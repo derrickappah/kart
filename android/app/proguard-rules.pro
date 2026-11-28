@@ -1,23 +1,39 @@
-# Add project specific ProGuard rules here.
-# For more details, see http://developer.android.com/guide/developing/tools/proguard.html
+# Preserve line numbers for crash stack traces
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
--keepattributes SourceFile,LineNumberTable,*Annotation*
+# Kotlin metadata & reflection (required for Moshi KotlinJsonAdapterFactory)
+-keep class kotlin.Metadata { *; }
+-keep class com.example.domain.model.** { *; }
+-keep class com.example.data.remote.** { *; }
+-keep class com.example.data.local.** { *; }
+-keep class com.example.data.paging.** { *; }
+-keep class com.example.data.upload.** { *; }
 
-# Keep Capacitor bridge, plugins, and JavaScript interfaces
--keep class com.getcapacitor.** { *; }
--keep class com.capacitorjs.** { *; }
--keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+# Moshi
+-keepclasseswithmembers class * {
+    @com.squareup.moshi.* <methods>;
+}
+-keep @com.squareup.moshi.JsonClass class * { *; }
 -keepclassmembers class * {
-    @com.getcapacitor.PluginMethod <methods>;
-    @android.webkit.JavascriptInterface <methods>;
+    @com.squareup.moshi.Json <fields>;
 }
 
-# Keep app package classes
--keep class kart.cx.** { *; }
+# Retrofit
+-keepattributes Signature, InnerClasses, EnclosingMethod
+-keepattributes RuntimeVisibleAnnotations, RuntimeVisibleParameterAnnotations
+-keepclassmembers,allowshrinking,allowobfuscation interface * {
+    @retrofit2.http.* <methods>;
+}
+-dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
+-dontwarn javax.annotation.**
+-dontwarn kotlin.Unit
+-dontwarn retrofit2.KotlinExtensions
+-dontwarn retrofit2.KotlinExtensions$*
 
-# Keep Lottie animation models & JSON parsers
--keep class com.airbnb.lottie.** { *; }
-
-# Keep Firebase Cloud Messaging & Google Services classes
--keep class com.google.firebase.messaging.** { *; }
--keep class com.google.android.gms.** { *; }
+# OkHttp
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn javax.annotation.**
+-dontwarn org.conscrypt.**
+-keepnames class okhttp3.internal.publicsuffix.PublicSuffixDatabase
