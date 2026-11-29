@@ -1,14 +1,24 @@
 'use client';
 import DynamicLucideIcon from '@/components/DynamicLucideIcon';
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { mutate as globalMutate } from 'swr';
 import { createClient } from '../../../../utils/supabase/client';
 import { broadcastMessagesRead } from '@/app/hooks/useUnreadMessagesCount';
 import { parseSafeDate } from '@/utils/dateUtils';
-import { isAudioUrl, isVideoUrl, isImageUrl } from '@/utils/mediaUtils';
+import { isVideoUrl } from '@/utils/mediaUtils';
+import {
+    extractMessageReply,
+    encodeMessageReply,
+    extractMessageVoice,
+    extractMessageImageUrl,
+    extractMessageProduct,
+    encodeMessageProduct,
+    getStructuredMessageSnippet,
+} from '@/utils/chatMessageFormat';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import ReportModal from '../../../../components/ReportModal';
+import ChatImageLightbox from '../../../../components/messages/ChatImageLightbox';
 import { formatPrice } from '../../../../utils/formatters';
 import { getAvatarUrl } from '@/utils/avatar';
 import { useSessionUserId } from '@/app/hooks/useSessionUserId';
@@ -30,12 +40,13 @@ function generateWaveformBars(seedStr, count = 26) {
     return bars;
 }
 
-function AudioMessageBubble({ src, isMe }) {
+function AudioMessageBubble({ src, isMe, initialDuration = 0 }) {
     const audioRef = useRef(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
 
     const getInitialDuration = () => {
+        if (initialDuration > 0) return initialDuration;
         try {
             if (!src) return 0;
             const u = new URL(src, 'https://dummy.org');
@@ -47,19 +58,18 @@ function AudioMessageBubble({ src, isMe }) {
     };
 
     const [duration, setDuration] = useState(getInitialDuration);
-    const waveformBars = useRef(generateWaveformBars(src, 28)).current;
+    const waveformBars = useMemo(() => generateWaveformBars(src, 28), [src]);
 
     // Guaranteed full audio length resolution: Web Audio probe for WebM/audio buffers
     useEffect(() => {
         let isMounted = true;
         if (!src) return;
 
-        // 1. URL search param check
+        // 1. URL search param check (already initialized via useState)
         try {
             const u = new URL(src, 'https://dummy.org');
             const qDur = parseFloat(u.searchParams.get('dur') || '0');
-            if (qDur > 0) {
-                setDuration(qDur);
+            if (qDur > 0 || initialDuration > 0) {
                 return;
             }
         } catch {}
@@ -259,6 +269,7 @@ export default function ChatPage() {
     const { id: conversationId } = useParams();
     const searchParams = useSearchParams();
     const sellerId = searchParams.get('seller');
+    const attachProductId = searchParams.get('product');
     const supabase = createClient();
     const router = useRouter();
     const sessionUserId = useSessionUserId();
@@ -274,10 +285,23 @@ export default function ChatPage() {
     const currentUserRef = useRef(sessionUserId ? { id: sessionUserId } : null);
     const [otherUser, setOtherUser] = useState(() => initialCachedChat?.otherUser || initialChatPreview?.otherUser || null);
     const [productContext, setProductContext] = useState(() => initialCachedChat?.productContext || initialChatPreview?.product || null);
+    const [attachedProduct, setAttachedProduct] = useState(null);
     const [loading, setLoading] = useState(() => !initialCachedChat);
     const [showOptions, setShowOptions] = useState(false);
     const [showReportModal, setShowReportModal] = useState(false);
+    const [showBlockModal, setShowBlockModal] = useState(false);
+    const [isOtherBlocked, setIsOtherBlocked] = useState(false);
+    const [blockLoading, setBlockLoading] = useState(false);
+    const [isOtherOnline, setIsOtherOnline] = useState(() => Boolean(initialChatPreview?.otherUser?.online));
+    const [isOtherTyping, setIsOtherTyping] = useState(false);
+    const [replyingTo, setReplyingTo] = useState(null);
+    const [highlightedMessageId, setHighlightedMessageId] = useState(null);
+    const [previewImageUrl, setPreviewImageUrl] = useState(null);
     const optionsRef = useRef(null);
+    const typingChannelRef = useRef(null);
+    const typingStopTimerRef = useRef(null);
+    const remoteTypingTimerRef = useRef(null);
+    const touchSwipeRef = useRef({ id: null, startX: 0, startY: 0 });
     const [sending, setSending] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -562,6 +586,206 @@ export default function ChatPage() {
     useEffect(() => {
         scrollToBottom();
     }, [messages]);
+
+    // Load optional ?product=<id> attachment for composer
+    useEffect(() => {
+        if (!attachProductId) return;
+        let active = true;
+        supabase
+            .from('products')
+            .select('id, title, price, image_url, images')
+            .eq('id', attachProductId)
+            .maybeSingle()
+            .then(({ data }) => {
+                if (active && data) setAttachedProduct(data);
+            })
+            .catch(() => {});
+        return () => { active = false; };
+    }, [attachProductId, supabase]);
+
+    // Check whether otherUser is blocked
+    useEffect(() => {
+        if (!otherUser?.id || !currentUser?.id) return;
+        let active = true;
+        (async () => {
+            try {
+                const { data: { session } } = await supabase.auth.getSession();
+                const headers = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
+                const res = await fetch('/api/users/blocked', { headers, credentials: 'include' });
+                if (!res.ok || !active) return;
+                const payload = await res.json();
+                const blockedList = payload?.blockedUsers || payload?.blocked || [];
+                const blocked = blockedList.some(
+                    (b) => (typeof b === 'string' ? b : b?.blocked_id || b?.id) === otherUser.id
+                );
+                if (active) setIsOtherBlocked(blocked);
+            } catch {}
+        })();
+        return () => { active = false; };
+    }, [otherUser?.id, currentUser?.id, supabase]);
+
+    // Peer online presence polling + heartbeat
+    useEffect(() => {
+        if (!otherUser?.id || !currentUser?.id || isOtherBlocked) {
+            setIsOtherOnline(false);
+            return;
+        }
+        let cancelled = false;
+        const refreshPresence = async () => {
+            if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+            try {
+                const { data: { session } } = await supabase.auth.getSession();
+                const headers = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
+                await fetch('/api/presence', { method: 'POST', headers, credentials: 'include' }).catch(() => {});
+                const res = await fetch(`/api/presence?userIds=${encodeURIComponent(otherUser.id)}`, {
+                    headers,
+                    credentials: 'include',
+                });
+                if (!res.ok || cancelled) return;
+                const { presence } = await res.json();
+                const status = presence?.[otherUser.id];
+                if (!cancelled && status) {
+                    setIsOtherOnline(Boolean(status.online));
+                }
+            } catch {}
+        };
+        refreshPresence();
+        const timer = setInterval(refreshPresence, 30000);
+        return () => {
+            cancelled = true;
+            clearInterval(timer);
+        };
+    }, [otherUser?.id, currentUser?.id, isOtherBlocked, supabase]);
+
+    // Live typing indicator channel (Supabase Realtime broadcast)
+    useEffect(() => {
+        if (!conversationId || conversationId === 'new' || !currentUser?.id) return;
+        const typingChannel = supabase
+            .channel(`typing:${conversationId}`)
+            .on('broadcast', { event: 'typing' }, ({ payload }) => {
+                if (!payload || payload.userId === currentUser.id) return;
+                if (payload.isTyping) {
+                    setIsOtherTyping(true);
+                    if (remoteTypingTimerRef.current) clearTimeout(remoteTypingTimerRef.current);
+                    remoteTypingTimerRef.current = setTimeout(() => setIsOtherTyping(false), 4000);
+                } else {
+                    setIsOtherTyping(false);
+                    if (remoteTypingTimerRef.current) clearTimeout(remoteTypingTimerRef.current);
+                }
+            })
+            .subscribe();
+
+        typingChannelRef.current = typingChannel;
+        return () => {
+            if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current);
+            if (remoteTypingTimerRef.current) clearTimeout(remoteTypingTimerRef.current);
+            typingChannelRef.current = null;
+            supabase.removeChannel(typingChannel);
+        };
+    }, [conversationId, currentUser?.id, supabase]);
+
+    const broadcastTyping = useCallback((typing) => {
+        const ch = typingChannelRef.current;
+        const uid = currentUserRef.current?.id;
+        if (!ch || !uid || isOtherBlocked) return;
+        ch.send({
+            type: 'broadcast',
+            event: 'typing',
+            payload: { userId: uid, isTyping: typing },
+        }).catch(() => {});
+    }, [isOtherBlocked]);
+
+    const handleInputChange = (value) => {
+        setNewMessage(value);
+        if (value.trim().length > 0) {
+            broadcastTyping(true);
+            if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current);
+            typingStopTimerRef.current = setTimeout(() => broadcastTyping(false), 2500);
+        } else {
+            if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current);
+            broadcastTyping(false);
+        }
+    };
+
+    const handleBlockUser = async () => {
+        if (!otherUser?.id || blockLoading) return;
+        setBlockLoading(true);
+        try {
+            const { data: { session } } = await supabase.auth.getSession();
+            const headers = {
+                'Content-Type': 'application/json',
+                ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+            };
+            const res = await fetch('/api/users/block', {
+                method: 'POST',
+                headers,
+                credentials: 'include',
+                body: JSON.stringify({ targetUserId: otherUser.id }),
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err?.error || 'Failed to block user.');
+            }
+            setIsOtherBlocked(true);
+            setIsOtherOnline(false);
+            setIsOtherTyping(false);
+            setShowBlockModal(false);
+        } catch (err) {
+            alert(err?.message || 'Failed to block user.');
+        } finally {
+            setBlockLoading(false);
+        }
+    };
+
+    const handleUnblockUser = async () => {
+        if (!otherUser?.id || blockLoading) return;
+        setBlockLoading(true);
+        try {
+            const { data: { session } } = await supabase.auth.getSession();
+            const headers = {
+                'Content-Type': 'application/json',
+                ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+            };
+            const res = await fetch('/api/users/unblock', {
+                method: 'POST',
+                headers,
+                credentials: 'include',
+                body: JSON.stringify({ targetUserId: otherUser.id }),
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err?.error || 'Failed to unblock user.');
+            }
+            setIsOtherBlocked(false);
+        } catch (err) {
+            alert(err?.message || 'Failed to unblock user.');
+        } finally {
+            setBlockLoading(false);
+        }
+    };
+
+    const triggerReplyForMessage = useCallback((msg) => {
+        if (!msg?.id) return;
+        const isMe = msg.sender_id === currentUserRef.current?.id;
+        setReplyingTo({
+            messageId: msg.id,
+            senderName: isMe ? 'You' : (otherUser?.display_name || 'Seller'),
+            snippet: getStructuredMessageSnippet(msg.content),
+        });
+        textareaRef.current?.focus();
+    }, [otherUser?.display_name]);
+
+    const jumpToMessage = useCallback((targetId) => {
+        if (!targetId || typeof document === 'undefined') return;
+        const el = document.querySelector(`[data-message-id="${CSS.escape(targetId)}"]`);
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setHighlightedMessageId(targetId);
+            setTimeout(() => {
+                setHighlightedMessageId((curr) => (curr === targetId ? null : curr));
+            }, 900);
+        }
+    }, []);
 
     const formatTime = (dateString) => {
         const date = parseSafeDate(dateString);
@@ -924,16 +1148,35 @@ export default function ChatPage() {
 
     const handleSendMessage = async (e) => {
         if (e) e.preventDefault();
+        if (isOtherBlocked) return;
         if (isRecording) {
             await stopAndSendRecording();
             return;
         }
+        broadcastTyping(false);
+        if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current);
+
+        if (attachedProduct) {
+            const payload = encodeMessageProduct(attachedProduct, newMessage.trim());
+            const finalContent = replyingTo
+                ? encodeMessageReply(replyingTo.messageId, replyingTo.senderName, replyingTo.snippet, payload)
+                : payload;
+            setAttachedProduct(null);
+            setReplyingTo(null);
+            await sendMessage(finalContent);
+            return;
+        }
+
         if (newMessage.trim()) {
-            await sendMessage(newMessage);
+            const finalContent = replyingTo
+                ? encodeMessageReply(replyingTo.messageId, replyingTo.senderName, replyingTo.snippet, newMessage.trim())
+                : newMessage.trim();
+            setReplyingTo(null);
+            await sendMessage(finalContent);
         }
     };
 
-    const isTyping = newMessage.trim().length > 0;
+    const isTyping = newMessage.trim().length > 0 || Boolean(attachedProduct);
 
     if (loading) {
         return (
@@ -977,12 +1220,23 @@ export default function ChatPage() {
                     >
                         <DynamicLucideIcon name="arrow_back_ios_new" className="text-[24px]" />
                     </button>
-                    <div className="flex flex-col items-center justify-center">
-                        <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="hover:opacity-80 transition-opacity">
-                            <h1 className="text-lg font-bold tracking-tight text-gray-900 dark:text-white">
+                    <div className="flex flex-col items-center justify-center min-w-0 px-2">
+                        <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="hover:opacity-80 transition-opacity truncate max-w-full">
+                            <h1 className="text-base font-bold tracking-tight text-gray-900 dark:text-white truncate">
                                 {otherUser?.display_name || 'Loading...'}
                             </h1>
                         </Link>
+                        {!isOtherBlocked && isOtherTyping ? (
+                            <span className="text-[11px] font-semibold text-[#1daddd]">Typing...</span>
+                        ) : !isOtherBlocked && isOtherOnline ? (
+                            <span className="text-[11px] font-medium text-emerald-500 truncate max-w-full">
+                                Online{otherUser?.campus ? ` · ${otherUser.campus}` : ''}
+                            </span>
+                        ) : otherUser?.campus ? (
+                            <span className="text-[11px] text-gray-400 dark:text-gray-500 truncate max-w-full">
+                                {otherUser.campus}
+                            </span>
+                        ) : null}
                     </div>
 
                     <div className="relative" ref={optionsRef}>
@@ -1017,6 +1271,27 @@ export default function ChatPage() {
                                     <DynamicLucideIcon name="flag" className="text-[20px]" />
                                     Report User
                                 </button>
+                                {otherUser?.id && (
+                                    <button
+                                        onClick={() => {
+                                            setShowOptions(false);
+                                            if (isOtherBlocked) {
+                                                handleUnblockUser();
+                                            } else {
+                                                setShowBlockModal(true);
+                                            }
+                                        }}
+                                        disabled={blockLoading}
+                                        className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors text-left ${
+                                            isOtherBlocked
+                                                ? 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-[#2f2f35]'
+                                                : 'text-red-600 hover:bg-red-50 dark:hover:bg-red-900/10'
+                                        }`}
+                                    >
+                                        <DynamicLucideIcon name="block" className="text-[20px]" />
+                                        {isOtherBlocked ? 'Unblock User' : 'Block User'}
+                                    </button>
+                                )}
                             </div>
                         )}
                     </div>
@@ -1024,23 +1299,37 @@ export default function ChatPage() {
 
                 {/* Tablet & Desktop Header (md:) */}
                 <div className="hidden md:flex items-center justify-between w-full h-full">
-                    <div className="flex items-center gap-3.5">
+                    <div className="flex items-center gap-3.5 min-w-0">
                         <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="relative group shrink-0">
                             <div
                                 className="size-10 rounded-full bg-gray-200 dark:bg-gray-700 bg-cover bg-center overflow-hidden border border-gray-200 dark:border-gray-700 shadow-sm transition-transform group-hover:scale-105"
                                 style={{ backgroundImage: `url('${getAvatarUrl(otherUser)}')` }}
                             />
+                            {!isOtherBlocked && isOtherOnline && (
+                                <span className="absolute bottom-0 right-0 size-3 rounded-full bg-emerald-500 border-2 border-white dark:border-[#232628]" />
+                            )}
                         </Link>
-                        <div className="flex flex-col justify-center">
-                            <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="hover:text-[#1daddd] transition-colors">
-                                <h1 className="text-base font-bold text-gray-900 dark:text-white leading-tight">
+                        <div className="flex flex-col justify-center min-w-0">
+                            <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="hover:text-[#1daddd] transition-colors truncate">
+                                <h1 className="text-base font-bold text-gray-900 dark:text-white leading-tight truncate">
                                     {otherUser?.display_name || 'Loading...'}
                                 </h1>
                             </Link>
+                            {!isOtherBlocked && isOtherTyping ? (
+                                <span className="text-xs font-semibold text-[#1daddd]">Typing...</span>
+                            ) : !isOtherBlocked && isOtherOnline ? (
+                                <span className="text-xs font-medium text-emerald-500 truncate">
+                                    Online{otherUser?.campus ? ` · ${otherUser.campus}` : ''}
+                                </span>
+                            ) : otherUser?.campus ? (
+                                <span className="text-xs text-gray-400 dark:text-gray-500 truncate">
+                                    {otherUser.campus}
+                                </span>
+                            ) : null}
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                         {otherUser && (
                             <Link
                                 href={`/profile/${otherUser.id}`}
@@ -1049,6 +1338,21 @@ export default function ChatPage() {
                                 <DynamicLucideIcon name="person" size={15} />
                                 <span>View Profile</span>
                             </Link>
+                        )}
+                        {otherUser?.id && (
+                            <button
+                                onClick={() => (isOtherBlocked ? handleUnblockUser() : setShowBlockModal(true))}
+                                disabled={blockLoading}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                                    isOtherBlocked
+                                        ? 'text-[#1daddd] bg-[#1daddd]/10 hover:bg-[#1daddd]/20'
+                                        : 'text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30'
+                                }`}
+                                title={isOtherBlocked ? 'Unblock User' : 'Block User'}
+                            >
+                                <DynamicLucideIcon name="block" size={15} />
+                                <span>{isOtherBlocked ? 'Unblock' : 'Block'}</span>
+                            </button>
                         )}
                         <button
                             onClick={() => setShowReportModal(true)}
@@ -1129,12 +1433,36 @@ export default function ChatPage() {
                     const isNewDay = prevDayStr !== currDayStr;
                     const showTimeBreak = !prevMsg || isNewDay || timeGapPrev > 15;
 
-                    const isAudio = isAudioUrl(msg.content);
-                    const isVideo = !isAudio && isVideoUrl(msg.content);
-                    const isImage = !isAudio && !isVideo && isImageUrl(msg.content);
+                    const replyPayload = extractMessageReply(msg.content);
+                    const bodyContent = replyPayload ? replyPayload.body : msg.content;
+                    const voicePayload = extractMessageVoice(bodyContent);
+                    const isVideo = !voicePayload && isVideoUrl(bodyContent);
+                    const imageUrl = !voicePayload && !isVideo ? extractMessageImageUrl(bodyContent) : null;
+                    const productPayload = !voicePayload && !isVideo && !imageUrl ? extractMessageProduct(bodyContent) : null;
+                    const isHighlighted = highlightedMessageId && highlightedMessageId === msg.id;
 
                     return (
-                        <div key={msg.id} className="flex flex-col w-full">
+                        <div
+                            key={msg.id}
+                            data-message-id={msg.id}
+                            className={`flex flex-col w-full rounded-2xl transition-colors duration-300 ${isHighlighted ? 'bg-[#1daddd]/15' : ''}`}
+                            onTouchStart={(e) => {
+                                const t = e.touches?.[0];
+                                if (t) touchSwipeRef.current = { id: msg.id, startX: t.clientX, startY: t.clientY };
+                            }}
+                            onTouchEnd={(e) => {
+                                const t = e.changedTouches?.[0];
+                                const ref = touchSwipeRef.current;
+                                if (t && ref.id === msg.id) {
+                                    const dx = t.clientX - ref.startX;
+                                    const dy = Math.abs(t.clientY - ref.startY);
+                                    if (dx > 52 && dx > dy * 1.4) {
+                                        triggerReplyForMessage(msg);
+                                    }
+                                }
+                                touchSwipeRef.current = { id: null, startX: 0, startY: 0 };
+                            }}
+                        >
                             {showTimeBreak && (
                                 <div className="flex justify-center my-6 sticky top-2 z-10">
                                     <span className="text-[10px] font-bold text-gray-400 dark:text-gray-500 bg-white/90 dark:bg-[#1e282c]/90 backdrop-blur-sm px-4 py-1.5 rounded-full uppercase tracking-[0.15em] shadow-sm border border-gray-100 dark:border-gray-800">
@@ -1143,7 +1471,7 @@ export default function ChatPage() {
                                 </div>
                             )}
 
-                            <div className={`flex items-end gap-1.5 group ${isMe ? 'justify-end' : 'justify-start'} ${marginTopClass}`}>
+                            <div className={`flex items-end gap-1.5 group/msg ${isMe ? 'justify-end' : 'justify-start'} ${marginTopClass}`}>
                                 {!isMe && (
                                     <div className="w-8 shrink-0 flex flex-col justify-end">
                                         {!isContinuedToNext ? (
@@ -1155,35 +1483,107 @@ export default function ChatPage() {
                                     </div>
                                 )}
 
-                                <div className={`flex flex-col group max-w-[85%] md:max-w-[72%] lg:max-w-[65%] xl:max-w-[55%] ${isMe ? 'items-end' : 'items-start'}`}>
+                                {isMe && (
+                                    <button
+                                        type="button"
+                                        onClick={() => triggerReplyForMessage(msg)}
+                                        className="opacity-0 group-hover/msg:opacity-100 focus:opacity-100 p-1.5 rounded-full text-gray-400 hover:text-[#1daddd] hover:bg-gray-200/70 dark:hover:bg-gray-800 transition-all self-center shrink-0"
+                                        aria-label="Reply to message"
+                                        title="Reply"
+                                    >
+                                        <DynamicLucideIcon name="reply" size={16} />
+                                    </button>
+                                )}
+
+                                <div className={`flex flex-col max-w-[85%] md:max-w-[72%] lg:max-w-[65%] xl:max-w-[55%] ${isMe ? 'items-end' : 'items-start'}`}>
                                     <div className={`p-2 px-3 md:p-3 md:px-4 shadow-sm text-[15px] leading-[1.45] transition-all ${bubbleShapeClass} ${isMe
                                         ? `bg-[#1daddd] text-white`
                                         : `bg-white dark:bg-[#232628] text-[#111618] dark:text-gray-200 border border-gray-100 dark:border-gray-800`
                                         }`}>
-                                        <div className="flex flex-col gap-1">
+                                        <div className="flex flex-col gap-1.5">
+                                            {replyPayload && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => jumpToMessage(replyPayload.replyToId)}
+                                                    className={`w-full text-left flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-colors ${
+                                                        isMe
+                                                            ? 'bg-white/15 hover:bg-white/20'
+                                                            : 'bg-gray-100/90 dark:bg-gray-800/80 hover:bg-gray-200/70 dark:hover:bg-gray-700/80'
+                                                    }`}
+                                                >
+                                                    <span className={`w-[3px] self-stretch rounded-full shrink-0 ${isMe ? 'bg-white/90' : 'bg-[#1daddd]'}`} />
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className={`text-[11px] font-bold truncate ${isMe ? 'text-white' : 'text-[#1daddd]'}`}>
+                                                            {replyPayload.senderName}
+                                                        </p>
+                                                        <p className={`text-xs truncate ${isMe ? 'text-white/85' : 'text-gray-500 dark:text-gray-400'}`}>
+                                                            {replyPayload.snippet}
+                                                        </p>
+                                                    </div>
+                                                </button>
+                                            )}
+
                                             <div className="break-words">
-                                                {isAudio ? (
-                                                    <AudioMessageBubble src={msg.content} isMe={isMe} />
+                                                {voicePayload ? (
+                                                    <AudioMessageBubble
+                                                        src={voicePayload.url}
+                                                        isMe={isMe}
+                                                        initialDuration={voicePayload.durationSeconds}
+                                                    />
                                                 ) : isVideo ? (
                                                     <div className="rounded-xl overflow-hidden my-1 bg-black/20 dark:bg-black/50 shadow-inner max-w-full">
                                                         <video
-                                                            src={msg.content}
+                                                            src={bodyContent}
                                                             controls
                                                             playsInline
                                                             preload="metadata"
                                                             className="w-full max-h-[340px] lg:max-h-[420px] rounded-xl object-contain bg-black"
                                                         />
                                                     </div>
-                                                ) : isImage ? (
+                                                ) : imageUrl ? (
                                                     <img
-                                                        src={msg.content}
+                                                        src={imageUrl}
                                                         alt="Photo attachment"
                                                         className="max-w-full max-h-[340px] lg:max-h-[420px] rounded-xl cursor-pointer hover:opacity-95 transition-opacity object-cover my-1"
-                                                        onClick={() => window.open(msg.content, '_blank')}
+                                                        onClick={() => setPreviewImageUrl(imageUrl)}
                                                     />
-                                                ) : typeof msg.content === 'string' && msg.content.startsWith('http') ? (
+                                                ) : productPayload ? (
+                                                    <div className="flex flex-col gap-2">
+                                                        <Link
+                                                            href={`/marketplace/${productPayload.productId}`}
+                                                            className={`flex items-center gap-2.5 p-2 rounded-xl transition-colors ${
+                                                                isMe
+                                                                    ? 'bg-white/15 hover:bg-white/25'
+                                                                    : 'bg-gray-100/90 dark:bg-gray-800/80 hover:bg-gray-200/70 dark:hover:bg-gray-700/80'
+                                                            }`}
+                                                        >
+                                                            {productPayload.imageUrl ? (
+                                                                <img
+                                                                    src={productPayload.imageUrl}
+                                                                    alt={productPayload.title}
+                                                                    className="size-11 rounded-lg object-cover shrink-0 bg-gray-200 dark:bg-gray-700"
+                                                                />
+                                                            ) : (
+                                                                <div className="size-11 rounded-lg bg-gray-200 dark:bg-gray-700 flex items-center justify-center shrink-0">
+                                                                    <DynamicLucideIcon name="shopping_bag" size={18} className="text-gray-400" />
+                                                                </div>
+                                                            )}
+                                                            <div className="min-w-0 flex-1">
+                                                                <p className={`text-xs font-semibold line-clamp-2 ${isMe ? 'text-white' : 'text-gray-900 dark:text-white'}`}>
+                                                                    {productPayload.title}
+                                                                </p>
+                                                                <p className={`text-xs font-bold mt-0.5 ${isMe ? 'text-white/95' : 'text-[#1daddd]'}`}>
+                                                                    ₵ {formatPrice(productPayload.price)}
+                                                                </p>
+                                                            </div>
+                                                        </Link>
+                                                        {productPayload.caption && (
+                                                            <p className="whitespace-pre-wrap">{productPayload.caption}</p>
+                                                        )}
+                                                    </div>
+                                                ) : typeof bodyContent === 'string' && bodyContent.startsWith('http') ? (
                                                     <a
-                                                        href={msg.content}
+                                                        href={bodyContent}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className="flex items-center gap-2 underline break-all py-1"
@@ -1192,13 +1592,13 @@ export default function ChatPage() {
                                                         Attachment
                                                     </a>
                                                 ) : (
-                                                    typeof msg.content === 'string' && /^[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{200D}]+$/u.test(msg.content.trim()) && [...msg.content.trim()].length <= 6 ? (
-                                                        <span className={`block leading-normal ${[...new Intl.Segmenter().segment(msg.content.trim())].length === 1 ? 'text-[40px]' : 'text-[28px]'
+                                                    typeof bodyContent === 'string' && /^[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{200D}]+$/u.test(bodyContent.trim()) && [...bodyContent.trim()].length <= 6 ? (
+                                                        <span className={`block leading-normal ${[...new Intl.Segmenter().segment(bodyContent.trim())].length === 1 ? 'text-[40px]' : 'text-[28px]'
                                                             }`}>
-                                                            {msg.content}
+                                                            {bodyContent}
                                                         </span>
                                                     ) : (
-                                                        msg.content
+                                                        <span className="whitespace-pre-wrap">{bodyContent}</span>
                                                     )
                                                 )}
                                             </div>
@@ -1215,15 +1615,109 @@ export default function ChatPage() {
                                         </div>
                                     </div>
                                 </div>
+
+                                {!isMe && (
+                                    <button
+                                        type="button"
+                                        onClick={() => triggerReplyForMessage(msg)}
+                                        className="opacity-0 group-hover/msg:opacity-100 focus:opacity-100 p-1.5 rounded-full text-gray-400 hover:text-[#1daddd] hover:bg-gray-200/70 dark:hover:bg-gray-800 transition-all self-center shrink-0"
+                                        aria-label="Reply to message"
+                                        title="Reply"
+                                    >
+                                        <DynamicLucideIcon name="reply" size={16} />
+                                    </button>
+                                )}
                             </div>
                         </div>
                     );
                 })}
+                {!isOtherBlocked && isOtherTyping && (
+                    <div className="flex items-center gap-2 mt-3 px-1 animate-fade-in">
+                        <div className="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-white dark:bg-[#232628] border border-gray-100 dark:border-gray-800 shadow-sm">
+                            <span className="flex items-center gap-1">
+                                <span className="size-1.5 rounded-full bg-gray-400 dark:bg-gray-500 animate-bounce [animation-delay:0ms]" />
+                                <span className="size-1.5 rounded-full bg-gray-400 dark:bg-gray-500 animate-bounce [animation-delay:150ms]" />
+                                <span className="size-1.5 rounded-full bg-gray-400 dark:bg-gray-500 animate-bounce [animation-delay:300ms]" />
+                            </span>
+                            <span className="text-xs text-gray-500 dark:text-gray-400">
+                                {otherUser?.display_name ? `${otherUser.display_name.split(' ')[0]} is typing` : 'Typing...'}
+                            </span>
+                        </div>
+                    </div>
+                )}
                 <div ref={messagesEndRef} />
             </main>
 
             {/* Footer */}
             <footer className="flex-none bg-white dark:bg-[#232628] border-t border-gray-100 dark:border-gray-800 p-4 md:px-6 md:py-3.5 z-30 relative">
+                {isOtherBlocked ? (
+                    <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-gray-100 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+                        <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+                            You blocked this user. Unblock to send messages.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={handleUnblockUser}
+                            disabled={blockLoading}
+                            className="text-xs sm:text-sm font-bold text-[#1daddd] hover:underline shrink-0 disabled:opacity-50"
+                        >
+                            {blockLoading ? 'Unblocking...' : 'Unblock'}
+                        </button>
+                    </div>
+                ) : (
+                <>
+                {/* Reply Preview Banner */}
+                {replyingTo && !isRecording && (
+                    <div className="mb-2.5 flex items-center gap-2.5 px-3 py-2 rounded-xl bg-gray-50 dark:bg-[#1a1c1e] border border-gray-200/80 dark:border-gray-700/80">
+                        <span className="w-[3px] h-8 rounded-full bg-[#1daddd] shrink-0" />
+                        <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-[#1daddd] truncate">
+                                Replying to {replyingTo.senderName}
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                                {replyingTo.snippet}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setReplyingTo(null)}
+                            className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-full"
+                            aria-label="Cancel reply"
+                        >
+                            <DynamicLucideIcon name="close" size={16} />
+                        </button>
+                    </div>
+                )}
+
+                {/* Pending Attached Product Banner */}
+                {attachedProduct && !isRecording && (
+                    <div className="mb-2.5 flex items-center gap-2.5 px-3 py-2 rounded-xl bg-gray-50 dark:bg-[#1a1c1e] border border-gray-200/80 dark:border-gray-700/80">
+                        {(attachedProduct.images?.[0] || attachedProduct.image_url) && (
+                            <img
+                                src={attachedProduct.images?.[0] || attachedProduct.image_url}
+                                alt={attachedProduct.title}
+                                className="size-10 rounded-lg object-cover shrink-0"
+                            />
+                        )}
+                        <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-gray-900 dark:text-white truncate">
+                                {attachedProduct.title}
+                            </p>
+                            <p className="text-xs font-bold text-[#1daddd]">
+                                ₵ {formatPrice(attachedProduct.price)}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setAttachedProduct(null)}
+                            className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-full"
+                            aria-label="Remove attached item"
+                        >
+                            <DynamicLucideIcon name="close" size={16} />
+                        </button>
+                    </div>
+                )}
+
                 {/* Emoji Picker Popover */}
                 {showEmojiPicker && !isRecording && (
                     <div className="absolute bottom-full left-4 md:left-6 mb-2 p-3 bg-white dark:bg-[#232628] border border-gray-100 dark:border-gray-800 rounded-2xl shadow-xl z-20 grid grid-cols-6 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
@@ -1286,10 +1780,10 @@ export default function ChatPage() {
                             <textarea
                                 ref={textareaRef}
                                 className="w-full bg-transparent border-none text-gray-900 dark:text-white placeholder-gray-400 focus:ring-0 resize-none py-2 px-1 max-h-24 text-sm leading-relaxed"
-                                placeholder="Type a message..."
+                                placeholder={attachedProduct ? 'Add a message about this item...' : 'Message...'}
                                 rows="1"
                                 value={newMessage}
-                                onChange={(e) => setNewMessage(e.target.value)}
+                                onChange={(e) => handleInputChange(e.target.value)}
                                 onFocus={() => setShowEmojiPicker(false)}
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter' && !e.shiftKey) {
@@ -1352,7 +1846,52 @@ export default function ChatPage() {
                         </button>
                     )}
                 </form>
+                </>
+                )}
             </footer>
+
+            {/* Block User Confirmation Modal */}
+            {showBlockModal && otherUser?.id && (
+                <div
+                    className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => setShowBlockModal(false)}
+                >
+                    <div
+                        className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#232628] border border-gray-100 dark:border-gray-800 p-5 shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                            Block {otherUser.display_name || 'User'}?
+                        </h3>
+                        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
+                            Blocked users can no longer message you, follow you, or send you chat notifications. You can unblock them anytime.
+                        </p>
+                        <div className="mt-5 flex items-center justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setShowBlockModal(false)}
+                                className="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleBlockUser}
+                                disabled={blockLoading}
+                                className="px-4 py-2 rounded-xl text-sm font-bold bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-50"
+                            >
+                                {blockLoading ? 'Blocking...' : 'Block User'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <ChatImageLightbox
+                imageUrl={previewImageUrl}
+                senderName={otherUser?.display_name || 'Photo'}
+                onClose={() => setPreviewImageUrl(null)}
+            />
 
             <ReportModal 
                 isOpen={showReportModal}

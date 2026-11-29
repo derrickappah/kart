@@ -74,15 +74,42 @@ export function getOptimizedImageUrl(url, variant = 'card') {
 export function getMessageSnippet(content) {
   if (!content) return 'No messages yet';
   if (typeof content !== 'string') return String(content);
+  const raw = content.trim();
+  if (!raw) return 'No messages yet';
 
-  if (content.startsWith('http')) {
-    if (isAudioUrl(content)) return '🎤 Voice message';
-    if (isVideoUrl(content)) return '🎥 Video';
-    if (isImageUrl(content)) return '📷 Photo';
-    if (content.includes('chat-attachments') || content.includes('storage') || content.includes('cdn.kart.cx')) {
+  if (raw.startsWith('[REPLY:')) {
+    const closingIdx = raw.indexOf(']');
+    if (closingIdx > 0) {
+      return getMessageSnippet(raw.slice(closingIdx + 1).trim());
+    }
+  }
+  if (raw.startsWith('[VOICE:')) return '🎤 Voice message';
+  if (raw.startsWith('[IMAGE:')) return '📷 Photo';
+  if (raw.startsWith('[PRODUCT:')) {
+    const closingIdx = raw.indexOf(']');
+    if (closingIdx > 0) {
+      const parts = raw.slice('[PRODUCT:'.length, closingIdx).split('|');
+      const rawTitle = parts[2]?.trim() || '';
+      let title = rawTitle;
+      try {
+        title = decodeURIComponent(rawTitle.replace(/\+/g, '%20'));
+      } catch {}
+      const caption = raw.slice(closingIdx + 1).trim();
+      if (title) {
+        return caption ? `🛍️ ${title}: ${caption}` : `🛍️ ${title}`;
+      }
+    }
+    return '🛍️ Product';
+  }
+
+  if (raw.startsWith('http')) {
+    if (isAudioUrl(raw)) return '🎤 Voice message';
+    if (isVideoUrl(raw)) return '🎥 Video';
+    if (isImageUrl(raw)) return '📷 Photo';
+    if (raw.includes('chat-attachments') || raw.includes('storage') || raw.includes('cdn.kart.cx')) {
       return '📎 Attachment';
     }
   }
 
-  return content;
+  return raw;
 }

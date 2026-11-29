@@ -214,10 +214,14 @@ export default function ConversationList({ isDesktopSplitView = false }) {
         }, false);
     }, [mutate]);
 
-    const filteredConversations = conversations.filter(conv =>
-        conv.otherUser.display_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        conv.lastMessage?.content?.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const filteredConversations = conversations.filter(conv => {
+        const q = searchQuery.toLowerCase();
+        return (
+            conv.otherUser?.display_name?.toLowerCase().includes(q) ||
+            conv.product?.title?.toLowerCase().includes(q) ||
+            getMessagePreview(conv.lastMessage?.content)?.toLowerCase().includes(q)
+        );
+    });
 
     const [pullDelta, setPullDelta] = useState(0);
     const [isRefreshing, setIsRefreshing] = useState(false);
@@ -423,7 +427,9 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                                             <div className="size-11 rounded-full bg-center bg-cover border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden flex items-center justify-center bg-slate-200 dark:bg-slate-700">
                                                 <img src={getAvatarUrl(conv.otherUser)} alt={conv.otherUser.display_name} className="w-full h-full object-cover" />
                                             </div>
-                                            <div className="absolute bottom-0 right-0 size-2.5 bg-green-500 border-2 border-white dark:border-[#242428] rounded-full"></div>
+                                            {conv.otherUser?.online && (
+                                                <div className="absolute bottom-0 right-0 size-2.5 bg-green-500 border-2 border-white dark:border-[#242428] rounded-full"></div>
+                                            )}
                                         </div>
 
                                         <div className="flex flex-col flex-1 min-w-0">
@@ -435,6 +441,11 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                                                     {formatChatTimeAgo(lastTimestamp)}
                                                 </span>
                                             </div>
+                                            {conv.product?.title && (
+                                                <p className="text-[11px] font-medium text-[#1daddd] truncate mb-0.5">
+                                                    {conv.product.title}
+                                                </p>
+                                            )}
                                             <div className="flex items-center justify-between gap-2">
                                                 <p className={`text-xs line-clamp-1 ${isUnread ? 'font-semibold text-gray-900 dark:text-gray-200' : 'text-gray-500 dark:text-gray-400'}`}>
                                                     {getMessagePreview(conv.lastMessage?.content)}
