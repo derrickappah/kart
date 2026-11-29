@@ -44,13 +44,56 @@ export const fetchConversations = async (userId) => {
         if (res.status === 401) {
             return { user: null, conversations: [] };
         }
-        if (!res.ok) {
-            throw new Error(`Failed to fetch conversations (${res.status})`);
+        if (res.ok) {
+            const payload = await res.json();
+            const conversations = Array.isArray(payload?.conversations) ? payload.conversations : [];
+            return { user: { id: activeUserId }, conversations };
         }
 
-        const payload = await res.json();
-        const conversations = Array.isArray(payload?.conversations) ? payload.conversations : [];
-        return { user: { id: activeUserId }, conversations };
+        // Direct Supabase fallback if /api/messages returns an error
+        const { data: convs, error: convErr } = await supabase
+            .from('conversations')
+            .select('id, participants, product_id, created_at, updated_at')
+            .contains('participants', [activeUserId])
+            .order('updated_at', { ascending: false })
+            .limit(30);
+
+        if (convErr || !convs?.length) {
+            return { user: { id: activeUserId }, conversations: [] };
+        }
+
+        const otherIds = [...new Set(convs.map((c) => c.participants?.find((p) => p !== activeUserId)).filter(Boolean))];
+        const productIds = [...new Set(convs.map((c) => c.product_id).filter(Boolean))];
+        const convIds = convs.map((c) => c.id);
+
+        const [{ data: profiles }, { data: products }, { data: msgs }] = await Promise.all([
+            otherIds.length ? supabase.from('profiles').select('id, display_name, avatar_url, is_verified').in('id', otherIds) : Promise.resolve({ data: [] }),
+            productIds.length ? supabase.from('products').select('id, title, image_url, price').in('id', productIds) : Promise.resolve({ data: [] }),
+            supabase.from('messages').select('id, conversation_id, sender_id, content, is_read, created_at').in('conversation_id', convIds).order('created_at', { ascending: false }).limit(convIds.length * 4),
+        ]);
+
+        const profilesMap = new Map((profiles || []).map((p) => [p.id, p]));
+        const productsMap = new Map((products || []).map((p) => [p.id, p]));
+        const lastMsgMap = new Map();
+        for (const m of msgs || []) {
+            if (!lastMsgMap.has(m.conversation_id)) lastMsgMap.set(m.conversation_id, m);
+        }
+
+        const fallbackConversations = convs.map((c) => {
+            const otherId = c.participants?.find((p) => p !== activeUserId);
+            const profile = profilesMap.get(otherId);
+            return {
+                ...c,
+                otherUser: profile
+                    ? { ...profile, online: false }
+                    : { id: otherId || null, display_name: 'Kart User', avatar_url: null, online: false },
+                product: productsMap.get(c.product_id) || null,
+                lastMessage: lastMsgMap.get(c.id) || null,
+                unreadCount: 0,
+            };
+        });
+
+        return { user: { id: activeUserId }, conversations: fallbackConversations };
     } catch (err) {
         console.error('fetchConversations error:', err);
         return { user: null, conversations: [] };
@@ -480,7 +523,9 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                                         <div className="size-14 rounded-full bg-center bg-cover border-2 border-white dark:border-[#242428] shadow-sm overflow-hidden flex items-center justify-center bg-slate-200 dark:bg-slate-700">
                                             <img src={getAvatarUrl(conv.otherUser)} alt={conv.otherUser.display_name} className="w-full h-full object-cover" />
                                         </div>
-                                        <div className="absolute bottom-0 right-0 size-3.5 bg-green-500 border-2 border-white dark:border-[#242428] rounded-full"></div>
+                                        {conv.otherUser?.online && (
+                                            <div className="absolute bottom-0 right-0 size-3.5 bg-green-500 border-2 border-white dark:border-[#242428] rounded-full"></div>
+                                        )}
                                     </div>
                                     <div className="flex flex-col flex-1 min-w-0">
                                         <div className="flex items-center justify-between mb-0.5">
@@ -491,6 +536,11 @@ export default function ConversationList({ isDesktopSplitView = false }) {
                                                 {formatChatTimeAgo(lastTimestamp)}
                                             </span>
                                         </div>
+                                        {conv.product?.title && (
+                                            <p className="text-xs font-medium text-[#1daddd] truncate mb-0.5">
+                                                {conv.product.title}
+                                            </p>
+                                        )}
                                         <div className="flex items-center justify-between gap-2">
                                             <p className={`text-sm line-clamp-1 ${isUnread ? 'font-semibold text-gray-900 dark:text-gray-100' : isActive ? 'font-medium text-[#111618] dark:text-gray-300' : 'text-[#5e7d87] dark:text-gray-400'}`}>
                                                 {getMessagePreview(conv.lastMessage?.content)}

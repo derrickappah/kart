@@ -17,6 +17,7 @@ export async function GET(request) {
     const cursor = decodeCursor(searchParams.get('cursor'));
 
     const readClient = createServiceRoleReadClient();
+    let hasDenormalizedCols = true;
     let query = readClient
       .from('conversations')
       .select('id, participants, product_id, created_at, updated_at, last_message_id, last_message_preview, last_message_sender_id, last_message_at')
@@ -28,9 +29,25 @@ export async function GET(request) {
       query = applyKeysetPagination(query, cursor, { direction: 'desc', sortColumn: 'updated_at' });
     }
 
-    const { data: convs, error } = await query.limit(limit + 1);
+    let { data: convs, error } = await query.limit(limit + 1);
     if (error) {
-      throw new Error(error.message);
+      // Fallback if denormalized last_message_* columns are not yet present
+      hasDenormalizedCols = false;
+      let fallbackQuery = readClient
+        .from('conversations')
+        .select('id, participants, product_id, created_at, updated_at')
+        .contains('participants', [userId])
+        .order('updated_at', { ascending: false })
+        .order('id', { ascending: false });
+      if (cursor) {
+        fallbackQuery = applyKeysetPagination(fallbackQuery, cursor, { direction: 'desc', sortColumn: 'updated_at' });
+      }
+      const fallbackRes = await fallbackQuery.limit(limit + 1);
+      convs = fallbackRes.data;
+      error = fallbackRes.error;
+      if (error) {
+        throw new Error(error.message);
+      }
     }
 
     const page = buildCursorPage(convs || [], limit, { sortColumn: 'updated_at' });
@@ -45,8 +62,11 @@ export async function GET(request) {
     const convIds = list.map((c) => c.id);
     const otherUserIds = [...new Set(list.map((c) => c.participants?.find((p) => p !== userId)).filter(Boolean))];
     const productIds = [...new Set(list.map((c) => c.product_id).filter(Boolean))];
+    const missingLastMsgConvIds = hasDenormalizedCols
+      ? list.filter((c) => !c.last_message_preview).map((c) => c.id)
+      : convIds;
 
-    const [profilesRes, productsRes, readStateRes, presenceMap] = await Promise.all([
+    const [profilesRes, productsRes, readStateRes, presenceMap, recentMsgsRes] = await Promise.all([
       otherUserIds.length > 0
         ? readClient
             .from('profiles')
@@ -63,18 +83,45 @@ export async function GET(request) {
         .from('conversation_read_state')
         .select('conversation_id, unread_count')
         .eq('user_id', userId)
-        .in('conversation_id', convIds),
-      getBatchPresence(otherUserIds),
+        .in('conversation_id', convIds)
+        .then((res) => (res.error ? { data: [] } : res))
+        .catch(() => ({ data: [] })),
+      getBatchPresence(otherUserIds).catch(() => ({})),
+      missingLastMsgConvIds.length > 0
+        ? readClient
+            .from('messages')
+            .select('id, conversation_id, sender_id, content, created_at')
+            .in('conversation_id', missingLastMsgConvIds)
+            .order('created_at', { ascending: false })
+            .limit(missingLastMsgConvIds.length * 4)
+            .then((res) => (res.error ? { data: [] } : res))
+            .catch(() => ({ data: [] }))
+        : Promise.resolve({ data: [] }),
     ]);
 
     const profilesMap = new Map((profilesRes.data || []).map((p) => [p.id, p]));
     const productsMap = new Map((productsRes.data || []).map((p) => [p.id, p]));
     const unreadMap = new Map((readStateRes.data || []).map((r) => [r.conversation_id, r.unread_count || 0]));
+    const fallbackLastMsgMap = new Map();
+    for (const m of recentMsgsRes.data || []) {
+      if (!fallbackLastMsgMap.has(m.conversation_id)) {
+        fallbackLastMsgMap.set(m.conversation_id, m);
+      }
+    }
 
     const conversations = list.map((c) => {
       const otherId = c.participants?.find((p) => p !== userId);
       const profile = profilesMap.get(otherId);
       const product = productsMap.get(c.product_id);
+      const lastMessage = c.last_message_preview
+        ? {
+            id: c.last_message_id,
+            conversation_id: c.id,
+            content: c.last_message_preview,
+            sender_id: c.last_message_sender_id,
+            created_at: c.last_message_at || c.updated_at,
+          }
+        : fallbackLastMsgMap.get(c.id) || null;
       return {
         ...c,
         otherUser: profile
@@ -88,15 +135,7 @@ export async function GET(request) {
         product: product
           ? { ...product, image_url: buildCdnImageUrl(product.image_url, 'card') }
           : null,
-        lastMessage: c.last_message_preview
-          ? {
-              id: c.last_message_id,
-              conversation_id: c.id,
-              content: c.last_message_preview,
-              sender_id: c.last_message_sender_id,
-              created_at: c.last_message_at || c.updated_at,
-            }
-          : null,
+        lastMessage,
         unreadCount: unreadMap.get(c.id) || 0,
       };
     });
