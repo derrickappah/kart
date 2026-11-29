@@ -1399,7 +1399,7 @@ export default function ChatPage() {
             </header>
 
             {/* Chat Area */}
-            <main className="flex-1 overflow-y-auto overscroll-contain no-scrollbar px-4 md:px-6 lg:px-8 pb-4 md:pb-6 pt-2 md:pt-4 scroll-smooth flex flex-col">
+            <main className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar px-4 md:px-6 lg:px-8 pb-4 md:pb-6 pt-2 md:pt-4 scroll-smooth flex flex-col">
                 {[...messages].sort((a, b) => (parseSafeDate(a.created_at)?.getTime() || 0) - (parseSafeDate(b.created_at)?.getTime() || 0)).map((msg, index, sortedMessages) => {
                     const isMe = msg.sender_id === currentUser?.id;
                     const prevMsg = index > 0 ? sortedMessages[index - 1] : null;
@@ -1449,7 +1449,7 @@ export default function ChatPage() {
                         <div
                             key={msg.id}
                             data-message-id={msg.id}
-                            className={`relative flex flex-col w-full rounded-2xl transition-colors duration-300 ${isHighlighted ? 'bg-[#1daddd]/15' : ''}`}
+                            className={`relative flex flex-col w-full rounded-2xl touch-pan-y transition-colors duration-300 ${isHighlighted ? 'bg-[#1daddd]/15' : ''}`}
                             onTouchStart={(e) => {
                                 const t = e.touches?.[0];
                                 if (t) {
