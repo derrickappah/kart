@@ -1524,18 +1524,25 @@ export default function ChatPage() {
                                         }}
                                         aria-hidden="true"
                                     >
-                                        <DynamicLucideIcon name="reply" size={16} />
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                            <polyline points="9 17 4 12 9 7" />
+                                            <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
+                                        </svg>
                                     </div>
                                 )}
 
                             <div
-                                className={`flex items-end gap-1.5 w-full group/msg chat-msg-enter ${isMe ? 'justify-end' : 'justify-start'} ${marginTopClass}`}
+                                className="w-full"
                                 style={{
-                                    transform: swipeOffsetX > 0 ? `translateX(${swipeOffsetX}px)` : undefined,
+                                    transform: `translate3d(${swipeOffsetX}px, 0, 0)`,
                                     transition: isSwipingThis && swipeState.dragging
                                         ? 'none'
                                         : 'transform 240ms cubic-bezier(0.23, 1, 0.32, 1)',
+                                    willChange: isSwipingThis ? 'transform' : undefined,
                                 }}
+                            >
+                            <div
+                                className={`flex items-end gap-1.5 w-full group/msg chat-msg-enter ${isMe ? 'justify-end' : 'justify-start'} ${marginTopClass}`}
                             >
                                 {isMe && (
                                     <button
@@ -1545,7 +1552,10 @@ export default function ChatPage() {
                                         aria-label="Reply to message"
                                         title="Reply"
                                     >
-                                        <DynamicLucideIcon name="reply" size={16} />
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                            <polyline points="9 17 4 12 9 7" />
+                                            <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
+                                        </svg>
                                     </button>
                                 )}
 
@@ -1674,9 +1684,13 @@ export default function ChatPage() {
                                         aria-label="Reply to message"
                                         title="Reply"
                                     >
-                                        <DynamicLucideIcon name="reply" size={16} />
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                            <polyline points="9 17 4 12 9 7" />
+                                            <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
+                                        </svg>
                                     </button>
                                 )}
+                            </div>
                             </div>
                             </div>
                         </div>
