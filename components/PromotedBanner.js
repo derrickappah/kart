@@ -3,10 +3,19 @@
 import { useState, useEffect, useCallback } from 'react';
 import InstantLink from './InstantLink';
 import Image from 'next/image';
-import { toSentenceCase, formatPrice } from '../utils/formatters';
+import { formatPrice } from '../utils/formatters';
 import DynamicLucideIcon from './DynamicLucideIcon';
 
 const AUTO_PLAY_INTERVAL = 4500; // 4.5 seconds per slide
+
+function getDeterministicDiscountPct(id) {
+    const str = String(id || '');
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+    }
+    return (Math.abs(hash) % 16) + 10;
+}
 
 export default function PromotedBanner({ products = [] }) {
     const validProducts = (products || []).filter(p => p && p.id && (p.image_url || p.images?.[0]));
@@ -130,6 +139,9 @@ export default function PromotedBanner({ products = [] }) {
     }
 
     const currentProduct = validProducts[currentIndex];
+    const numericPrice = Number.parseFloat(currentProduct.price) || 0;
+    const discountPct = getDeterministicDiscountPct(currentProduct.id);
+    const originalPrice = numericPrice > 0 ? numericPrice / (1 - discountPct / 100) : 0;
 
     return (
         <section
@@ -142,7 +154,7 @@ export default function PromotedBanner({ products = [] }) {
             onBlur={() => setIsPaused(false)}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="relative w-full h-[420px] sm:h-[440px] md:h-[460px] lg:h-[480px] sm:rounded-2xl md:rounded-3xl sm:mt-3 lg:mt-4 overflow-hidden bg-gray-100 dark:bg-gray-900 select-none group"
+            className="relative w-full h-[420px] sm:h-[440px] md:h-[460px] lg:h-[480px] sm:rounded-2xl md:rounded-3xl sm:mt-3 lg:mt-4 overflow-hidden bg-[#0c1821] select-none group"
             aria-live={isPaused ? 'off' : 'polite'}
         >
             {/* Background Slides */}
@@ -218,27 +230,30 @@ export default function PromotedBanner({ products = [] }) {
                 prefetch={true}
                 productPreview={currentProduct}
                 onClick={() => handleAdClick(currentProduct.advertisement_id)}
-                className="absolute inset-0 z-20 flex flex-col justify-end p-5 pb-8 pt-24 text-left group/card"
+                aria-label={`View deal: ${currentProduct.title}`}
+                className="absolute inset-0 z-20 flex flex-col justify-end px-[18px] pb-7 sm:px-6 sm:pb-8 pt-24 text-left group/card"
             >
-                {/* Main Headline / Title */}
-                <h2 className="text-lg sm:text-xl lg:text-3xl font-extrabold text-white leading-snug line-clamp-2 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] group-hover/card:text-white/95 transition-colors">
-                    {toSentenceCase(currentProduct.title)}
-                </h2>
-
-                {/* Price & Call To Action */}
-                <div className="mt-2.5 lg:mt-4 flex items-center justify-between gap-3">
-                    <div className="flex items-baseline gap-1">
-                        <span className="text-sm lg:text-base font-black text-[#FFD700] drop-shadow-sm">₵</span>
-                        <span className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight drop-shadow-md">
-                            {formatPrice(currentProduct.price)}
-                        </span>
+                {/* Clean compact overlay: price + strikethrough original price (10-25% off) & compact VIEW DEAL pill */}
+                <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-baseline gap-2">
+                        <div className="flex items-baseline gap-0.5">
+                            <span className="text-[13px] lg:text-base font-black text-[#FFD700] drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">₵</span>
+                            <span className="text-lg sm:text-xl lg:text-2xl font-black text-white tracking-tight drop-shadow-[0_1.5px_5px_rgba(0,0,0,0.7)]">
+                                {formatPrice(currentProduct.price)}
+                            </span>
+                        </div>
+                        {numericPrice > 0 && (
+                            <span className="text-xs lg:text-sm font-semibold text-white/75 line-through drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
+                                ₵{formatPrice(originalPrice)}
+                            </span>
+                        )}
                     </div>
 
-                    <div className="inline-flex items-center gap-1.5 px-3.5 py-2 lg:px-5 lg:py-2.5 rounded-full bg-white text-gray-950 hover:bg-gray-100 group-hover/card:bg-primary group-hover/card:text-white active:scale-95 text-xs lg:text-sm font-black tracking-wider uppercase shadow-xl transition-all">
-                        <span>View Deal</span>
+                    <div className="inline-flex items-center gap-1 px-3 py-1.5 lg:px-4 lg:py-2 rounded-full bg-white text-[#030712] hover:bg-gray-100 group-hover/card:bg-primary group-hover/card:text-white active:scale-95 text-[10px] lg:text-xs font-black tracking-[0.06em] uppercase shadow-lg transition-all">
+                        <span>VIEW DEAL</span>
                         <DynamicLucideIcon
                             name="arrow_forward"
-                            size={14}
+                            size={12}
                             className="animate-arrow-nudge"
                         />
                     </div>

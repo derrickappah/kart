@@ -4,26 +4,23 @@ import Image from 'next/image';
 import { Suspense } from 'react';
 import { createPublicClient } from '../utils/supabase/public';
 import WishlistButton from "../components/WishlistButton";
-import StreakBadge from "../components/StreakBadge";
 import PromotedBanner from "../components/PromotedBanner";
-import AdTracker from "../components/AdTracker";
 import { toSentenceCase, seededShuffle, formatPrice } from '../utils/formatters';
 import { getFairRotatedPromotions, getDivergentFeaturedPromotions, getFairTimeSeed } from '../utils/promotionAlgorithm';
 import FeaturedSlider from "../components/FeaturedSlider";
 import { getOrSet } from '@/lib/cache';
 import { topFourCategories } from '../utils/categories';
-import { getRecommendedBadgeMap } from '../utils/recommendationBadges';
 
 export const revalidate = 60;
 
 
 function ProductCardSkeleton() {
   return (
-    <div className="min-w-[280px] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-[#2d2d32] border dark:border-gray-700/50">
-      <div className="animate-pulse bg-gray-100 dark:bg-gray-800 aspect-[4/3] w-full" />
-      <div className="flex flex-col p-4 gap-2">
-        <div className="animate-pulse h-4 bg-gray-100 dark:bg-gray-800 rounded w-3/4" />
-        <div className="animate-pulse h-4 bg-gray-100 dark:bg-gray-800 rounded w-1/3" />
+    <div className="min-w-[164px] w-[164px] flex flex-col gap-2 shrink-0">
+      <div className="animate-pulse bg-gray-100 dark:bg-gray-800 aspect-[4/5] w-full rounded-xl" />
+      <div className="flex flex-col px-1 gap-1.5">
+        <div className="animate-pulse h-3.5 bg-gray-100 dark:bg-gray-800 rounded w-4/5" />
+        <div className="animate-pulse h-4 bg-gray-100 dark:bg-gray-800 rounded w-1/2" />
       </div>
     </div>
   );
@@ -38,78 +35,55 @@ async function FeaturedSection({ featuredProducts, latestProducts }) {
 
   const displayFeatured = [...featuredProducts, ...organicFill];
   const displayRecommended = latestProducts.filter(p => !displayFeatured.some(f => f.id === p.id));
-  const recommendedBadgeMap = getRecommendedBadgeMap(displayRecommended);
 
   return (
     <>
       {/* Featured Section */}
-      <div className="flex items-center justify-between px-5 sm:px-0 pt-4 pb-3">
-        <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Featured for You</h2>
-        <InstantLink href="/marketplace" className="text-sm font-semibold text-primary hover:text-primary-dark">See All</InstantLink>
+      <div className="flex items-center justify-between px-5 sm:px-0 pt-6 pb-3">
+        <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Featured Deals</h2>
+        <InstantLink href="/marketplace" className="text-xs sm:text-sm font-bold text-primary hover:text-primary-dark transition-colors">View all</InstantLink>
       </div>
       <FeaturedSlider products={displayFeatured} />
       {/* Recommended Section */}
-      <div className="flex items-center justify-between px-5 sm:px-0 pt-6 pb-4">
-        <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Recommended for You</h2>
-        <InstantLink href="/marketplace" className="text-sm font-semibold text-primary hover:text-primary-dark">View New</InstantLink>
+      <div className="flex items-center justify-between px-5 sm:px-0 pt-6 pb-3">
+        <h2 className="text-xl lg:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Recommended for you</h2>
+        <InstantLink href="/marketplace" className="text-xs sm:text-sm font-bold text-primary hover:text-primary-dark transition-colors">Browse Shop</InstantLink>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5 lg:gap-6 px-5 sm:px-0">
-        {displayRecommended.map(product => {
-          const badge = recommendedBadgeMap.get(product.id);
-          return (
-            <InstantLink
-              key={product.id}
-              href={`/marketplace/${product.id}`}
-              productPreview={product}
-              warmInViewport={true}
-              className="group flex flex-col gap-2 relative h-full w-full cursor-pointer"
-            >
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-gray-100 dark:bg-[#2d2d32] border dark:border-gray-700/50">
-                <Image
-                  src={product.image_url || product.images?.[0] || '/placeholder.png'}
-                  alt={product.title}
-                  fill
-                  sizes="(max-width: 768px) 50vw, 200px"
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                />
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 md:gap-5 lg:gap-6 px-5 sm:px-0">
+        {displayRecommended.map(product => (
+          <InstantLink
+            key={product.id}
+            href={`/marketplace/${product.id}`}
+            productPreview={product}
+            warmInViewport={true}
+            className="group flex flex-col gap-2 relative h-full w-full cursor-pointer"
+          >
+            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-gray-100 dark:bg-[#2d2d32] border dark:border-gray-700/50">
+              <Image
+                src={product.image_url || product.images?.[0] || '/placeholder.png'}
+                alt={product.title}
+                fill
+                sizes="(max-width: 768px) 50vw, 200px"
+                className="object-cover transition-transform duration-500 group-hover:scale-105"
+              />
 
-                {/* Recommendation Status Badge (Trending flame, Popular, New Arrival, Top Pick) */}
-                <div
-                  title={badge?.label || 'Trending'}
-                  aria-label={badge?.label || 'Trending'}
-                  className="absolute top-1.5 left-1.5 z-10 drop-shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
-                >
-                  {badge?.type === 'image' ? (
-                    <Image
-                      src={badge.src}
-                      alt={badge.label}
-                      width={26}
-                      height={26}
-                      className="size-6 sm:size-[26px] object-contain select-none"
-                    />
-                  ) : (
-                    <StreakBadge className="size-6" />
-                  )}
+              {product.condition && (
+                <div className="absolute bottom-2.5 left-2.5 px-2 py-0.5 bg-black/60 backdrop-blur-md rounded text-[9px] font-black text-white uppercase tracking-wider">
+                  {product.condition}
                 </div>
-
-                {product.condition && (
-                  <div className="absolute bottom-2.5 left-2.5 px-2 py-0.5 bg-black/60 backdrop-blur-md rounded text-[9px] font-black text-white uppercase tracking-wider">
-                    {product.condition}
-                  </div>
-                )}
-                <WishlistButton productId={product.id} />
+              )}
+              <WishlistButton productId={product.id} />
+            </div>
+            <div className="flex flex-col gap-0.5 px-1">
+              <h3 className="text-sm font-bold text-gray-900 dark:text-white line-clamp-2 leading-snug">{toSentenceCase(product.title)}</h3>
+              <p className="text-primary text-base font-extrabold">₵ {formatPrice(product.price)}</p>
+              <div className="flex items-center gap-1 text-gray-400">
+                <DynamicLucideIcon name="location_on" size={14} className="text-[14px]" aria-hidden="true" />
+                <p className="text-[10px] font-bold truncate uppercase">{product.campus || 'On Campus'}</p>
               </div>
-              <div className="flex flex-col gap-0.5 px-1">
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white line-clamp-2 leading-snug">{toSentenceCase(product.title)}</h3>
-                <p className="text-primary text-base font-extrabold">₵ {formatPrice(product.price)}</p>
-                <div className="flex items-center gap-1 text-gray-400">
-                  <DynamicLucideIcon name="location_on" size={14} className="text-[14px]" aria-hidden="true" />
-                  <p className="text-[10px] font-bold truncate uppercase">{product.campus || 'On Campus'}</p>
-                </div>
-              </div>
-            </InstantLink>
-          );
-        })}
+            </div>
+          </InstantLink>
+        ))}
       </div>
     </>
   );
