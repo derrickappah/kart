@@ -493,6 +493,7 @@ fun ChatThreadScreen(
     }
     val listState = rememberLazyListState()
     var messageInput by remember { mutableStateOf("") }
+    var showEmojiPicker by remember(conversationId) { mutableStateOf(false) }
     var replyingTo by remember(conversationId) { mutableStateOf<ReplyDraft?>(null) }
     var highlightedMessageId by remember(conversationId) { mutableStateOf<String?>(null) }
     var previewImageUrl by remember { mutableStateOf<String?>(null) }
@@ -976,9 +977,21 @@ fun ChatThreadScreen(
                 } else null
                 val formattedTime = KartFormatters.formatChatTime(msg.createdAt)
                 val newerMsg = reversedMessages.getOrNull(index - 1)
+                val olderMsg = reversedMessages.getOrNull(index + 1)
                 val isLastInGroup = newerMsg == null ||
                     newerMsg.senderId != msg.senderId ||
                     KartFormatters.formatChatTime(newerMsg.createdAt) != formattedTime
+                val msgDateKey = KartFormatters.chatDateKey(msg.createdAt)
+                val olderDateKey = olderMsg?.let { KartFormatters.chatDateKey(it.createdAt) }
+                val isNewDay = olderMsg == null || (msgDateKey.isNotEmpty() && msgDateKey != olderDateKey)
+                val msgTs = KartFormatters.parseIsoTimestamp(msg.createdAt)
+                val olderTs = olderMsg?.let { KartFormatters.parseIsoTimestamp(it.createdAt) } ?: 0L
+                val isTimeGap = !isNewDay && msgTs > 0L && olderTs > 0L && (msgTs - olderTs) > 15 * 60_000L
+                val dateDividerLabel = when {
+                    isNewDay -> KartFormatters.formatChatDateDivider(msg.createdAt)
+                    isTimeGap -> formattedTime
+                    else -> ""
+                }
 
                 val enterProgress = remember(msg.id) { Animatable(if (isPending && !reduceMotion) 0f else 1f) }
                 LaunchedEffect(msg.id) {
@@ -1026,6 +1039,33 @@ fun ChatThreadScreen(
                     )
                 }
 
+                Column(modifier = Modifier.fillMaxWidth()) {
+                if (dateDividerLabel.isNotBlank()) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                            border = BorderStroke(1.dp, tokens.cardBorder),
+                            shadowElevation = 1.dp
+                        ) {
+                            Text(
+                                text = dateDividerLabel.uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp
+                                ),
+                                color = tokens.textMuted,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1268,6 +1308,7 @@ fun ChatThreadScreen(
                     }
                 }
                 }
+                }
             }
         }
 
@@ -1302,6 +1343,65 @@ fun ChatThreadScreen(
                 senderName = conv?.otherUser?.resolvedName,
                 reduceMotion = reduceMotion
             )
+        }
+
+        val quickEmojis = remember {
+            listOf("😀", "😂", "😍", "👍", "🙏", "🔥", "✨", "💯", "🙌", "🎉", "👋", "❤️")
+        }
+
+        AnimatedVisibility(
+            visible = showEmojiPicker && !isRecording && !isOtherBlocked,
+            enter = if (reduceMotion) {
+                fadeIn(tween(150, easing = easeOutStrong))
+            } else {
+                fadeIn(tween(150, easing = easeOutStrong)) +
+                    expandVertically(expandFrom = Alignment.Bottom, animationSpec = tween(160, easing = easeOutStrong))
+            },
+            exit = if (reduceMotion) {
+                fadeOut(tween(110, easing = easeOutStrong))
+            } else {
+                fadeOut(tween(110, easing = easeOutStrong)) +
+                    shrinkVertically(shrinkTowards = Alignment.Bottom, animationSpec = tween(120, easing = easeOutStrong))
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 2.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, tokens.cardBorder),
+                shadowElevation = 4.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                ) {
+                    quickEmojis.chunked(6).forEach { row ->
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            row.forEach { emoji ->
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            val updated = messageInput + emoji
+                                            messageInput = updated
+                                            viewModel.onTypingInputChanged(conversationId, currentUserId, updated)
+                                        }
+                                ) {
+                                    Text(text = emoji, fontSize = 21.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         val actionInteraction = remember { MutableInteractionSource() }
@@ -1642,11 +1742,26 @@ fun ChatThreadScreen(
                                     maxLines = 4,
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .onFocusChanged { if (it.isFocused) showEmojiPicker = false }
                                         .testTag("chat_message_input")
                                 )
                             }
 
-                            Spacer(Modifier.width(6.dp))
+                            IconButton(
+                                onClick = { showEmojiPicker = !showEmojiPicker },
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .testTag("chat_emoji_btn")
+                            ) {
+                                Icon(
+                                    imageVector = EmojiSmileIcon,
+                                    contentDescription = "Insert emoji",
+                                    tint = if (showEmojiPicker) KartPrimary else tokens.textMuted,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            Spacer(Modifier.width(4.dp))
 
                             IconButton(
                                 enabled = !state.sending,
@@ -2176,6 +2291,36 @@ private val ReplyArrowIcon: ImageVector by lazy {
             verticalLineTo(16f)
             curveTo(20f, 13.79f, 18.21f, 12f, 16f, 12f)
             horizontalLineTo(4f)
+        }
+    }.build()
+}
+
+private val EmojiSmileIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "EmojiSmile",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round
+        ) {
+            moveTo(12f, 2f)
+            curveTo(17.52f, 2f, 22f, 6.48f, 22f, 12f)
+            curveTo(22f, 17.52f, 17.52f, 22f, 12f, 22f)
+            curveTo(6.48f, 22f, 2f, 17.52f, 2f, 12f)
+            curveTo(2f, 6.48f, 6.48f, 2f, 12f, 2f)
+            close()
+            moveTo(8f, 14f)
+            curveTo(9.1f, 15.5f, 10.5f, 16.2f, 12f, 16.2f)
+            curveTo(13.5f, 16.2f, 14.9f, 15.5f, 16f, 14f)
+            moveTo(9f, 9.5f)
+            horizontalLineTo(9.01f)
+            moveTo(15f, 9.5f)
+            horizontalLineTo(15.01f)
         }
     }.build()
 }

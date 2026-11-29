@@ -263,6 +263,25 @@ object KartFormatters {
         }
     }
 
+    fun chatDateKey(iso: String?): String {
+        val ts = parseIsoTimestamp(iso)
+        if (ts == 0L) return ""
+        return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(ts))
+    }
+
+    fun formatChatDateDivider(iso: String?): String {
+        val ts = parseIsoTimestamp(iso)
+        if (ts == 0L) return ""
+        val key = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(ts))
+        val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val yesterdayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(System.currentTimeMillis() - 86_400_000L))
+        return when (key) {
+            todayKey -> "Today"
+            yesterdayKey -> "Yesterday"
+            else -> SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(ts))
+        }
+    }
+
     fun parseReviewComment(raw: String?): Pair<String, List<String>> {
         if (raw.isNullOrBlank()) return "" to emptyList()
         val regex = Regex("\\[Tags:\\s*(.*?)\\]")
