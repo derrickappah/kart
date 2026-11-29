@@ -1559,24 +1559,24 @@ export default function ChatPage() {
                                     </button>
                                 )}
 
-                                <div className={`flex flex-col max-w-[82%] sm:max-w-[72%] lg:max-w-[60%] ${isMe ? 'items-end' : 'items-start'}`}>
-                                    <div className={`${imageUrl && !replyPayload ? 'p-1' : 'px-3 py-2.5'} text-[14.5px] leading-[1.45] ${bubbleShapeClass} ${isMe
+                                <div className={`flex flex-col min-w-0 max-w-[82%] sm:max-w-[72%] lg:max-w-[60%] ${isMe ? 'items-end' : 'items-start'}`}>
+                                    <div className={`max-w-full min-w-0 overflow-hidden ${imageUrl && !replyPayload ? 'p-1' : 'px-3 py-2.5'} text-[14.5px] leading-[1.45] ${bubbleShapeClass} ${isMe
                                         ? 'bg-[#1daddd] text-white'
                                         : 'bg-white dark:bg-[#2d2d32] text-[#111618] dark:text-gray-100 border border-gray-100 dark:border-gray-700/70'
                                         }`}>
-                                        <div className="flex flex-col gap-1.5">
+                                        <div className="flex flex-col gap-1.5 min-w-0 max-w-full">
                                             {replyPayload && (
                                                 <button
                                                     type="button"
                                                     onClick={() => jumpToMessage(replyPayload.replyToId)}
-                                                    className={`w-full text-left flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-colors ${
+                                                    className={`w-full max-w-full min-w-0 overflow-hidden text-left flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-colors ${
                                                         isMe
                                                             ? 'bg-white/15 hover:bg-white/20'
                                                             : 'bg-gray-100/90 dark:bg-gray-800/80 hover:bg-gray-200/70 dark:hover:bg-gray-700/80'
                                                     }`}
                                                 >
                                                     <span className={`w-[3px] self-stretch rounded-full shrink-0 ${isMe ? 'bg-white/90' : 'bg-[#1daddd]'}`} />
-                                                    <div className="min-w-0 flex-1">
+                                                    <div className="min-w-0 flex-1 overflow-hidden">
                                                         <p className={`text-[11px] font-bold truncate ${isMe ? 'text-white' : 'text-[#1daddd]'}`}>
                                                             {replyPayload.senderName}
                                                         </p>
@@ -1587,7 +1587,7 @@ export default function ChatPage() {
                                                 </button>
                                             )}
 
-                                            <div className="break-words">
+                                            <div className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]">
                                                 {voicePayload ? (
                                                     <AudioMessageBubble
                                                         src={voicePayload.url}
