@@ -780,7 +780,7 @@ export default function ChatPage() {
         if (!targetId || typeof document === 'undefined') return;
         const el = document.querySelector(`[data-message-id="${CSS.escape(targetId)}"]`);
         if (el) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
             setHighlightedMessageId(targetId);
             setTimeout(() => {
                 setHighlightedMessageId((curr) => (curr === targetId ? null : curr));
@@ -1449,7 +1449,7 @@ export default function ChatPage() {
                         <div
                             key={msg.id}
                             data-message-id={msg.id}
-                            className={`relative flex flex-col w-full rounded-2xl touch-pan-y transition-colors duration-300 ${isHighlighted ? 'bg-[#1daddd]/15' : ''}`}
+                            className={`relative flex flex-col w-full rounded-2xl touch-pan-y scroll-mt-4 transition-colors duration-300 ${isHighlighted ? 'bg-[#1daddd]/15' : ''}`}
                             onTouchStart={(e) => {
                                 const t = e.touches?.[0];
                                 if (t) {
