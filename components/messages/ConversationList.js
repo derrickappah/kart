@@ -68,7 +68,7 @@ export const fetchConversations = async (userId) => {
         // Fallback 2: direct Supabase conversations query
         const { data: convs, error: convErr } = await supabase
             .from('conversations')
-            .select('id, participants, product_id, created_at, updated_at')
+            .select('*')
             .contains('participants', [activeUserId])
             .order('updated_at', { ascending: false })
             .limit(30);

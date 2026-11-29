@@ -17,10 +17,9 @@ export async function GET(request) {
     const cursor = decodeCursor(searchParams.get('cursor'));
 
     const readClient = createServiceRoleReadClient();
-    let hasDenormalizedCols = true;
     let query = readClient
       .from('conversations')
-      .select('id, participants, product_id, created_at, updated_at, last_message_id, last_message_preview, last_message_sender_id, last_message_at')
+      .select('*')
       .contains('participants', [userId])
       .order('updated_at', { ascending: false })
       .order('id', { ascending: false });
@@ -29,25 +28,9 @@ export async function GET(request) {
       query = applyKeysetPagination(query, cursor, { direction: 'desc', sortColumn: 'updated_at' });
     }
 
-    let { data: convs, error } = await query.limit(limit + 1);
+    const { data: convs, error } = await query.limit(limit + 1);
     if (error) {
-      // Fallback if denormalized last_message_* columns are not yet present
-      hasDenormalizedCols = false;
-      let fallbackQuery = readClient
-        .from('conversations')
-        .select('id, participants, product_id, created_at, updated_at')
-        .contains('participants', [userId])
-        .order('updated_at', { ascending: false })
-        .order('id', { ascending: false });
-      if (cursor) {
-        fallbackQuery = applyKeysetPagination(fallbackQuery, cursor, { direction: 'desc', sortColumn: 'updated_at' });
-      }
-      const fallbackRes = await fallbackQuery.limit(limit + 1);
-      convs = fallbackRes.data;
-      error = fallbackRes.error;
-      if (error) {
-        throw new Error(error.message);
-      }
+      throw new Error(error.message);
     }
 
     const page = buildCursorPage(convs || [], limit, { sortColumn: 'updated_at' });
@@ -62,9 +45,7 @@ export async function GET(request) {
     const convIds = list.map((c) => c.id);
     const otherUserIds = [...new Set(list.map((c) => c.participants?.find((p) => p !== userId)).filter(Boolean))];
     const productIds = [...new Set(list.map((c) => c.product_id).filter(Boolean))];
-    const missingLastMsgConvIds = hasDenormalizedCols
-      ? list.filter((c) => !c.last_message_preview).map((c) => c.id)
-      : convIds;
+    const missingLastMsgConvIds = list.filter((c) => !c.last_message_preview).map((c) => c.id);
 
     const [profilesRes, productsRes, readStateRes, presenceMap, recentMsgsRes] = await Promise.all([
       otherUserIds.length > 0

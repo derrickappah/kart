@@ -297,11 +297,12 @@ export default function ChatPage() {
     const [replyingTo, setReplyingTo] = useState(null);
     const [highlightedMessageId, setHighlightedMessageId] = useState(null);
     const [previewImageUrl, setPreviewImageUrl] = useState(null);
+    const [swipeState, setSwipeState] = useState({ id: null, offsetX: 0, dragging: false });
     const optionsRef = useRef(null);
     const typingChannelRef = useRef(null);
     const typingStopTimerRef = useRef(null);
     const remoteTypingTimerRef = useRef(null);
-    const touchSwipeRef = useRef({ id: null, startX: 0, startY: 0 });
+    const touchSwipeRef = useRef({ id: null, startX: 0, startY: 0, locked: null, triggered: false });
     const [sending, setSending] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -1440,26 +1441,65 @@ export default function ChatPage() {
                     const productPayload = !voicePayload && !isVideo && !imageUrl ? extractMessageProduct(bodyContent) : null;
                     const isHighlighted = highlightedMessageId && highlightedMessageId === msg.id;
 
+                    const isSwipingThis = swipeState.id === msg.id;
+                    const swipeOffsetX = isSwipingThis ? swipeState.offsetX : 0;
+                    const swipeProgress = Math.min(1, Math.max(0, swipeOffsetX / 46));
+
                     return (
                         <div
                             key={msg.id}
                             data-message-id={msg.id}
-                            className={`flex flex-col w-full rounded-2xl transition-colors duration-300 ${isHighlighted ? 'bg-[#1daddd]/15' : ''}`}
+                            className={`relative flex flex-col w-full rounded-2xl transition-colors duration-300 ${isHighlighted ? 'bg-[#1daddd]/15' : ''}`}
                             onTouchStart={(e) => {
                                 const t = e.touches?.[0];
-                                if (t) touchSwipeRef.current = { id: msg.id, startX: t.clientX, startY: t.clientY };
+                                if (t) {
+                                    touchSwipeRef.current = {
+                                        id: msg.id,
+                                        startX: t.clientX,
+                                        startY: t.clientY,
+                                        locked: null,
+                                        triggered: false,
+                                    };
+                                }
                             }}
-                            onTouchEnd={(e) => {
-                                const t = e.changedTouches?.[0];
+                            onTouchMove={(e) => {
+                                const t = e.touches?.[0];
                                 const ref = touchSwipeRef.current;
-                                if (t && ref.id === msg.id) {
-                                    const dx = t.clientX - ref.startX;
-                                    const dy = Math.abs(t.clientY - ref.startY);
-                                    if (dx > 52 && dx > dy * 1.4) {
-                                        triggerReplyForMessage(msg);
+                                if (!t || ref.id !== msg.id) return;
+                                const dx = t.clientX - ref.startX;
+                                const dy = t.clientY - ref.startY;
+                                if (ref.locked === null) {
+                                    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+                                        ref.locked = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+                                    } else {
+                                        return;
                                     }
                                 }
-                                touchSwipeRef.current = { id: null, startX: 0, startY: 0 };
+                                if (ref.locked !== 'x') return;
+                                const raw = Math.max(0, dx);
+                                const damped = raw <= 46 ? raw * 0.85 : 46 * 0.85 + (raw - 46) * 0.35;
+                                const clamped = Math.min(68, damped);
+                                if (!ref.triggered && clamped >= 46) {
+                                    ref.triggered = true;
+                                    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                                        navigator.vibrate(10);
+                                    }
+                                }
+                                setSwipeState({ id: msg.id, offsetX: clamped, dragging: true });
+                            }}
+                            onTouchEnd={() => {
+                                const ref = touchSwipeRef.current;
+                                if (ref.id === msg.id) {
+                                    if (ref.triggered) {
+                                        triggerReplyForMessage(msg);
+                                    }
+                                    setSwipeState({ id: msg.id, offsetX: 0, dragging: false });
+                                }
+                                touchSwipeRef.current = { id: null, startX: 0, startY: 0, locked: null, triggered: false };
+                            }}
+                            onTouchCancel={() => {
+                                setSwipeState({ id: msg.id, offsetX: 0, dragging: false });
+                                touchSwipeRef.current = { id: null, startX: 0, startY: 0, locked: null, triggered: false };
                             }}
                         >
                             {showTimeBreak && (
@@ -1470,7 +1510,33 @@ export default function ChatPage() {
                                 </div>
                             )}
 
-                            <div className={`flex items-end gap-1.5 group/msg chat-msg-enter ${isMe ? 'justify-end' : 'justify-start'} ${marginTopClass}`}>
+                            <div className="relative flex items-center w-full">
+                                {swipeProgress > 0.02 && (
+                                    <div
+                                        className={`absolute left-1.5 z-10 size-[30px] rounded-full flex items-center justify-center pointer-events-none transition-colors duration-150 ${
+                                            swipeProgress >= 1
+                                                ? 'bg-[#1daddd] text-white'
+                                                : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-300'
+                                        }`}
+                                        style={{
+                                            opacity: swipeProgress,
+                                            transform: `scale(${0.85 + 0.15 * swipeProgress})`,
+                                        }}
+                                        aria-hidden="true"
+                                    >
+                                        <DynamicLucideIcon name="reply" size={16} />
+                                    </div>
+                                )}
+
+                            <div
+                                className={`flex items-end gap-1.5 w-full group/msg chat-msg-enter ${isMe ? 'justify-end' : 'justify-start'} ${marginTopClass}`}
+                                style={{
+                                    transform: swipeOffsetX > 0 ? `translateX(${swipeOffsetX}px)` : undefined,
+                                    transition: isSwipingThis && swipeState.dragging
+                                        ? 'none'
+                                        : 'transform 240ms cubic-bezier(0.23, 1, 0.32, 1)',
+                                }}
+                            >
                                 {isMe && (
                                     <button
                                         type="button"
@@ -1611,6 +1677,7 @@ export default function ChatPage() {
                                         <DynamicLucideIcon name="reply" size={16} />
                                     </button>
                                 )}
+                            </div>
                             </div>
                         </div>
                     );
