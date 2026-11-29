@@ -39,18 +39,33 @@ export const fetchConversations = async (userId) => {
         const res = await fetch('/api/messages?limit=30', {
             headers,
             credentials: 'include',
-        });
+        }).catch(() => null);
 
-        if (res.status === 401) {
-            return { user: null, conversations: [] };
-        }
-        if (res.ok) {
+        if (res?.ok) {
             const payload = await res.json();
             const conversations = Array.isArray(payload?.conversations) ? payload.conversations : [];
-            return { user: { id: activeUserId }, conversations };
+            if (conversations.length > 0) {
+                return { user: { id: activeUserId }, conversations };
+            }
         }
 
-        // Direct Supabase fallback if /api/messages returns an error
+        // Fallback 1: same get_user_inbox RPC used by Android app
+        try {
+            const { data: inboxRows, error: rpcErr } = await supabase.rpc('get_user_inbox', { p_limit: 40 });
+            if (!rpcErr && Array.isArray(inboxRows) && inboxRows.length > 0) {
+                const mapped = inboxRows.map((item) => ({
+                    id: item.id,
+                    updated_at: item.updated_at || item.updatedAt,
+                    otherUser: item.other_user || item.otherUser || { id: null, display_name: 'Kart User', avatar_url: null, online: false },
+                    product: item.product || null,
+                    lastMessage: item.last_message || item.lastMessage || null,
+                    unreadCount: item.unread_count ?? item.unreadCount ?? 0,
+                }));
+                return { user: { id: activeUserId }, conversations: mapped };
+            }
+        } catch {}
+
+        // Fallback 2: direct Supabase conversations query
         const { data: convs, error: convErr } = await supabase
             .from('conversations')
             .select('id, participants, product_id, created_at, updated_at')

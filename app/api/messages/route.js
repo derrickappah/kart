@@ -70,7 +70,7 @@ export async function GET(request) {
       otherUserIds.length > 0
         ? readClient
             .from('profiles')
-            .select('id, display_name, full_name, avatar_url, is_verified')
+            .select('id, display_name, avatar_url, is_verified')
             .in('id', otherUserIds)
         : Promise.resolve({ data: [] }),
       productIds.length > 0
