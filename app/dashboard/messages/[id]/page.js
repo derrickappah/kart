@@ -307,6 +307,7 @@ export default function ChatPage() {
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [uploading, setUploading] = useState(false);
     const messagesEndRef = useRef(null);
+    const messagesContainerRef = useRef(null);
     const fileInputRef = useRef(null);
     const textareaRef = useRef(null);
 
@@ -778,13 +779,25 @@ export default function ChatPage() {
 
     const jumpToMessage = useCallback((targetId) => {
         if (!targetId || typeof document === 'undefined') return;
-        const el = document.querySelector(`[data-message-id="${CSS.escape(targetId)}"]`);
-        if (el) {
+        const container = messagesContainerRef.current;
+        const el = container
+            ? container.querySelector(`[data-message-id="${targetId.replace(/"/g, '\\"')}"]`)
+            : document.querySelector(`[data-message-id="${targetId.replace(/"/g, '\\"')}"]`);
+        if (el && container) {
+            const containerRect = container.getBoundingClientRect();
+            const elRect = el.getBoundingClientRect();
+            const targetTop = Math.max(0, container.scrollTop + (elRect.top - containerRect.top) - 16);
+            container.scrollTo({ top: targetTop, behavior: 'smooth' });
+            setHighlightedMessageId(targetId);
+            setTimeout(() => {
+                setHighlightedMessageId((curr) => (curr === targetId ? null : curr));
+            }, 1100);
+        } else if (el) {
             el.scrollIntoView({ behavior: 'smooth', block: 'start' });
             setHighlightedMessageId(targetId);
             setTimeout(() => {
                 setHighlightedMessageId((curr) => (curr === targetId ? null : curr));
-            }, 900);
+            }, 1100);
         }
     }, []);
 
@@ -1399,7 +1412,10 @@ export default function ChatPage() {
             </header>
 
             {/* Chat Area */}
-            <main className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar px-4 md:px-6 lg:px-8 pb-4 md:pb-6 pt-2 md:pt-4 scroll-smooth flex flex-col">
+            <main
+                ref={messagesContainerRef}
+                className="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar px-4 md:px-6 lg:px-8 pb-4 md:pb-6 pt-2 md:pt-4 scroll-smooth flex flex-col"
+            >
                 {[...messages].sort((a, b) => (parseSafeDate(a.created_at)?.getTime() || 0) - (parseSafeDate(b.created_at)?.getTime() || 0)).map((msg, index, sortedMessages) => {
                     const isMe = msg.sender_id === currentUser?.id;
                     const prevMsg = index > 0 ? sortedMessages[index - 1] : null;
