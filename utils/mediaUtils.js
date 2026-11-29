@@ -14,6 +14,7 @@ const TRUSTED_MEDIA_HOSTS = new Set([
 
 export function isAudioUrl(url) {
   if (typeof url !== 'string' || !url.startsWith('http')) return false;
+  if (/[?&]dur=\d+/i.test(url)) return true;
   const clean = url.split('?')[0].toLowerCase();
   if (clean.includes('/voice_') || clean.includes('/audio_') || clean.includes('voice-') || clean.includes('audio-')) {
     return true;

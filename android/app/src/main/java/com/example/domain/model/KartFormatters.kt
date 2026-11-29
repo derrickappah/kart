@@ -495,14 +495,21 @@ object KartFormatters {
             if (url.isNotBlank() && isTrustedMediaUrl(url)) return VoiceMessagePayload(url, dur)
             return null
         }
-        if (isTrustedMediaUrl(trimmed) &&
-            (trimmed.endsWith(".m4a", true) ||
-                trimmed.endsWith(".aac", true) ||
-                trimmed.endsWith(".mp3", true) ||
-                trimmed.endsWith(".ogg", true) ||
-                trimmed.endsWith(".wav", true))
-        ) {
-            return VoiceMessagePayload(trimmed, 0)
+        if (isTrustedMediaUrl(trimmed)) {
+            val cleanPath = trimmed.substringBefore('?').lowercase(Locale.US)
+            val parsedUrl = trimmed.toHttpUrlOrNull()
+            val queryDur = parsedUrl?.queryParameter("dur")?.toIntOrNull()?.coerceIn(0, 600)
+            val hasAudioExt = cleanPath.endsWith(".m4a") ||
+                cleanPath.endsWith(".aac") ||
+                cleanPath.endsWith(".mp3") ||
+                cleanPath.endsWith(".ogg") ||
+                cleanPath.endsWith(".wav") ||
+                cleanPath.endsWith(".opus") ||
+                cleanPath.contains("/voice_") ||
+                cleanPath.contains("/audio_")
+            if (hasAudioExt || queryDur != null) {
+                return VoiceMessagePayload(trimmed, queryDur ?: 0)
+            }
         }
         return null
     }

@@ -1047,8 +1047,7 @@ export default function ChatPage() {
                 const fileName = `voice_${Math.random().toString(36).substring(2)}_${Date.now()}.${ext}`;
 
                 const publicUrl = await uploadMediaFile(audioBlob, fileName, mimeType);
-                const voiceUrl = publicUrl.includes('?') ? `${publicUrl}&dur=${durationSecs}` : `${publicUrl}?dur=${durationSecs}`;
-                await sendMessage(voiceUrl);
+                await sendMessage(`[VOICE:${publicUrl}|${durationSecs}]`);
             } catch (err) {
                 console.error("Error saving voice message:", err);
                 alert("Failed to send voice message: " + (err.message || "Please try again."));
