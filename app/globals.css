@@ -21,6 +21,8 @@
   --radius-button: 0.75rem;
   --radius-card: 1rem;
   --shadow-soft: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
   --font-main: var(--font-jakarta), sans-serif;
 }
@@ -322,4 +324,67 @@ input[type="search"]::-webkit-search-results-decoration {
 .animate-arrow-nudge {
   animation: arrowNudge 1.3s ease-in-out infinite;
   display: inline-block;
+}
+
+/* Chat UI Motion (matching Android MessagesScreens.kt) */
+@keyframes chatMsgEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes chatFadeOnly {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes chatTypingDot {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3.5px);
+  }
+}
+
+.chat-msg-enter {
+  animation: chatMsgEnter 190ms var(--ease-out) both;
+}
+
+.chat-typing-dot {
+  animation: chatTypingDot 960ms var(--ease-in-out) infinite;
+}
+
+.chat-reply-trigger {
+  opacity: 0;
+  transition: opacity 150ms var(--ease-out), color 150ms ease, background-color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group\/msg:hover .chat-reply-trigger,
+  .chat-reply-trigger:focus-visible {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-msg-enter {
+    animation-name: chatFadeOnly;
+    animation-duration: 150ms;
+  }
+  .chat-typing-dot {
+    animation: none;
+    opacity: 0.75;
+  }
 }

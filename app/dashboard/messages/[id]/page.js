@@ -1210,54 +1210,67 @@ export default function ChatPage() {
 
     return (
         <div className="flex flex-col w-full h-[100dvh] md:h-full overflow-hidden bg-[#f6f7f8] dark:bg-[#111d21] text-[#111618] dark:text-gray-100 font-display">
-            <header className="flex-none bg-white dark:bg-[#232628] px-4 pt-4 pb-3 md:px-6 md:py-0 md:h-16 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between z-30 shadow-sm md:shadow-none relative">
-                {/* Mobile & Small Tablet Header (< md) */}
-                <div className="flex md:hidden items-center justify-between w-full">
+            <header className="flex-none bg-white dark:bg-[#242428] border-b border-gray-100 dark:border-gray-800 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.06)] relative">
+                {/* Mobile & Small Tablet Header (< md) — matches Android ChatThreadScreen */}
+                <div className="flex md:hidden items-center justify-between w-full h-[60px] px-2">
                     <button
                         onClick={() => router.back()}
-                        className="size-10 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-600 dark:text-gray-300"
+                        className="size-10 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-900 dark:text-white shrink-0"
                         aria-label="Back"
                     >
-                        <DynamicLucideIcon name="arrow_back_ios_new" className="text-[24px]" />
+                        <DynamicLucideIcon name="arrow_back" size={22} />
                     </button>
-                    <div className="flex flex-col items-center justify-center min-w-0 px-2">
-                        <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="hover:opacity-80 transition-opacity truncate max-w-full">
-                            <h1 className="text-base font-bold tracking-tight text-gray-900 dark:text-white truncate">
-                                {otherUser?.display_name || 'Loading...'}
-                            </h1>
-                        </Link>
-                        {!isOtherBlocked && isOtherTyping ? (
-                            <span className="text-[11px] font-semibold text-[#1daddd]">Typing...</span>
-                        ) : !isOtherBlocked && isOtherOnline ? (
-                            <span className="text-[11px] font-medium text-emerald-500 truncate max-w-full">
-                                Online{otherUser?.campus ? ` · ${otherUser.campus}` : ''}
-                            </span>
-                        ) : otherUser?.campus ? (
-                            <span className="text-[11px] text-gray-400 dark:text-gray-500 truncate max-w-full">
-                                {otherUser.campus}
-                            </span>
-                        ) : null}
-                    </div>
 
-                    <div className="relative" ref={optionsRef}>
+                    <Link
+                        href={otherUser ? `/profile/${otherUser.id}` : '#'}
+                        className="flex items-center gap-2.5 flex-1 min-w-0 px-1 py-1 rounded-xl active:bg-gray-100/70 dark:active:bg-gray-800/70 transition-colors"
+                    >
+                        <div className="relative shrink-0">
+                            <div
+                                className="size-[38px] rounded-full bg-gray-200 dark:bg-gray-700 bg-cover bg-center overflow-hidden border border-gray-200/80 dark:border-gray-700"
+                                style={{ backgroundImage: `url('${getAvatarUrl(otherUser)}')` }}
+                            />
+                            {!isOtherBlocked && isOtherOnline && (
+                                <span className="absolute bottom-0 right-0 size-3 rounded-full bg-emerald-500 border-2 border-white dark:border-[#242428]" />
+                            )}
+                        </div>
+                        <div className="flex flex-col min-w-0 flex-1">
+                            <h1 className="text-[15px] font-bold tracking-tight text-gray-900 dark:text-white truncate leading-tight">
+                                {otherUser?.display_name || 'Chat'}
+                            </h1>
+                            {!isOtherBlocked && isOtherTyping ? (
+                                <span className="text-[11px] font-semibold text-[#1daddd] leading-tight mt-0.5">Typing...</span>
+                            ) : !isOtherBlocked && isOtherOnline ? (
+                                <span className="text-[11px] font-medium text-emerald-500 truncate leading-tight mt-0.5">
+                                    Online{otherUser?.campus ? ` · ${otherUser.campus}` : ''}
+                                </span>
+                            ) : otherUser?.campus ? (
+                                <span className="text-[11px] text-gray-400 dark:text-gray-500 truncate leading-tight mt-0.5">
+                                    {otherUser.campus}
+                                </span>
+                            ) : null}
+                        </div>
+                    </Link>
+
+                    <div className="relative shrink-0" ref={optionsRef}>
                         <button
                             onClick={() => setShowOptions(!showOptions)}
-                            className={`size-10 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${showOptions ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'}`}
+                            className={`size-10 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${showOptions ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-200'}`}
                             aria-label="More options"
                         >
-                            <DynamicLucideIcon name="more_vert" className="text-[24px]" />
+                            <DynamicLucideIcon name="more_vert" size={22} />
                         </button>
 
                         {/* Mobile Dropdown Menu */}
                         {showOptions && (
-                            <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-[#232628] rounded-xl shadow-xl border border-gray-100 dark:border-gray-800 py-1 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                            <div className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-[#2d2d32] rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700/80 py-1 z-50 origin-top-right animate-in fade-in zoom-in-95 duration-150">
                                 {otherUser && (
                                     <Link
                                         href={`/profile/${otherUser.id}`}
-                                        className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-[#2f2f35] transition-colors"
+                                        className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-[#36363c] transition-colors"
                                         onClick={() => setShowOptions(false)}
                                     >
-                                        <DynamicLucideIcon name="person" className="text-[20px]" />
+                                        <DynamicLucideIcon name="person" size={18} />
                                         View Profile
                                     </Link>
                                 )}
@@ -1266,9 +1279,9 @@ export default function ChatPage() {
                                         setShowReportModal(true);
                                         setShowOptions(false);
                                     }}
-                                    className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-left"
+                                    className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/15 transition-colors text-left"
                                 >
-                                    <DynamicLucideIcon name="flag" className="text-[20px]" />
+                                    <DynamicLucideIcon name="flag" size={18} />
                                     Report User
                                 </button>
                                 {otherUser?.id && (
@@ -1284,11 +1297,11 @@ export default function ChatPage() {
                                         disabled={blockLoading}
                                         className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors text-left ${
                                             isOtherBlocked
-                                                ? 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-[#2f2f35]'
-                                                : 'text-red-600 hover:bg-red-50 dark:hover:bg-red-900/10'
+                                                ? 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-[#36363c]'
+                                                : 'text-red-600 hover:bg-red-50 dark:hover:bg-red-900/15'
                                         }`}
                                     >
-                                        <DynamicLucideIcon name="block" className="text-[20px]" />
+                                        <DynamicLucideIcon name="block" size={18} />
                                         {isOtherBlocked ? 'Unblock User' : 'Block User'}
                                     </button>
                                 )}
@@ -1298,7 +1311,7 @@ export default function ChatPage() {
                 </div>
 
                 {/* Tablet & Desktop Header (md:) */}
-                <div className="hidden md:flex items-center justify-between w-full h-full">
+                <div className="hidden md:flex items-center justify-between w-full h-16 px-6">
                     <div className="flex items-center gap-3.5 min-w-0">
                         <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="relative group shrink-0">
                             <div
@@ -1306,13 +1319,13 @@ export default function ChatPage() {
                                 style={{ backgroundImage: `url('${getAvatarUrl(otherUser)}')` }}
                             />
                             {!isOtherBlocked && isOtherOnline && (
-                                <span className="absolute bottom-0 right-0 size-3 rounded-full bg-emerald-500 border-2 border-white dark:border-[#232628]" />
+                                <span className="absolute bottom-0 right-0 size-3 rounded-full bg-emerald-500 border-2 border-white dark:border-[#242428]" />
                             )}
                         </Link>
                         <div className="flex flex-col justify-center min-w-0">
                             <Link href={otherUser ? `/profile/${otherUser.id}` : '#'} className="hover:text-[#1daddd] transition-colors truncate">
                                 <h1 className="text-base font-bold text-gray-900 dark:text-white leading-tight truncate">
-                                    {otherUser?.display_name || 'Loading...'}
+                                    {otherUser?.display_name || 'Chat'}
                                 </h1>
                             </Link>
                             {!isOtherBlocked && isOtherTyping ? (
@@ -1364,34 +1377,25 @@ export default function ChatPage() {
                         </button>
                     </div>
                 </div>
-            </header>
-            {productContext && (
-                <div className="flex-none z-10 bg-[#f6f7f8] dark:bg-[#111d21] px-4 py-3 md:px-6 md:py-2.5 md:bg-white/80 dark:md:bg-[#202024]/80 md:border-b md:border-gray-100 dark:md:border-gray-800/80 md:backdrop-blur-sm">
+
+                {/* Compact Product Context Bar inside header (matches Android) */}
+                {productContext && !attachedProduct && (
                     <Link
                         href={`/marketplace/${productContext.id}`}
-                        className="flex items-center gap-3 p-3 md:p-2 md:px-3 bg-white dark:bg-[#232628] md:bg-gray-50 dark:md:bg-[#1a1c1e] rounded-xl shadow-soft md:shadow-none border border-gray-100 dark:border-gray-800 relative overflow-hidden group cursor-pointer transition-all hover:border-[#1daddd]/40 active:scale-[0.99]"
+                        className="flex items-center gap-2.5 px-4 md:px-6 py-2 border-t border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-[#2d2d32]/60 transition-colors"
                     >
-                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#1daddd]"></div>
                         <div
-                            className="w-12 h-12 md:w-10 md:h-10 rounded-lg bg-gray-200 dark:bg-gray-700 bg-cover bg-center shrink-0"
+                            className="size-[38px] rounded-lg bg-gray-200 dark:bg-gray-700 bg-cover bg-center shrink-0"
                             style={{ backgroundImage: `url('${productContext.images?.[0] || productContext.image_url}')` }}
-                        ></div>
-                        <div className="flex-1 min-w-0 flex flex-col justify-center">
-                            <h3 className="text-sm font-semibold text-gray-900 dark:text-white truncate pr-2">{productContext.title}</h3>
-                            <p className="text-[#1daddd] font-bold text-sm">₵{formatPrice(productContext.price)} <span className="text-xs font-normal text-gray-400 dark:text-gray-500 ml-1">• {productContext.condition}</span></p>
+                        />
+                        <div className="flex-1 min-w-0">
+                            <p className="text-xs font-medium text-gray-900 dark:text-white truncate">{productContext.title}</p>
+                            <p className="text-xs font-bold text-[#1daddd]">₵ {formatPrice(productContext.price)}</p>
                         </div>
-                        <div className="shrink-0 flex items-center gap-2">
-                            <span className="hidden md:inline-flex items-center gap-1 text-xs font-bold text-[#1daddd] bg-[#1daddd]/10 px-2.5 py-1 rounded-lg group-hover:bg-[#1daddd] group-hover:text-white transition-colors">
-                                View Item
-                                <DynamicLucideIcon name="arrow_forward" size={13} />
-                            </span>
-                            <div className="md:hidden shrink-0 pr-1">
-                                <DynamicLucideIcon name="chevron_right" className="text-gray-300 dark:text-gray-600" />
-                            </div>
-                        </div>
+                        <DynamicLucideIcon name="chevron_right" size={16} className="text-gray-400 shrink-0" />
                     </Link>
-                </div>
-            )}
+                )}
+            </header>
 
             {/* Chat Area */}
             <main className="flex-1 overflow-y-auto overscroll-contain no-scrollbar px-4 md:px-6 lg:px-8 pb-4 md:pb-6 pt-2 md:pt-4 scroll-smooth flex flex-col">
@@ -1415,17 +1419,12 @@ export default function ChatPage() {
                     const isContinuedFromPrev = isSameSenderPrev && timeGapPrev <= 2;
                     const isContinuedToNext = isSameSenderNext && timeGapNext <= 2;
 
-                    // Border Radius Logic
-                    const topRadiusClass = isMe
-                        ? (isContinuedFromPrev ? 'rounded-tr-sm' : 'rounded-tr-2xl')
-                        : (isContinuedFromPrev ? 'rounded-tl-sm' : 'rounded-tl-2xl');
-
-                    const bottomRadiusClass = isMe
-                        ? (isContinuedToNext ? 'rounded-br-sm' : 'rounded-br-none')
-                        : (isContinuedToNext ? 'rounded-bl-sm' : 'rounded-bl-none');
-
-                    const bubbleShapeClass = `rounded-2xl ${topRadiusClass} ${bottomRadiusClass}`;
-                    const marginTopClass = isContinuedFromPrev ? 'mt-[2px]' : 'mt-3';
+                    // Border Radius Logic (matches Android 18px bubbles + 4px tail on last in group)
+                    const isLastInGroup = !isContinuedToNext;
+                    const bubbleShapeClass = isMe
+                        ? `rounded-[18px] ${isLastInGroup ? 'rounded-br-[4px]' : ''}`
+                        : `rounded-[18px] ${isLastInGroup ? 'rounded-bl-[4px]' : ''}`;
+                    const marginTopClass = isContinuedFromPrev ? 'mt-[2px]' : 'mt-2.5';
 
                     // Time Divider Logic
                     const prevDayStr = prevMsgDate ? prevMsgDate.toDateString() : null;
@@ -1471,23 +1470,12 @@ export default function ChatPage() {
                                 </div>
                             )}
 
-                            <div className={`flex items-end gap-1.5 group/msg ${isMe ? 'justify-end' : 'justify-start'} ${marginTopClass}`}>
-                                {!isMe && (
-                                    <div className="w-8 shrink-0 flex flex-col justify-end">
-                                        {!isContinuedToNext ? (
-                                            <div
-                                                className="w-8 h-8 rounded-full bg-gray-300 dark:bg-gray-700 bg-cover bg-center shadow-sm overflow-hidden"
-                                                style={{ backgroundImage: `url('${getAvatarUrl(otherUser)}')` }}
-                                            />
-                                        ) : <div className="w-8" />}
-                                    </div>
-                                )}
-
+                            <div className={`flex items-end gap-1.5 group/msg chat-msg-enter ${isMe ? 'justify-end' : 'justify-start'} ${marginTopClass}`}>
                                 {isMe && (
                                     <button
                                         type="button"
                                         onClick={() => triggerReplyForMessage(msg)}
-                                        className="opacity-0 group-hover/msg:opacity-100 focus:opacity-100 p-1.5 rounded-full text-gray-400 hover:text-[#1daddd] hover:bg-gray-200/70 dark:hover:bg-gray-800 transition-all self-center shrink-0"
+                                        className="chat-reply-trigger p-1.5 rounded-full text-gray-400 hover:text-[#1daddd] hover:bg-gray-200/70 dark:hover:bg-gray-800 self-center shrink-0"
                                         aria-label="Reply to message"
                                         title="Reply"
                                     >
@@ -1495,10 +1483,10 @@ export default function ChatPage() {
                                     </button>
                                 )}
 
-                                <div className={`flex flex-col max-w-[85%] md:max-w-[72%] lg:max-w-[65%] xl:max-w-[55%] ${isMe ? 'items-end' : 'items-start'}`}>
-                                    <div className={`p-2 px-3 md:p-3 md:px-4 shadow-sm text-[15px] leading-[1.45] transition-all ${bubbleShapeClass} ${isMe
-                                        ? `bg-[#1daddd] text-white`
-                                        : `bg-white dark:bg-[#232628] text-[#111618] dark:text-gray-200 border border-gray-100 dark:border-gray-800`
+                                <div className={`flex flex-col max-w-[82%] sm:max-w-[72%] lg:max-w-[60%] ${isMe ? 'items-end' : 'items-start'}`}>
+                                    <div className={`${imageUrl && !replyPayload ? 'p-1' : 'px-3 py-2.5'} text-[14.5px] leading-[1.45] ${bubbleShapeClass} ${isMe
+                                        ? 'bg-[#1daddd] text-white'
+                                        : 'bg-white dark:bg-[#2d2d32] text-[#111618] dark:text-gray-100 border border-gray-100 dark:border-gray-700/70'
                                         }`}>
                                         <div className="flex flex-col gap-1.5">
                                             {replyPayload && (
@@ -1603,24 +1591,20 @@ export default function ChatPage() {
                                                 )}
                                             </div>
 
-                                            {/* Integrated Bottom-Right Timestamp with Wrapping Flow */}
-                                            <div className={`flex items-center justify-end gap-1 mt-0.5 select-none self-end ${isMe ? 'text-white/70' : 'text-gray-400 dark:text-gray-500'}`}>
-                                                <span className="text-[9px] font-medium leading-none">
-                                                    {formatTime(msg.created_at)}
-                                                </span>
-                                                {isMe && (
-                                                    <DynamicLucideIcon name="done_all" className="text-[11px] leading-none" />
-                                                )}
-                                            </div>
                                         </div>
                                     </div>
+                                    {isLastInGroup && (
+                                        <span className="mt-1 px-1 text-[9px] font-medium text-gray-400 dark:text-gray-500 select-none">
+                                            {formatTime(msg.created_at)}
+                                        </span>
+                                    )}
                                 </div>
 
                                 {!isMe && (
                                     <button
                                         type="button"
                                         onClick={() => triggerReplyForMessage(msg)}
-                                        className="opacity-0 group-hover/msg:opacity-100 focus:opacity-100 p-1.5 rounded-full text-gray-400 hover:text-[#1daddd] hover:bg-gray-200/70 dark:hover:bg-gray-800 transition-all self-center shrink-0"
+                                        className="chat-reply-trigger p-1.5 rounded-full text-gray-400 hover:text-[#1daddd] hover:bg-gray-200/70 dark:hover:bg-gray-800 self-center shrink-0"
                                         aria-label="Reply to message"
                                         title="Reply"
                                     >
@@ -1632,14 +1616,14 @@ export default function ChatPage() {
                     );
                 })}
                 {!isOtherBlocked && isOtherTyping && (
-                    <div className="flex items-center gap-2 mt-3 px-1 animate-fade-in">
-                        <div className="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-white dark:bg-[#232628] border border-gray-100 dark:border-gray-800 shadow-sm">
-                            <span className="flex items-center gap-1">
-                                <span className="size-1.5 rounded-full bg-gray-400 dark:bg-gray-500 animate-bounce [animation-delay:0ms]" />
-                                <span className="size-1.5 rounded-full bg-gray-400 dark:bg-gray-500 animate-bounce [animation-delay:150ms]" />
-                                <span className="size-1.5 rounded-full bg-gray-400 dark:bg-gray-500 animate-bounce [animation-delay:300ms]" />
+                    <div className="flex items-center mt-2.5 chat-msg-enter">
+                        <div className="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-[18px] rounded-bl-[4px] bg-white dark:bg-[#2d2d32] border border-gray-100 dark:border-gray-700/70">
+                            <span className="flex items-center gap-[5px]">
+                                <span className="size-[7px] rounded-full bg-gray-400 dark:bg-gray-400 chat-typing-dot [animation-delay:0ms]" />
+                                <span className="size-[7px] rounded-full bg-gray-400 dark:bg-gray-400 chat-typing-dot [animation-delay:120ms]" />
+                                <span className="size-[7px] rounded-full bg-gray-400 dark:bg-gray-400 chat-typing-dot [animation-delay:240ms]" />
                             </span>
-                            <span className="text-xs text-gray-500 dark:text-gray-400">
+                            <span className="text-[11px] text-gray-500 dark:text-gray-400">
                                 {otherUser?.display_name ? `${otherUser.display_name.split(' ')[0]} is typing` : 'Typing...'}
                             </span>
                         </div>
@@ -1648,10 +1632,10 @@ export default function ChatPage() {
                 <div ref={messagesEndRef} />
             </main>
 
-            {/* Footer */}
-            <footer className="flex-none bg-white dark:bg-[#232628] border-t border-gray-100 dark:border-gray-800 p-4 md:px-6 md:py-3.5 z-30 relative">
+            {/* Floating Capsule Composer — matches Android ChatThreadScreen */}
+            <footer className="flex-none px-3.5 py-2.5 md:px-6 md:py-3 z-30 relative">
                 {isOtherBlocked ? (
-                    <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-gray-100 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+                    <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-[18px] bg-white dark:bg-[#2d2d32] border border-gray-200/80 dark:border-gray-700/80 shadow-[0_2px_10px_rgba(0,0,0,0.06)]">
                         <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
                             You blocked this user. Unblock to send messages.
                         </p>
@@ -1664,68 +1648,47 @@ export default function ChatPage() {
                             {blockLoading ? 'Unblocking...' : 'Unblock'}
                         </button>
                     </div>
+                ) : isRecording ? (
+                    <div className="flex items-center gap-2.5 w-full rounded-[28px] bg-white dark:bg-[#2d2d32] border border-red-500/35 shadow-[0_4px_14px_rgba(0,0,0,0.10)] p-1.5">
+                        <button
+                            type="button"
+                            onClick={cancelRecording}
+                            className="size-10 rounded-full bg-red-500/12 text-red-500 hover:bg-red-500/20 flex items-center justify-center shrink-0 transition-transform duration-150 active:scale-[0.93]"
+                            aria-label="Cancel recording"
+                        >
+                            <DynamicLucideIcon name="delete" size={18} />
+                        </button>
+                        <span className="size-2.5 rounded-full bg-red-500 animate-pulse shrink-0 ml-1" />
+                        <span className="text-sm font-medium text-gray-900 dark:text-white flex-1 truncate">
+                            Recording
+                        </span>
+                        <span className="text-sm font-bold text-red-500 tabular-nums pr-1">
+                            {formatRecordingTimer(recordingDuration)}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={stopAndSendRecording}
+                            disabled={uploading}
+                            className="size-10 rounded-full bg-[#1daddd] hover:bg-[#159ac6] text-white flex items-center justify-center shrink-0 transition-transform duration-150 active:scale-[0.93] disabled:opacity-50"
+                            aria-label="Send voice message"
+                        >
+                            {uploading ? (
+                                <div className="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                            ) : (
+                                <DynamicLucideIcon name="send" size={18} className="translate-x-[1px]" />
+                            )}
+                        </button>
+                    </div>
                 ) : (
                 <>
-                {/* Reply Preview Banner */}
-                {replyingTo && !isRecording && (
-                    <div className="mb-2.5 flex items-center gap-2.5 px-3 py-2 rounded-xl bg-gray-50 dark:bg-[#1a1c1e] border border-gray-200/80 dark:border-gray-700/80">
-                        <span className="w-[3px] h-8 rounded-full bg-[#1daddd] shrink-0" />
-                        <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold text-[#1daddd] truncate">
-                                Replying to {replyingTo.senderName}
-                            </p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                                {replyingTo.snippet}
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => setReplyingTo(null)}
-                            className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-full"
-                            aria-label="Cancel reply"
-                        >
-                            <DynamicLucideIcon name="close" size={16} />
-                        </button>
-                    </div>
-                )}
-
-                {/* Pending Attached Product Banner */}
-                {attachedProduct && !isRecording && (
-                    <div className="mb-2.5 flex items-center gap-2.5 px-3 py-2 rounded-xl bg-gray-50 dark:bg-[#1a1c1e] border border-gray-200/80 dark:border-gray-700/80">
-                        {(attachedProduct.images?.[0] || attachedProduct.image_url) && (
-                            <img
-                                src={attachedProduct.images?.[0] || attachedProduct.image_url}
-                                alt={attachedProduct.title}
-                                className="size-10 rounded-lg object-cover shrink-0"
-                            />
-                        )}
-                        <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold text-gray-900 dark:text-white truncate">
-                                {attachedProduct.title}
-                            </p>
-                            <p className="text-xs font-bold text-[#1daddd]">
-                                ₵ {formatPrice(attachedProduct.price)}
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => setAttachedProduct(null)}
-                            className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-full"
-                            aria-label="Remove attached item"
-                        >
-                            <DynamicLucideIcon name="close" size={16} />
-                        </button>
-                    </div>
-                )}
-
                 {/* Emoji Picker Popover */}
-                {showEmojiPicker && !isRecording && (
-                    <div className="absolute bottom-full left-4 md:left-6 mb-2 p-3 bg-white dark:bg-[#232628] border border-gray-100 dark:border-gray-800 rounded-2xl shadow-xl z-20 grid grid-cols-6 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                {showEmojiPicker && (
+                    <div className="absolute bottom-full left-4 md:left-6 mb-2 p-3 bg-white dark:bg-[#2d2d32] border border-gray-100 dark:border-gray-700/80 rounded-2xl shadow-xl z-20 grid grid-cols-6 gap-2 origin-bottom-left animate-in fade-in zoom-in-95 duration-150">
                         {['😀', '😂', '😍', '👍', '🙏', '🔥', '✨', '💯', '🙌', '🎉', '👋', '❤️'].map(emoji => (
                             <button
                                 key={emoji}
                                 onClick={() => addEmoji(emoji)}
-                                className="text-xl p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors active:scale-90"
+                                className="text-xl p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-transform duration-100 active:scale-90"
                             >
                                 {emoji}
                             </button>
@@ -1741,45 +1704,84 @@ export default function ChatPage() {
                     onChange={handleFileUpload}
                 />
 
-                <form onSubmit={handleSendMessage} className="flex items-end gap-2.5 md:gap-3">
-                    {!isRecording && (
+                <form
+                    onSubmit={handleSendMessage}
+                    className={`w-full bg-white dark:bg-[#2d2d32] border border-gray-200/80 dark:border-gray-700/80 shadow-[0_4px_14px_rgba(0,0,0,0.08)] overflow-hidden transition-[border-radius] duration-150 ${
+                        replyingTo || attachedProduct ? 'rounded-[22px]' : 'rounded-[28px]'
+                    }`}
+                >
+                    {/* Reply Preview Banner inside floating capsule */}
+                    {replyingTo && (
+                        <div className="flex items-center gap-2.5 pl-3 pr-2 py-2 border-b border-gray-100 dark:border-gray-700/70">
+                            <span className="w-[3px] h-8 rounded-full bg-[#1daddd] shrink-0" />
+                            <div className="min-w-0 flex-1">
+                                <p className="text-xs font-semibold text-[#1daddd] truncate">
+                                    Replying to {replyingTo.senderName}
+                                </p>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                                    {replyingTo.snippet}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setReplyingTo(null)}
+                                className="size-8 flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-full"
+                                aria-label="Cancel reply"
+                            >
+                                <DynamicLucideIcon name="close" size={16} />
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Pending Attached Product Banner inside floating capsule */}
+                    {attachedProduct && (
+                        <div className="flex items-center gap-2.5 pl-2.5 pr-2 py-2 border-b border-gray-100 dark:border-gray-700/70">
+                            {(attachedProduct.images?.[0] || attachedProduct.image_url) && (
+                                <img
+                                    src={attachedProduct.images?.[0] || attachedProduct.image_url}
+                                    alt={attachedProduct.title}
+                                    className="size-11 rounded-[10px] object-cover shrink-0"
+                                />
+                            )}
+                            <div className="min-w-0 flex-1">
+                                <p className="text-xs font-semibold text-gray-900 dark:text-white truncate">
+                                    {attachedProduct.title}
+                                </p>
+                                <p className="text-xs font-bold text-[#1daddd]">
+                                    ₵ {formatPrice(attachedProduct.price)}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setAttachedProduct(null)}
+                                className="size-8 flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-full"
+                                aria-label="Remove attached item"
+                            >
+                                <DynamicLucideIcon name="close" size={16} />
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Input Row */}
+                    <div className="flex items-end gap-2 p-1.5">
                         <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={uploading}
-                            className="size-11 flex items-center justify-center text-gray-500 hover:text-[#1daddd] dark:text-gray-400 dark:hover:text-[#1daddd] transition-colors bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full shrink-0 disabled:opacity-50"
-                            aria-label="Attach file"
+                            className="size-10 flex items-center justify-center text-gray-500 hover:text-[#1daddd] dark:text-gray-400 dark:hover:text-[#1daddd] bg-gray-100 dark:bg-gray-800 hover:bg-gray-200/80 dark:hover:bg-gray-700 rounded-full shrink-0 transition-colors disabled:opacity-50"
+                            aria-label="Send photo"
                         >
                             {uploading ? (
-                                <div className="size-5 border-2 border-[#1daddd]/30 border-t-[#1daddd] rounded-full animate-spin"></div>
+                                <div className="size-4 border-2 border-[#1daddd]/30 border-t-[#1daddd] rounded-full animate-spin" />
                             ) : (
-                                <DynamicLucideIcon name="add" className="text-[22px]" />
+                                <DynamicLucideIcon name="image" size={19} />
                             )}
                         </button>
-                    )}
 
-                    {isRecording ? (
-                        <div className="flex-1 bg-red-50/90 dark:bg-red-950/40 rounded-2xl flex items-center justify-between px-4 py-2.5 border border-red-200/80 dark:border-red-900/50 shadow-sm animate-pulse h-11">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                                <span className="size-2.5 rounded-full bg-red-500 animate-ping shrink-0" />
-                                <span className="text-sm font-semibold text-red-600 dark:text-red-400 truncate">
-                                    Recording {formatRecordingTimer(recordingDuration)}
-                                </span>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={cancelRecording}
-                                className="text-xs font-bold text-red-500 hover:text-red-700 dark:text-red-400 flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-red-100/70 dark:hover:bg-red-900/50 transition-colors shrink-0"
-                            >
-                                <DynamicLucideIcon name="delete" className="text-[15px]" />
-                                Cancel
-                            </button>
-                        </div>
-                    ) : (
-                        <div className="flex-1 min-h-[44px] bg-gray-100 dark:bg-gray-800 rounded-2xl flex items-center px-3 lg:px-4 py-1 border border-transparent focus-within:border-[#1daddd]/50 focus-within:bg-white dark:focus-within:bg-[#111d21] transition-all">
+                        <div className="flex-1 flex items-center min-h-[40px] px-1">
                             <textarea
                                 ref={textareaRef}
-                                className="w-full bg-transparent border-none text-gray-900 dark:text-white placeholder-gray-400 focus:ring-0 resize-none py-2 px-1 max-h-24 text-base md:text-sm leading-relaxed"
+                                className="w-full bg-transparent border-none text-gray-900 dark:text-white placeholder-gray-400 focus:ring-0 resize-none py-2 max-h-24 text-base md:text-sm leading-relaxed"
                                 placeholder={attachedProduct ? 'Add a message about this item...' : 'Message...'}
                                 rows="1"
                                 value={newMessage}
@@ -1791,60 +1793,46 @@ export default function ChatPage() {
                                         handleSendMessage(e);
                                     }
                                 }}
-                            ></textarea>
+                            />
                             <button
                                 type="button"
                                 onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                                 className={`p-1.5 transition-colors shrink-0 ${showEmojiPicker ? 'text-[#1daddd]' : 'text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300'}`}
                                 aria-label="Insert emoji"
                             >
-                                <DynamicLucideIcon name="sentiment_satisfied" className="text-[20px]" />
+                                <DynamicLucideIcon name="sentiment_satisfied" size={19} />
                             </button>
                         </div>
-                    )}
 
-                    {isRecording ? (
-                        <button
-                            type="button"
-                            onClick={stopAndSendRecording}
-                            disabled={uploading}
-                            className="size-11 bg-red-500 hover:bg-red-600 text-white rounded-full shadow-md shadow-red-500/20 transition-all transform active:scale-95 shrink-0 flex items-center justify-center"
-                            aria-label="Send audio message"
-                        >
-                            {uploading ? (
-                                <div className="size-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                            ) : (
-                                <DynamicLucideIcon name="send" className="text-[18px] translate-x-[1px]" />
-                            )}
-                        </button>
-                    ) : isTyping ? (
-                        <button
-                            type="submit"
-                            disabled={sending || uploading}
-                            className="size-11 bg-[#1daddd] hover:bg-[#159ac6] text-white rounded-full shadow-md shadow-[#1daddd]/25 transition-all transform active:scale-95 shrink-0 flex items-center justify-center disabled:opacity-50 disabled:shadow-none"
-                            aria-label="Send message"
-                        >
-                            {sending || uploading ? (
-                                <div className="size-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                            ) : (
-                                <DynamicLucideIcon name="send" className="text-[18px] translate-x-[1px]" />
-                            )}
-                        </button>
-                    ) : (
-                        <button
-                            type="button"
-                            onClick={startRecording}
-                            disabled={uploading || sending}
-                            className="size-11 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-[#1daddd] hover:text-white dark:hover:bg-[#1daddd] dark:hover:text-white rounded-full transition-all transform active:scale-95 shrink-0 flex items-center justify-center shadow-none hover:shadow-md"
-                            aria-label="Record voice note"
-                        >
-                            {uploading ? (
-                                <div className="size-5 border-2 border-[#1daddd]/30 border-t-[#1daddd] rounded-full animate-spin"></div>
-                            ) : (
-                                <DynamicLucideIcon name="mic" className="text-[20px]" />
-                            )}
-                        </button>
-                    )}
+                        {isTyping ? (
+                            <button
+                                type="submit"
+                                disabled={sending || uploading}
+                                className="size-10 bg-[#1daddd] hover:bg-[#159ac6] text-white rounded-full shrink-0 flex items-center justify-center transition-transform duration-150 active:scale-[0.93] disabled:opacity-50"
+                                aria-label="Send message"
+                            >
+                                {sending || uploading ? (
+                                    <div className="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                ) : (
+                                    <DynamicLucideIcon name="send" size={18} className="translate-x-[1px]" />
+                                )}
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={startRecording}
+                                disabled={uploading || sending}
+                                className="size-10 bg-[#1daddd] hover:bg-[#159ac6] text-white rounded-full shrink-0 flex items-center justify-center transition-transform duration-150 active:scale-[0.93] disabled:opacity-50"
+                                aria-label="Record voice message"
+                            >
+                                {uploading ? (
+                                    <div className="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                ) : (
+                                    <DynamicLucideIcon name="mic" size={19} />
+                                )}
+                            </button>
+                        )}
+                    </div>
                 </form>
                 </>
                 )}
