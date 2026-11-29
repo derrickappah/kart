@@ -234,6 +234,15 @@ input[type="search"]::-webkit-search-results-decoration {
   display: none;
 }
 
+/* Prevent iOS Safari auto-zoom on input focus (requires >= 16px font-size on mobile) */
+@media screen and (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 /* Skeleton Shimmer Animation (Left to Right) */
 @keyframes shimmer {
   0% {

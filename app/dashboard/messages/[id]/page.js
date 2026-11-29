@@ -1779,7 +1779,7 @@ export default function ChatPage() {
                         <div className="flex-1 min-h-[44px] bg-gray-100 dark:bg-gray-800 rounded-2xl flex items-center px-3 lg:px-4 py-1 border border-transparent focus-within:border-[#1daddd]/50 focus-within:bg-white dark:focus-within:bg-[#111d21] transition-all">
                             <textarea
                                 ref={textareaRef}
-                                className="w-full bg-transparent border-none text-gray-900 dark:text-white placeholder-gray-400 focus:ring-0 resize-none py-2 px-1 max-h-24 text-sm leading-relaxed"
+                                className="w-full bg-transparent border-none text-gray-900 dark:text-white placeholder-gray-400 focus:ring-0 resize-none py-2 px-1 max-h-24 text-base md:text-sm leading-relaxed"
                                 placeholder={attachedProduct ? 'Add a message about this item...' : 'Message...'}
                                 rows="1"
                                 value={newMessage}
