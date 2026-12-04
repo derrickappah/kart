@@ -16,10 +16,12 @@ export async function GET(request) {
     const cursor = decodeCursor(searchParams.get('cursor'));
 
     const readClient = createServiceRoleReadClient();
+    const readExpiryCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     let query = readClient
       .from('notifications')
-      .select('id, user_id, type, title, message, related_order_id, is_read, created_at')
+      .select('id, user_id, type, title, message, related_order_id, is_read, read_at, created_at')
       .eq('user_id', userId)
+      .or(`is_read.eq.false,read_at.is.null,read_at.gt.${readExpiryCutoff}`)
       .order('created_at', { ascending: false })
       .order('id', { ascending: false });
 

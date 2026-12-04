@@ -17,6 +17,10 @@
     {
       "path": "/api/internal/cron/reconcile-paystack",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/internal/cron/purge-read-notifications",
+      "schedule": "0 * * * *"
     }
   ]
 }

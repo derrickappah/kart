@@ -408,9 +408,10 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
 
   /* ─── Mark one notification as read ─────────────────────────────────── */
   const markAsRead = useCallback(async (notificationId) => {
+    const readAtIso = new Date().toISOString();
     // Optimistic state update for instant UI feedback
     setNotifications((prev) =>
-      prev.map((n) => (n.id === notificationId ? { ...n, is_read: true } : n))
+      prev.map((n) => (n.id === notificationId ? { ...n, is_read: true, read_at: n.read_at || readAtIso } : n))
     );
     setUnreadCount((prev) => Math.max(0, prev - 1));
 
@@ -420,7 +421,7 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
 
       const { error } = await supabase
         .from('notifications')
-        .update({ is_read: true })
+        .update({ is_read: true, read_at: readAtIso })
         .eq('id', notificationId)
         .eq('user_id', user.id);
 
@@ -436,9 +437,10 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
   const markAllAsRead = async () => {
     setLoading(true);
     setError(null);
+    const readAtIso = new Date().toISOString();
 
     // Optimistic update
-    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true, read_at: n.read_at || readAtIso })));
     setUnreadCount(0);
 
     const { data: { user } } = await supabase.auth.getUser();
@@ -449,7 +451,7 @@ export default function NotificationsClient({ initialNotifications, initialUnrea
 
     const { error } = await supabase
       .from('notifications')
-      .update({ is_read: true })
+      .update({ is_read: true, read_at: readAtIso })
       .eq('user_id', user.id)
       .eq('is_read', false);
 
