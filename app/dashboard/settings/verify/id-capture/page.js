@@ -63,7 +63,7 @@ export default function StudentIDCapturePage() {
         }
 
         if (!navigator?.mediaDevices?.getUserMedia) {
-            setCameraError("Camera is not supported on this browser. Please upload an ID photo instead.");
+            setCameraError("Camera is not supported on this browser. Please upload a Ghana Card photo instead.");
             return;
         }
 
@@ -102,7 +102,7 @@ export default function StudentIDCapturePage() {
             if (lastError.name === 'NotAllowedError' || lastError.name === 'PermissionDeniedError') {
                 setCameraError("Camera access denied. Please allow camera permissions in your browser settings.");
             } else if (lastError.name === 'NotFoundError' || lastError.name === 'DevicesNotFoundError') {
-                setCameraError("No camera detected on this device. You can upload an ID photo below.");
+                setCameraError("No camera detected on this device. You can upload a Ghana Card photo below.");
             } else if (lastError.name === 'NotReadableError' || lastError.name === 'TrackStartError') {
                 setCameraError("Camera is in use by another app or tab. Please close other camera apps and retry.");
             } else {
@@ -290,7 +290,7 @@ export default function StudentIDCapturePage() {
                             className="w-full py-3.5 bg-white/10 hover:bg-white/20 active:scale-95 text-white rounded-xl text-xs font-bold transition-all border border-white/20 flex items-center justify-center gap-2"
                         >
                             <DynamicLucideIcon name="photo_camera" className="size-4" />
-                            Upload ID from Device
+                            Upload Ghana Card from Device
                         </button>
                     </div>
                 </div>
@@ -301,7 +301,7 @@ export default function StudentIDCapturePage() {
                 {/* Header Text */}
                 <div className="pointer-events-auto w-full pt-6 sm:pt-8 text-center relative z-30">
                     <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white drop-shadow-lg px-4">
-                        {showChecking ? "Processing capture..." : "Position your ID within the frame"}
+                        {showChecking ? "Processing capture..." : "Position your Ghana Card within the frame"}
                     </h1>
                 </div>
 
@@ -336,7 +336,7 @@ export default function StudentIDCapturePage() {
                             {capturedImage && (
                                 <img
                                     src={capturedImage}
-                                    alt="Captured ID"
+                                    alt="Captured Ghana Card"
                                     className="absolute inset-0 w-full h-full object-cover rounded-2xl z-25"
                                 />
                             )}
@@ -387,7 +387,7 @@ export default function StudentIDCapturePage() {
                         className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white/90 text-xs font-bold backdrop-blur-md border border-white/15 flex items-center gap-1.5 transition-all active:scale-95"
                     >
                         <DynamicLucideIcon name="upload" className="size-3.5" />
-                        <span>Or upload ID image</span>
+                        <span>Or upload Ghana Card image</span>
                     </button>
                 </div>
             </div>

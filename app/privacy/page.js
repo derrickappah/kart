@@ -11,13 +11,13 @@ export default function PrivacyPage() {
       id: 1,
       title: 'Information We Collect',
       icon: 'person_add',
-      content: 'We collect information you directly provide when creating an account, signing in with email or Google OAuth, editing your profile, or listing products. This includes your full name, email address, phone number, university affiliation, profile avatar, student ID and selfie verification photos (used solely for seller verification), listing images and descriptions, and chat messages (including optional voice notes) sent through our in-app messaging system.'
+      content: 'We collect information you directly provide when creating an account, signing in with email or Google OAuth, editing your profile, or listing products. This includes your full name, email address, phone number, university affiliation, profile avatar, Ghana Card and selfie verification photos (used solely for seller verification), listing images and descriptions, and chat messages (including optional voice notes) sent through our in-app messaging system.'
     },
     {
       id: 2,
       title: 'Device Permissions & Push Notifications',
       icon: 'settings_suggest',
-      content: 'On mobile and web, KART requests optional access to: (i) your camera and photo library to capture or upload product photos, student IDs, and verification selfies; (ii) your microphone only when you choose to record voice messages in chat; and (iii) push notification tokens (via Firebase Cloud Messaging on Android and Web Push in browsers) to deliver order updates, messages, and marketplace alerts. You can manage or revoke these permissions at any time in your device or app settings.'
+      content: 'On mobile and web, KART requests optional access to: (i) your camera and photo library to capture or upload product photos, Ghana Cards, and verification selfies; (ii) your microphone only when you choose to record voice messages in chat; and (iii) push notification tokens (via Firebase Cloud Messaging on Android and Web Push in browsers) to deliver order updates, messages, and marketplace alerts. You can manage or revoke these permissions at any time in your device or app settings.'
     },
     {
       id: 3,

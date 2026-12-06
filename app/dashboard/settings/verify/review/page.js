@@ -123,7 +123,7 @@ export default function IDReviewPage() {
 
             // 1. Upload ID Image to Storage
             const idBlob = dataURLtoBlob(capturedIDImage);
-            if (!idBlob) throw new Error('Failed to process student ID image');
+            if (!idBlob) throw new Error('Failed to process Ghana Card image');
 
             const idFileName = `${user.id}/${Date.now()}_id.jpg`;
             const { error: idUploadError } = await supabase.storage
@@ -191,7 +191,7 @@ export default function IDReviewPage() {
                         </div>
                         <h2 className="text-[#111617] dark:text-white tracking-tight text-2xl font-black leading-tight">Review Verification Documents</h2>
                         <p className="text-[#647e87] dark:text-gray-400 text-xs font-normal leading-relaxed mt-1">
-                            Verify that both your ID card and selfie are sharp and clearly legible.
+                            Verify that both your Ghana Card and selfie are sharp and clearly legible.
                         </p>
                     </div>
 
@@ -202,7 +202,7 @@ export default function IDReviewPage() {
                             <div className="p-2.5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
                                 <div className="flex items-center gap-1.5 min-w-0">
                                     <DynamicLucideIcon name="badge" className="text-primary text-xs shrink-0" />
-                                    <span className="text-[10px] font-black uppercase tracking-wider text-[#647e87] dark:text-gray-400 truncate">ID Card</span>
+                                    <span className="text-[10px] font-black uppercase tracking-wider text-[#647e87] dark:text-gray-400 truncate">Ghana Card</span>
                                 </div>
                                 <button
                                     onClick={() => router.push('/dashboard/settings/verify/id-capture')}
@@ -271,7 +271,7 @@ export default function IDReviewPage() {
                             )}
                         </div>
                         <p className="text-[#647e87] dark:text-gray-400 text-xs font-normal leading-normal pb-3">
-                            {isReading ? "Extracting information from your ID document..." : "Please ensure all details match your physical ID card exactly. All fields are mandatory."}
+                            {isReading ? "Extracting information from your Ghana Card..." : "Please ensure all details match your physical Ghana Card exactly. All fields are mandatory."}
                         </p>
                     </div>
 
@@ -285,7 +285,7 @@ export default function IDReviewPage() {
                                     <div className="size-2 bg-primary rounded-full animate-bounce [animation-delay:-0.15s]"></div>
                                     <div className="size-2 bg-primary rounded-full animate-bounce"></div>
                                 </div>
-                                <p className="text-primary text-xs font-bold uppercase tracking-widest">Reading ID Data</p>
+                                <p className="text-primary text-xs font-bold uppercase tracking-widest">Reading Ghana Card Data</p>
                             </div>
                         )}
 
@@ -343,7 +343,7 @@ export default function IDReviewPage() {
                                         name="idNumber"
                                         value={details.idNumber}
                                         onChange={handleChange}
-                                        placeholder="ID Number"
+                                        placeholder="Ghana Card Number (e.g. GHA-123456789-0)"
                                         className={`bg-gray-50 dark:bg-[#1a1d23] border ${error && !details.idNumber.trim() ? 'border-red-500 focus:ring-red-500' : 'border-gray-200 dark:border-gray-700 focus:ring-primary'} rounded-lg px-2.5 py-1 text-sm font-bold text-[#111617] dark:text-white focus:outline-none focus:ring-1 w-full`}
                                     />
                                 ) : (

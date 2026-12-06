@@ -7,13 +7,13 @@ import Link from 'next/link';
 import Image from 'next/image';
 
 const REJECT_REASONS = [
-    { label: 'Face Mismatch', text: 'The live face selfie does not match the portrait on the provided student ID card.' },
+    { label: 'Face Mismatch', text: 'The live face selfie does not match the portrait on the provided Ghana Card.' },
     { label: 'Blurry Face Selfie', text: 'The live face selfie is blurry, dark, or not clearly visible. Please submit a well-lit, clear selfie.' },
     { label: 'Face Obstructed', text: 'Your face is partially covered (e.g. mask, heavy sunglasses, or hand). Please ensure your full face is clearly visible.' },
-    { label: 'Blurry ID Image', text: 'The uploaded student ID image is too blurry, cropped, or of low quality to verify details. Please upload a clear, legible picture.' },
-    { label: 'Expired Credentials', text: 'The student identification card provided has expired or is no longer valid for the current academic term.' },
-    { label: 'Name Discrepancy', text: 'The name printed on the student ID does not match the display name or registered name on your profile.' },
-    { label: 'Invalid Document', text: 'The document uploaded is not a recognized student ID card. Please upload a valid university or college identification card.' }
+    { label: 'Blurry ID Image', text: 'The uploaded Ghana Card image is too blurry, cropped, or of low quality to verify details. Please upload a clear, legible picture.' },
+    { label: 'Expired Credentials', text: 'The Ghana Card provided has expired or is no longer valid.' },
+    { label: 'Name Discrepancy', text: 'The name printed on the Ghana Card does not match the display name or registered name on your profile.' },
+    { label: 'Invalid Document', text: 'The document uploaded is not a valid Ghana Card. Please upload a clear photo of your Ghana Card.' }
 ];
 
 const colorMap = {
@@ -44,7 +44,7 @@ function IDMagnifier({ src }) {
         >
             <img
                 src={src}
-                alt="Student ID Verification Document"
+                alt="Ghana Card Verification Document"
                 className={`w-full h-full object-contain transition-transform duration-75 ${zoom ? 'scale-[2.5]' : 'scale-100'}`}
                 style={zoom ? { transformOrigin: `${coords.x}% ${coords.y}%` } : {}}
             />
@@ -238,7 +238,7 @@ export default function VerificationsClient({ initialVerifications, stats = {} }
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search student IDs, names..."
+                        placeholder="Search Ghana Card numbers, names..."
                         className="w-full pl-11 pr-4 py-3 bg-white/70 dark:bg-[#182125]/70 backdrop-blur-md rounded-2xl border border-[#dce3e5] dark:border-[#2d3b41] text-xs font-bold uppercase tracking-wider focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-[#4b636c]/50"
                     />
                 </div>
@@ -344,7 +344,7 @@ export default function VerificationsClient({ initialVerifications, stats = {} }
                                         <p className="text-[9px] text-[#4b636c] truncate mt-0.5">{selectedVerification.user?.email || 'No email registered'}</p>
                                     </div>
                                     <div className="bg-white/40 dark:bg-black/10 p-4 rounded-2xl border border-[#dce3e5] dark:border-[#2d3b41]">
-                                        <p className="text-[9px] text-[#4b636c] font-black uppercase tracking-wider">Student ID Card Number</p>
+                                        <p className="text-[9px] text-[#4b636c] font-black uppercase tracking-wider">Ghana Card Number</p>
                                         <p className="text-xs font-black uppercase tracking-tight mt-1 truncate">{selectedVerification.student_id || 'N/A'}</p>
                                         <p className="text-[9px] text-[#4b636c] uppercase tracking-wide mt-0.5">Document ID: {selectedVerification.id.slice(0,8)}</p>
                                     </div>
@@ -361,7 +361,7 @@ export default function VerificationsClient({ initialVerifications, stats = {} }
                                     <div className="space-y-2">
                                         <div className="flex items-center justify-between">
                                             <label className="text-[10px] font-black uppercase tracking-widest text-[#4b636c] flex items-center gap-1.5">
-                                                <DynamicLucideIcon name="badge" className="size-3.5 text-primary" /> ID Card Document
+                                                <DynamicLucideIcon name="badge" className="size-3.5 text-primary" /> Ghana Card Document
                                             </label>
                                             {selectedVerification.student_id_image && (
                                                 <a 

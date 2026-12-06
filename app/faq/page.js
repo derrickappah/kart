@@ -9,7 +9,7 @@ const faqs = [
   },
   {
     question: 'How do I verify my seller account?',
-    answer: 'Go to your seller dashboard and click on "Verify Account". Upload a photo of your student ID, and our admin team will review it within 24-48 hours.',
+    answer: 'Go to your seller dashboard and click on "Verify Account". Upload a photo of your Ghana Card, and our admin team will review it within 24-48 hours.',
   },
   {
     question: 'What happens if my subscription expires?',

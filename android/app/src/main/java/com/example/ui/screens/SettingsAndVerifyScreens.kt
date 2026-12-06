@@ -1183,7 +1183,7 @@ fun IdentityVerificationScreen(
             EmptyStateView(
                 asset = EmptyStateAsset.VERIFICATION_PENDING,
                 title = "Verification Under Review",
-                subtitle = "Our trust team is reviewing your ID and selfie. You'll receive a notification shortly.",
+                subtitle = "Our trust team is reviewing your Ghana Card and selfie. You'll receive a notification shortly.",
                 actionLabel = "Back to Settings",
                 onActionClick = onBack,
                 modifier = Modifier
@@ -1216,7 +1216,7 @@ fun IdentityVerificationScreen(
                             )
                             Text(
                                 text = profile?.verificationRejectionReason?.takeIf { it.isNotBlank() }
-                                    ?: "Please resubmit a clear, readable photo of your ID and a well-lit selfie.",
+                                    ?: "Please resubmit a clear, readable photo of your Ghana Card and a well-lit selfie.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = KartDanger
                             )
@@ -1227,15 +1227,15 @@ fun IdentityVerificationScreen(
 
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("1. ID Card", "2. Selfie", "3. Review").forEachIndexed { idx, label ->
+                    listOf("1. Ghana Card", "2. Selfie", "3. Review").forEachIndexed { idx, label ->
                         KartChip(
                             label = label,
                             selected = step == idx,
                             onClick = {
                                 when (idx) {
                                     0 -> step = 0
-                                    1 -> if (step1Complete) step = 1 else onShowMessage("Enter your ID number (4+ chars) and attach your ID photo first.")
-                                    2 -> if (step2Complete) step = 2 else onShowMessage("Complete both ID and selfie capture before reviewing.")
+                                    1 -> if (step1Complete) step = 1 else onShowMessage("Enter your Ghana Card number (4+ chars) and attach your Ghana Card photo first.")
+                                    2 -> if (step2Complete) step = 2 else onShowMessage("Complete both Ghana Card and selfie capture before reviewing.")
                                 }
                             }
                         )
@@ -1246,9 +1246,9 @@ fun IdentityVerificationScreen(
             when (step) {
                 0 -> item {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("Step 1: Upload ID", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text("Take or select a clear photo of your valid government or institutional ID card.", style = MaterialTheme.typography.bodyMedium, color = tokens.textSecondary)
-                        KartTextField(studentIdNum, { studentIdNum = it }, "ID Number (min 4 chars)", placeholder = "e.g. GHA-10948271-0")
+                        Text("Step 1: Upload Ghana Card", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text("Take or select a clear photo of your valid Ghana Card.", style = MaterialTheme.typography.bodyMedium, color = tokens.textSecondary)
+                        KartTextField(studentIdNum, { studentIdNum = it }, "Ghana Card Number (min 4 chars)", placeholder = "e.g. GHA-10948271-0")
                         val trimmedQuery = campusInput.trim()
                         val normalizedCustomCampus = trimmedQuery.uppercase(java.util.Locale.US)
                         Column(
@@ -1405,7 +1405,7 @@ fun IdentityVerificationScreen(
                 1 -> item {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("Step 2: Face Verification", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text("Provide a clear, well-lit selfie matching your ID card.", style = MaterialTheme.typography.bodyMedium, color = tokens.textSecondary)
+                        Text("Provide a clear, well-lit selfie matching your Ghana Card.", style = MaterialTheme.typography.bodyMedium, color = tokens.textSecondary)
                         if (selfieUri != null) {
                             AsyncImage(
                                 model = selfieUri,
@@ -1447,9 +1447,9 @@ fun IdentityVerificationScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(KartLucideIcons.CheckCircle, contentDescription = null, tint = KartSuccess)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("ID #: ${studentIdNum.trim()}", fontWeight = FontWeight.Bold)
+                                    Text("Ghana Card #: ${studentIdNum.trim()}", fontWeight = FontWeight.Bold)
                                 }
-                                Text("ID Document: ${if (idPhotoUri != null) "Attached" else "Missing"}", style = MaterialTheme.typography.bodySmall)
+                                Text("Ghana Card Photo: ${if (idPhotoUri != null) "Attached" else "Missing"}", style = MaterialTheme.typography.bodySmall)
                                 Text("Selfie Capture: ${if (selfieUri != null) "Attached" else "Missing"}", style = MaterialTheme.typography.bodySmall)
                                 if (idPhotoUri != null || selfieUri != null) {
                                     Spacer(Modifier.height(4.dp))
@@ -1463,7 +1463,7 @@ fun IdentityVerificationScreen(
                                                 modifier = Modifier.weight(1f)
                                             ) {
                                                 Text(
-                                                    text = "ID Card",
+                                                    text = "Ghana Card",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = tokens.textSecondary
                                                 )

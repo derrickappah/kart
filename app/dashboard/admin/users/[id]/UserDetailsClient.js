@@ -334,7 +334,7 @@ export default function UserDetailsClient({
                         </div>
 
                         <div className="space-y-1 bg-background-light dark:bg-[#212b30]/30 p-3 rounded-xl">
-                            <p className="text-[9px] font-black uppercase text-[#4b636c] tracking-widest">Student ID Card Registry</p>
+                            <p className="text-[9px] font-black uppercase text-[#4b636c] tracking-widest">Ghana Card Registry</p>
                             <p className="font-black flex items-center justify-between gap-2">
                                 <span>{profileState.student_id || 'Not Linked'}</span>
                                 {profileState.student_id && (

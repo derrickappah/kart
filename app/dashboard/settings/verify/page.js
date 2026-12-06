@@ -177,8 +177,8 @@ export default function VerificationIntroPage() {
                                 <DynamicLucideIcon name="badge" className="text-[24px]" />
                             </div>
                             <div className="flex flex-col flex-1">
-                                <p className="text-gray-900 dark:text-white text-base font-bold leading-tight">Photo ID Check</p>
-                                <p className="text-gray-600 dark:text-gray-400 text-sm font-normal leading-normal mt-0.5">Scan your ID card</p>
+                                <p className="text-gray-900 dark:text-white text-base font-bold leading-tight">Ghana Card Check</p>
+                                <p className="text-gray-600 dark:text-gray-400 text-sm font-normal leading-normal mt-0.5">Scan your Ghana Card</p>
                             </div>
                             {/* Connector Line */}
                             <div className="absolute left-[2.25rem] top-[3.75rem] w-0.5 h-6 bg-gray-100 dark:bg-[#2c3b3e] -z-10"></div>

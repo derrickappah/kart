@@ -1125,7 +1125,7 @@ private fun AdminKycDetailContent(
     AdminDetailSection("Verification Submission") {
         AdminDetailRow("Request ID", request.id, copyable = true, onCopied = onCopied)
         AdminDetailRow("Status", request.status ?: "Pending")
-        AdminDetailRow("Student ID", request.resolvedStudentId ?: "—", copyable = !request.resolvedStudentId.isNullOrBlank(), onCopied = onCopied)
+        AdminDetailRow("Ghana Card", request.resolvedStudentId ?: "—", copyable = !request.resolvedStudentId.isNullOrBlank(), onCopied = onCopied)
         AdminDetailRow("Campus", request.campus ?: applicant?.campus ?: "—")
         AdminDetailRow("Submitted", KartFormatters.timeAgo(request.createdAt))
         request.resolvedNotes?.let {
@@ -1152,9 +1152,9 @@ private fun AdminKycDetailContent(
                             .fillMaxWidth()
                             .height(160.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable { onInspectImage(fullUrl, "Student / National ID") }
+                            .clickable { onInspectImage(fullUrl, "Ghana Card") }
                     )
-                    Text("Student / National ID", style = MaterialTheme.typography.labelSmall, color = KartThemeTokens.colors.textSecondary)
+                    Text("Ghana Card", style = MaterialTheme.typography.labelSmall, color = KartThemeTokens.colors.textSecondary)
                 }
             }
             selfieImg?.let { url ->
