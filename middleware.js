@@ -100,10 +100,15 @@ export async function middleware(request) {
   const code = url.searchParams.get('code')
   const requestId = request.headers.get('x-request-id') || crypto.randomUUID()
 
-  if (process.env.NODE_ENV === 'production' && url.hostname === 'kart.cx') {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    url.hostname === 'kart.cx' &&
+    url.pathname !== '/api/paystack/webhook'
+  ) {
     const canonicalUrl = new URL(request.url)
     canonicalUrl.hostname = 'www.kart.cx'
-    return NextResponse.redirect(canonicalUrl, 301)
+    const status = request.method === 'GET' || request.method === 'HEAD' ? 301 : 308
+    return NextResponse.redirect(canonicalUrl, status)
   }
 
   if (code && !url.pathname.startsWith('/api/auth/callback')) {

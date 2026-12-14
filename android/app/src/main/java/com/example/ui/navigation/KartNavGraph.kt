@@ -31,9 +31,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import io.github.elyesmansour.floatingTabBar.rememberFloatingTabBarScrollConnection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -49,6 +53,7 @@ import com.example.ui.components.ConnectivityBannerState
 import com.example.ui.components.KartBottomChromeDock
 import com.example.ui.components.KartNavigationRail
 import com.example.ui.components.KartTopBar
+import com.example.ui.components.LiquidGlassBottomBar
 import com.example.ui.components.rememberConnectivityBannerState
 import com.example.ui.screens.AdminDashboardScreen
 import com.example.ui.screens.CategoriesScreen
@@ -477,12 +482,15 @@ fun KartAppRoot(
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) {
                 inclusive = false
-                saveState = false
+                saveState = true
             }
             launchSingleTop = true
-            restoreState = false
+            restoreState = true
         }
     }
+
+    val backdrop = rememberLayerBackdrop()
+    val floatingTabBarScrollConnection = rememberFloatingTabBarScrollConnection()
 
     BoxWithConstraints(
         modifier = Modifier
@@ -493,7 +501,7 @@ fun KartAppRoot(
         val contentMaxWidth = if (isExpanded && showMainChrome) maxWidth - 80.dp else maxWidth
         val showBottomBar = !isExpanded && showMainChrome
         val isBannerComposed = bannerVisibilityState.currentState || bannerVisibilityState.targetState
-        val bottomChromeHandlesNavBars = showBottomBar || isBannerComposed
+        val bottomChromeHandlesNavBars = isBannerComposed
 
         Row(modifier = Modifier.fillMaxSize()) {
             if (isExpanded && showMainChrome) {
@@ -544,6 +552,11 @@ fun KartAppRoot(
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background)
                         .clipToBounds()
+                        .layerBackdrop(backdrop)
+                        .then(
+                            if (showBottomBar) Modifier.nestedScroll(floatingTabBarScrollConnection)
+                            else Modifier
+                        )
                 ) {
                     composable("home") {
                         HomeScreen(
@@ -1167,12 +1180,23 @@ fun KartAppRoot(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .navigationBarsPadding()
-                                .padding(bottom = 12.dp)
+                                .padding(bottom = if (showBottomBar) 96.dp else 12.dp)
                         )
+
+                        if (showBottomBar) {
+                            LiquidGlassBottomBar(
+                                currentRoute = baseRoute,
+                                unreadMessages = sessionState.unreadMessages,
+                                backdrop = backdrop,
+                                scrollConnection = floatingTabBarScrollConnection,
+                                onTabSelected = ::navigateTopTab,
+                                modifier = Modifier.align(Alignment.BottomCenter)
+                            )
+                        }
                     }
 
                 KartBottomChromeDock(
-                    showBottomBar = showBottomBar,
+                    showBottomBar = false,
                     currentRoute = baseRoute,
                     unreadMessages = sessionState.unreadMessages,
                     onTabSelected = ::navigateTopTab,
@@ -1202,7 +1226,7 @@ internal data class PaymentCallbackParams(
             reference?.startsWith("wallet_dep_", ignoreCase = true) == true
 }
 
-private val ORDER_REF_REGEX = Regex("^order_(.+)_\\d+(?:_retry)?$", RegexOption.IGNORE_CASE)
+private val ORDER_REF_REGEX = Regex("^order_(.+)_[a-f0-9]+(?:_retry)?$", RegexOption.IGNORE_CASE)
 private val SUB_REF_REGEX = Regex("^sub_(.+)_\\d+(?:_retry)?$", RegexOption.IGNORE_CASE)
 private val AD_REF_REGEX = Regex("^ad_(.+)_\\d+(?:_retry)?$", RegexOption.IGNORE_CASE)
 
@@ -1257,7 +1281,6 @@ private fun KartTabScreenFrame(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .navigationBarsPadding()
     ) {
         topBar()
         Box(
