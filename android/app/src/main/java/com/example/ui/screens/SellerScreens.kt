@@ -154,7 +154,7 @@ fun SellerDashboardScreen(
                     val isPending = verificationStatus.equals("Pending", ignoreCase = true)
                     item {
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = KartWarningContainer),
+                            colors = CardDefaults.cardColors(containerColor = KartThemeTokens.colors.warningContainer),
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -210,7 +210,7 @@ fun SellerDashboardScreen(
                 // 7-Day Earnings Area Chart (Native Compose port of SellerAreaChart.js)
                 item {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                         shape = RoundedCornerShape(18.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1095,7 +1095,7 @@ fun MyListingsScreen(
             ) {
                 items(listings, key = { it.id }) { item ->
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1346,12 +1346,12 @@ fun PromotionsListScreen(
                 ) {
                     items(promos, key = { it.id }) { ad ->
                         val (pillBg, pillFg) = when (ad.status?.lowercase()) {
-                            "active" -> KartSuccessContainer to KartSuccess
-                            "pending" -> KartWarningContainer to KartWarning
-                            else -> KartDangerContainer to KartDanger
+                            "active" -> KartThemeTokens.colors.successContainer to KartSuccess
+                            "pending" -> KartThemeTokens.colors.warningContainer to KartWarning
+                            else -> KartThemeTokens.colors.dangerContainer to KartDanger
                         }
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1427,7 +1427,7 @@ fun SellerAnalyticsScreen(
                     }
                     item {
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                             shape = RoundedCornerShape(18.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1449,7 +1449,7 @@ fun SellerAnalyticsScreen(
 @Composable
 private fun KpiCard(label: String, value: String, valueColor: Color, modifier: Modifier = Modifier) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
         shape = RoundedCornerShape(16.dp),
         modifier = modifier
     ) {

@@ -162,7 +162,7 @@ private fun OrderSummaryCard(order: Order, onClick: () -> Unit) {
     val tokens = KartThemeTokens.colors
     val (bg, fg) = orderStatusColors(order.status)
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -273,7 +273,7 @@ fun OrderDetailScreen(
                 if (isBuyer && state.hasReviewedOrder) {
                     item {
                         Card(
-                            colors = CardDefaults.cardColors(containerColor = KartSuccessContainer),
+                            colors = CardDefaults.cardColors(containerColor = KartThemeTokens.colors.successContainer),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -297,7 +297,7 @@ fun OrderDetailScreen(
                 // Header & Status
                 item {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -406,7 +406,7 @@ fun OrderDetailScreen(
                         val hasRefundBlock = state.hasPendingRefund || state.hasApprovedRefund
                         if (state.hasApprovedRefund || statusLower == "refunded") {
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = KartSuccessContainer),
+                                colors = CardDefaults.cardColors(containerColor = KartThemeTokens.colors.successContainer),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -426,7 +426,7 @@ fun OrderDetailScreen(
                             }
                         } else if (state.hasPendingRefund || statusLower == "disputed") {
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = KartWarningContainer),
+                                colors = CardDefaults.cardColors(containerColor = KartThemeTokens.colors.warningContainer),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -447,12 +447,27 @@ fun OrderDetailScreen(
                         }
 
                         if (isBuyer && statusLower == "pending") {
+                            KartPrimaryButton(
+                                text = "Check Status",
+                                icon = KartLucideIcons.RefreshCw,
+                                loading = state.checkingStatus,
+                                enabled = !state.actionLoading && !state.checkingStatus,
+                                onClick = { viewModel.checkOrderStatus(order, isBuyer) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
                             KartOutlineButton(
                                 text = "Cancel Pending Order",
-                                enabled = !state.actionLoading,
+                                enabled = !state.actionLoading && !state.checkingStatus,
                                 borderColor = KartDanger,
                                 contentColor = KartDanger,
                                 onClick = { showCancelModal = true },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        } else {
+                            KartOutlineButton(
+                                text = if (state.checkingStatus) "Checking Status..." else "Check Status",
+                                enabled = !state.actionLoading && !state.checkingStatus,
+                                onClick = { viewModel.checkOrderStatus(order, isBuyer) },
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -482,7 +497,7 @@ fun OrderDetailScreen(
 
                         if (isBuyer && statusLower == "paid" && !hasRefundBlock) {
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = KartInfoContainer),
+                                colors = CardDefaults.cardColors(containerColor = KartThemeTokens.colors.infoContainer),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -653,9 +668,13 @@ fun OrderDetailScreen(
     }
 }
 
-private fun orderStatusColors(status: String?): Pair<Color, Color> = when (status?.lowercase()) {
-    "completed", "delivered" -> KartSuccessContainer to KartSuccess
-    "shipped", "paid" -> KartInfoContainer to KartPrimary
-    "refunded", "cancelled", "disputed" -> KartDangerContainer to KartDanger
-    else -> KartWarningContainer to KartWarning
+@Composable
+private fun orderStatusColors(status: String?): Pair<Color, Color> {
+    val tokens = KartThemeTokens.colors
+    return when (status?.lowercase()) {
+        "completed", "delivered" -> tokens.successContainer to KartSuccess
+        "shipped", "paid" -> tokens.infoContainer to KartPrimary
+        "refunded", "cancelled", "disputed" -> tokens.dangerContainer to KartDanger
+        else -> tokens.warningContainer to KartWarning
+    }
 }

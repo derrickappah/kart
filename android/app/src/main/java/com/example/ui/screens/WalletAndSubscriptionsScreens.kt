@@ -164,7 +164,7 @@ fun WalletScreen(
             // Referral Banner matching WalletClient.js
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -501,7 +501,7 @@ fun SubscriptionsScreen(
             activeSub?.let { sub ->
                 item {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = KartSuccessContainer.copy(alpha = 0.6f)),
+                        colors = CardDefaults.cardColors(containerColor = KartThemeTokens.colors.successContainer.copy(alpha = 0.85f)),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -545,7 +545,7 @@ fun SubscriptionsScreen(
                 items(state.plans, key = { it.id }) { plan ->
                     val isCurrentActivePlan = activeSub?.planId == plan.id
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                         shape = RoundedCornerShape(18.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {

@@ -124,7 +124,7 @@ fun AdminOverviewDashboard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(if (isLiveConnected) KartSuccessContainer else MaterialTheme.colorScheme.surfaceVariant)
+                    .background(if (isLiveConnected) KartThemeTokens.colors.successContainer else MaterialTheme.colorScheme.surfaceVariant)
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Box(
@@ -225,7 +225,7 @@ private fun AdminKpiTile(
     modifier: Modifier = Modifier
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
         shape = RoundedCornerShape(16.dp),
         modifier = modifier.clickable(onClick = onClick)
     ) {
@@ -266,7 +266,7 @@ private fun AdminListingsVolumeAreaChartCard(
     val maxVal = (buckets.maxOfOrNull { it.listingCount } ?: 0).coerceAtLeast(1).toFloat()
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
         shape = RoundedCornerShape(18.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -400,7 +400,7 @@ private fun AdminPendingQueuesBarChartCard(
     val maxCount = (rows.maxOfOrNull { it.second } ?: 0).coerceAtLeast(1)
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
         shape = RoundedCornerShape(18.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -479,7 +479,7 @@ private fun AdminDonutChartCard(
     val safeTotal = maxOf(total, sliceSum).coerceAtLeast(1)
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
         shape = RoundedCornerShape(18.dp),
         modifier = modifier.clickable(onClick = onClick)
     ) {

@@ -263,6 +263,8 @@ fun KartTextField(
             enabled = enabled,
             shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = tokens.textPrimary,
+                unfocusedTextColor = tokens.textPrimary,
                 focusedBorderColor = KartPrimary,
                 unfocusedBorderColor = tokens.subtleDivider,
                 focusedContainerColor = MaterialTheme.colorScheme.surface,

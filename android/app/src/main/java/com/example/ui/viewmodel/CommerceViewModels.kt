@@ -40,6 +40,7 @@ data class OrdersUiState(
     val deliveryActionError: String? = null,
     val deliveryActionNotice: String? = null,
     val actionLoading: Boolean = false,
+    val checkingStatus: Boolean = false,
     val error: String? = null,
     val feedback: String? = null
 )
@@ -255,6 +256,54 @@ class OrdersViewModel(private val repository: KartRepository) : ViewModel() {
                     onSuccess()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(actionLoading = false, feedback = res.message) }
+            }
+        }
+    }
+
+    fun checkOrderStatus(order: Order, isBuyer: Boolean) {
+        if (_uiState.value.checkingStatus) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(checkingStatus = true, error = null) }
+            val previousStatus = order.status?.trim().orEmpty()
+            var verifyError: String? = null
+            var verifiedPayment = false
+
+            if (isBuyer && previousStatus.equals("pending", ignoreCase = true) && !order.paymentReference.isNullOrBlank()) {
+                when (val verifyRes = repository.verifyPaystackReference(order.id, order.paymentReference)) {
+                    is ApiResult.Success -> verifiedPayment = true
+                    is ApiResult.Error -> verifyError = verifyRes.message
+                }
+            }
+
+            when (val res = repository.fetchOrderDetail(order.id)) {
+                is ApiResult.Success -> {
+                    val updatedOrder = res.data.order
+                    val updatedStatus = updatedOrder.status?.trim().orEmpty().ifBlank { "Pending" }
+                    val feedbackMsg = when {
+                        verifiedPayment || !updatedStatus.equals(previousStatus, ignoreCase = true) ->
+                            "Order status updated: $updatedStatus"
+                        !verifyError.isNullOrBlank() ->
+                            "Status is still $updatedStatus. $verifyError"
+                        else ->
+                            "Order status is $updatedStatus (up to date)."
+                    }
+                    _uiState.update {
+                        it.copy(
+                            checkingStatus = false,
+                            selectedOrder = updatedOrder,
+                            hasPendingRefund = res.data.hasPendingRefund,
+                            hasApprovedRefund = res.data.hasApprovedRefund,
+                            hasReviewedOrder = res.data.hasReviewed,
+                            feedback = feedbackMsg
+                        )
+                    }
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(
+                        checkingStatus = false,
+                        feedback = verifyError ?: res.message
+                    )
+                }
             }
         }
     }

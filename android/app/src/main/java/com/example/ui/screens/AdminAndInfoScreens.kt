@@ -200,7 +200,7 @@ fun AdminDashboardScreen(
 
         if (state.error != null) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = KartDangerContainer),
+                colors = CardDefaults.cardColors(containerColor = KartThemeTokens.colors.dangerContainer),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)
             ) {
@@ -321,15 +321,15 @@ fun AdminDashboardScreen(
                                     leading = { UserAvatar(avatarUrl = user.avatarUrl, displayName = user.resolvedName, size = 40.dp) },
                                     badge = {
                                         when {
-                                            user.banned == true -> StatusPill("Banned", KartDangerContainer, KartDanger)
+                                            user.banned == true -> StatusPill("Banned", KartThemeTokens.colors.dangerContainer, KartDanger)
                                             user.isAdmin == true -> StatusPill("Admin", KartPrimary.copy(alpha = 0.14f), KartPrimary)
-                                            user.isVerified == true -> StatusPill("Verified", KartSuccessContainer, KartSuccess)
+                                            user.isVerified == true -> StatusPill("Verified", KartThemeTokens.colors.successContainer, KartSuccess)
                                         }
                                     },
                                     onClick = { activeDetail = AdminDetailTarget.User(user) }
                                 ) {
                                     if (isSelf) {
-                                        StatusPill("Current Admin", KartSuccessContainer, KartSuccess)
+                                        StatusPill("Current Admin", KartThemeTokens.colors.successContainer, KartSuccess)
                                     } else {
                                         val nextBan = user.banned != true
                                         KartOutlineButton(
@@ -410,7 +410,7 @@ fun AdminDashboardScreen(
                                     badge = {
                                         StatusPill(
                                             text = p.status ?: "Active",
-                                            containerColor = if (p.isActiveListing) KartSuccessContainer else KartDangerContainer,
+                                            containerColor = if (p.isActiveListing) KartThemeTokens.colors.successContainer else KartThemeTokens.colors.dangerContainer,
                                             contentColor = if (p.isActiveListing) KartSuccess else KartDanger
                                         )
                                     },
@@ -517,9 +517,9 @@ fun AdminDashboardScreen(
                                         StatusPill(
                                             text = v.status ?: "Pending",
                                             containerColor = when {
-                                                isPending -> KartWarningContainer
-                                                approved -> KartSuccessContainer
-                                                else -> KartDangerContainer
+                                                isPending -> KartThemeTokens.colors.warningContainer
+                                                approved -> KartThemeTokens.colors.successContainer
+                                                else -> KartThemeTokens.colors.dangerContainer
                                             },
                                             contentColor = when {
                                                 isPending -> KartWarning
@@ -579,9 +579,9 @@ fun AdminDashboardScreen(
                                         StatusPill(
                                             text = w.status ?: "Pending",
                                             containerColor = when {
-                                                isPending -> KartWarningContainer
-                                                approved -> KartSuccessContainer
-                                                else -> KartDangerContainer
+                                                isPending -> KartThemeTokens.colors.warningContainer
+                                                approved -> KartThemeTokens.colors.successContainer
+                                                else -> KartThemeTokens.colors.dangerContainer
                                             },
                                             contentColor = when {
                                                 isPending -> KartWarning
@@ -646,9 +646,9 @@ fun AdminDashboardScreen(
                                         StatusPill(
                                             text = r.status ?: "Pending",
                                             containerColor = when {
-                                                isPending -> KartWarningContainer
-                                                approved -> KartSuccessContainer
-                                                else -> KartDangerContainer
+                                                isPending -> KartThemeTokens.colors.warningContainer
+                                                approved -> KartThemeTokens.colors.successContainer
+                                                else -> KartThemeTokens.colors.dangerContainer
                                             },
                                             contentColor = when {
                                                 isPending -> KartWarning
@@ -717,7 +717,7 @@ fun AdminDashboardScreen(
                                     badge = {
                                         StatusPill(
                                             text = rep.resolvedTargetType.replaceFirstChar { it.uppercase() },
-                                            containerColor = KartWarningContainer,
+                                            containerColor = KartThemeTokens.colors.warningContainer,
                                             contentColor = KartWarning
                                         )
                                     },
@@ -747,9 +747,9 @@ fun AdminDashboardScreen(
                                         StatusPill(
                                             text = (req.status ?: "pending").replaceFirstChar { it.uppercase() },
                                             containerColor = when {
-                                                isPending -> KartWarningContainer
-                                                approved -> KartSuccessContainer
-                                                else -> KartDangerContainer
+                                                isPending -> KartThemeTokens.colors.warningContainer
+                                                approved -> KartThemeTokens.colors.successContainer
+                                                else -> KartThemeTokens.colors.dangerContainer
                                             },
                                             contentColor = when {
                                                 isPending -> KartWarning
@@ -945,9 +945,9 @@ fun AdminDashboardScreen(
                                             StatusPill(
                                                 text = sub.status ?: "Pending",
                                                 containerColor = when {
-                                                    isActiveSub -> KartSuccessContainer
-                                                    isCancelledSub -> KartDangerContainer
-                                                    else -> KartWarningContainer
+                                                    isActiveSub -> KartThemeTokens.colors.successContainer
+                                                    isCancelledSub -> KartThemeTokens.colors.dangerContainer
+                                                    else -> KartThemeTokens.colors.warningContainer
                                                 },
                                                 contentColor = when {
                                                     isActiveSub -> KartSuccess
@@ -1022,7 +1022,7 @@ fun AdminDashboardScreen(
                         val maintenanceMode = bundle?.isMaintenanceMode ?: flags.isMaintenanceMode
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -1043,7 +1043,7 @@ fun AdminDashboardScreen(
                                         )
                                         StatusPill(
                                             text = if (buyNowEnabled) "Buy Now Active" else "Buy Now Off",
-                                            containerColor = if (buyNowEnabled) KartSuccessContainer else KartWarningContainer,
+                                            containerColor = if (buyNowEnabled) KartThemeTokens.colors.successContainer else KartThemeTokens.colors.warningContainer,
                                             contentColor = if (buyNowEnabled) KartSuccess else KartWarning
                                         )
                                     }
@@ -1139,7 +1139,7 @@ fun AdminDashboardScreen(
                                 parsedFeatured != null && parsedFeatured >= 0.0
 
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -1242,7 +1242,7 @@ fun AdminDashboardScreen(
                                 supportEmailInput.trim().isNotBlank()
 
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -1769,7 +1769,7 @@ private fun AdminTabStatsStrip(
     ) {
         metrics.forEach { (label, value, accent) ->
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.weight(1f)
             ) {
@@ -1825,7 +1825,7 @@ private fun AdminTabSkeleton(selectedTab: String) {
             "Users" -> {
                 ShimmerBox(modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)))
                 repeat(4) {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(16.dp)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface), shape = RoundedCornerShape(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(14.dp)) {
                             ShimmerBox(modifier = Modifier.size(40.dp).clip(CircleShape))
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
@@ -1840,7 +1840,7 @@ private fun AdminTabSkeleton(selectedTab: String) {
             "Listings", "Orders", "Ads" -> {
                 ShimmerBox(modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)))
                 repeat(4) {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(16.dp)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface), shape = RoundedCornerShape(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(14.dp)) {
                             ShimmerBox(modifier = Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)))
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
@@ -1855,7 +1855,7 @@ private fun AdminTabSkeleton(selectedTab: String) {
             "KYC", "Withdrawals", "Refunds", "Deletions" -> {
                 ShimmerBox(modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)))
                 repeat(3) {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(16.dp)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface), shape = RoundedCornerShape(16.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(14.dp)) {
                             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
@@ -1875,7 +1875,7 @@ private fun AdminTabSkeleton(selectedTab: String) {
             else -> {
                 ShimmerBox(modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)))
                 repeat(4) {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(16.dp)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface), shape = RoundedCornerShape(16.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(14.dp)) {
                             ShimmerBox(modifier = Modifier.fillMaxWidth(0.55f).height(16.dp))
                             ShimmerBox(modifier = Modifier.fillMaxWidth(0.9f).height(12.dp))
@@ -1906,7 +1906,7 @@ private fun AdminMetricRow(
     onClick: (() -> Unit)? = null
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -1953,7 +1953,7 @@ private fun AdminCard(
     actions: @Composable () -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -2036,7 +2036,7 @@ fun StaticInfoScreen(
         ) {
             items(sections) { (heading, body) ->
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {

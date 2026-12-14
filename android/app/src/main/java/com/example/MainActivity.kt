@@ -8,9 +8,13 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.components.KartSplashOverlay
 import com.example.ui.navigation.KartAppRoot
 import com.example.ui.theme.KartTheme
+import com.example.ui.theme.ThemePreference
 import com.example.ui.viewmodel.KartViewModelFactory
 import com.example.ui.viewmodel.SessionViewModel
 
@@ -56,29 +61,46 @@ class MainActivity : ComponentActivity() {
                 factory = KartViewModelFactory(repository)
             )
             val themePreference by sessionViewModel.themePreference.collectAsStateWithLifecycle()
+            val isDarkTheme = when (themePreference) {
+                ThemePreference.SYSTEM -> isSystemInDarkTheme()
+                ThemePreference.LIGHT -> false
+                ThemePreference.DARK -> true
+            }
 
             LaunchedEffect(showSplash) {
                 applySplashSystemBars(immersive = showSplash)
             }
 
-            KartTheme(themePreference = themePreference) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    KartAppRoot(
-                        repository = repository,
-                        sessionViewModel = sessionViewModel,
-                        deepLinkUri = pendingDeepLink,
-                        onDeepLinkConsumed = {
-                            pendingDeepLink = null
-                            intent?.data = null
-                            intent?.removeExtra("deep_link")
-                            intent?.removeExtra("link")
-                        }
-                    )
+            SideEffect {
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.isAppearanceLightStatusBars = !isDarkTheme
+                controller.isAppearanceLightNavigationBars = !isDarkTheme
+            }
 
-                    if (showSplash) {
-                        KartSplashOverlay(
-                            onFinished = { showSplash = false }
+            KartTheme(themePreference = themePreference) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onBackground
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        KartAppRoot(
+                            repository = repository,
+                            sessionViewModel = sessionViewModel,
+                            deepLinkUri = pendingDeepLink,
+                            onDeepLinkConsumed = {
+                                pendingDeepLink = null
+                                intent?.data = null
+                                intent?.removeExtra("deep_link")
+                                intent?.removeExtra("link")
+                            }
                         )
+
+                        if (showSplash) {
+                            KartSplashOverlay(
+                                onFinished = { showSplash = false }
+                            )
+                        }
                     }
                 }
             }

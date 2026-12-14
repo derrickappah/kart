@@ -105,7 +105,7 @@ fun DeliveryVerificationDialog(
                 }
                 if (!errorMessage.isNullOrBlank()) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = KartDangerContainer),
+                        colors = CardDefaults.cardColors(containerColor = KartThemeTokens.colors.dangerContainer),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -118,7 +118,7 @@ fun DeliveryVerificationDialog(
                     }
                 } else if (!statusMessage.isNullOrBlank()) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = KartSuccessContainer),
+                        colors = CardDefaults.cardColors(containerColor = KartThemeTokens.colors.successContainer),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {

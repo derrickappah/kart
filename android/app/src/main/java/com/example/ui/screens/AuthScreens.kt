@@ -1148,7 +1148,7 @@ private fun AuthOrDivider() {
 private fun AuthBanner(text: String, isError: Boolean) {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = if (isError) KartDangerContainer else KartSuccessContainer
+            containerColor = if (isError) KartThemeTokens.colors.dangerContainer else KartThemeTokens.colors.successContainer
         ),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()

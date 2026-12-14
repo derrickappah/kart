@@ -845,8 +845,8 @@ private fun AdminUserDetailContent(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (user.isAdmin == true) StatusPill("Admin", KartPrimary.copy(alpha = 0.14f), KartPrimary)
-                if (user.isVerified == true) StatusPill("Verified", KartSuccessContainer, KartSuccess)
-                if (user.banned == true) StatusPill("Suspended", KartDangerContainer, KartDanger)
+                if (user.isVerified == true) StatusPill("Verified", KartThemeTokens.colors.successContainer, KartSuccess)
+                if (user.banned == true) StatusPill("Suspended", KartThemeTokens.colors.dangerContainer, KartDanger)
             }
         }
     }
@@ -941,11 +941,11 @@ private fun AdminListingDetailContent(
         )
         StatusPill(
             text = product.status ?: "Active",
-            containerColor = if (product.isActiveListing) KartSuccessContainer else KartDangerContainer,
+            containerColor = if (product.isActiveListing) KartThemeTokens.colors.successContainer else KartThemeTokens.colors.dangerContainer,
             contentColor = if (product.isActiveListing) KartSuccess else KartDanger
         )
         if (product.isBoosted == true) StatusPill("Boosted", KartPrimary.copy(alpha = 0.14f), KartPrimary)
-        if (product.isFeatured == true) StatusPill("Featured", KartWarningContainer, KartWarning)
+        if (product.isFeatured == true) StatusPill("Featured", KartThemeTokens.colors.warningContainer, KartWarning)
     }
 
     if (images.isNotEmpty()) {
@@ -1039,7 +1039,7 @@ private fun AdminOrderDetailContent(
             Text(order.product?.title ?: "Order #${order.id.take(8)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             StatusPill(
                 text = order.status ?: "Pending",
-                containerColor = if (isRefunded) KartDangerContainer else KartPrimary.copy(alpha = 0.14f),
+                containerColor = if (isRefunded) KartThemeTokens.colors.dangerContainer else KartPrimary.copy(alpha = 0.14f),
                 contentColor = if (isRefunded) KartDanger else KartPrimary
             )
         }
@@ -1702,7 +1702,7 @@ private fun AdminDetailSection(
     content: @Composable () -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1777,7 +1777,7 @@ private fun AdminClickablePersonRow(
     onClick: () -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier
             .fillMaxWidth()

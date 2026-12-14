@@ -2,6 +2,7 @@ package com.example.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -41,7 +42,11 @@ data class KartExtendedColors(
     val conditionTagText: Color,
     val success: Color,
     val warning: Color,
-    val danger: Color
+    val danger: Color,
+    val dangerContainer: Color,
+    val successContainer: Color,
+    val warningContainer: Color,
+    val infoContainer: Color
 )
 
 private val LightExtendedColors = KartExtendedColors(
@@ -71,7 +76,11 @@ private val LightExtendedColors = KartExtendedColors(
     conditionTagText = Color(0xFF374151),
     success = KartSuccess,
     warning = KartWarning,
-    danger = KartDanger
+    danger = KartDanger,
+    dangerContainer = KartDangerContainer,
+    successContainer = KartSuccessContainer,
+    warningContainer = KartWarningContainer,
+    infoContainer = KartInfoContainer
 )
 
 private val DarkExtendedColors = KartExtendedColors(
@@ -101,7 +110,11 @@ private val DarkExtendedColors = KartExtendedColors(
     conditionTagText = Color(0xFFE5E7EB),
     success = KartSuccess,
     warning = KartWarning,
-    danger = KartDanger
+    danger = KartDanger,
+    dangerContainer = Color(0xFF3B1A1D),
+    successContainer = Color(0xFF132F25),
+    warningContainer = Color(0xFF362A12),
+    infoContainer = Color(0xFF122C3A)
 )
 
 val LocalKartColors = staticCompositionLocalOf { LightExtendedColors }
@@ -180,7 +193,10 @@ fun KartTheme(
     val colorScheme = if (darkTheme) KartDarkColorScheme else KartLightColorScheme
     val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
 
-    CompositionLocalProvider(LocalKartColors provides extendedColors) {
+    CompositionLocalProvider(
+        LocalKartColors provides extendedColors,
+        LocalContentColor provides colorScheme.onBackground
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = KartTypography,

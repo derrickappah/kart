@@ -270,7 +270,10 @@ private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
             fontWeight = FontWeight.Bold
         )
         Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ),
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -298,7 +301,7 @@ private fun SettingsRow(
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = tokens.textPrimary)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
         }
         Icon(KartLucideIcons.ChevronRight, contentDescription = null, tint = tokens.textMuted, modifier = Modifier.size(20.dp))
@@ -369,7 +372,7 @@ fun SettingsDetailScreen(
                     if (isAlreadyVerified) {
                         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -482,7 +485,7 @@ fun SettingsDetailScreen(
                     if (isAlreadyVerified) {
                         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -675,7 +678,7 @@ fun SettingsDetailScreen(
                             ShimmerBox(modifier = Modifier.fillMaxWidth().height(52.dp))
                         } else if (pinStatusError != null) {
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = KartDangerContainer),
+                                colors = CardDefaults.cardColors(containerColor = KartThemeTokens.colors.dangerContainer),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -820,13 +823,13 @@ fun SettingsDetailScreen(
                 }
                 "security" -> item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(16.dp)) {
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface), shape = RoundedCornerShape(16.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(16.dp)) {
                                 Text("Active Session", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Text("Kart Android Native App • Authenticated via Supabase JWT", style = MaterialTheme.typography.bodySmall, color = KartThemeTokens.colors.textSecondary)
                             }
                         }
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(16.dp)) {
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface), shape = RoundedCornerShape(16.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(16.dp)) {
                                 Text("Email & Phone 2-Step Protection", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Text(
@@ -884,7 +887,7 @@ fun SettingsDetailScreen(
                             else -> {
                                 blockedUsers.forEach { user ->
                                     Card(
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                                         shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -1025,7 +1028,7 @@ fun SettingsDetailScreen(
                         )
                         if (deletionSubmitted) {
                             Card(
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -1203,7 +1206,7 @@ fun IdentityVerificationScreen(
             if (isRejected) {
                 item {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = KartDangerContainer),
+                        colors = CardDefaults.cardColors(containerColor = KartThemeTokens.colors.dangerContainer),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1442,7 +1445,7 @@ fun IdentityVerificationScreen(
                 else -> item {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("Step 3: Review & Submit", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(16.dp)) {
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface), shape = RoundedCornerShape(16.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(KartLucideIcons.CheckCircle, contentDescription = null, tint = KartSuccess)
