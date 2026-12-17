@@ -108,25 +108,69 @@ export default function EmailVerificationPage() {
         }
     };
 
-    const handleChange = (index, value) => {
-        if (value.length > 1) value = value.slice(-1);
-        if (!/^\d*$/.test(value)) return;
+    const applyOtpDigits = (rawValue, startIndex = 0) => {
+        const digits = String(rawValue || '').replace(/\D/g, '').slice(0, 5);
+        if (!digits) return;
 
         const newOtp = [...otp];
-        newOtp[index] = value;
-        setOtp(newOtp);
-
-        // Auto-focus next input
-        if (value && index < 4) {
-            const nextInput = document.getElementById(`otp-${index + 1}`);
-            nextInput?.focus();
+        if (digits.length >= 5) {
+            for (let i = 0; i < 5; i++) {
+                newOtp[i] = digits[i] || '';
+            }
+            setOtp(newOtp);
+            setError(null);
+            document.getElementById('otp-4')?.focus();
+            return;
         }
+
+        let cursor = startIndex;
+        for (const ch of digits) {
+            if (cursor < 5) {
+                newOtp[cursor] = ch;
+                cursor++;
+            }
+        }
+        setOtp(newOtp);
+        setError(null);
+        const nextFocus = Math.min(cursor, 4);
+        document.getElementById(`otp-${nextFocus}`)?.focus();
+    };
+
+    const handleChange = (index, value) => {
+        const cleaned = value.replace(/\D/g, '');
+        if (cleaned.length > 1) {
+            applyOtpDigits(cleaned, cleaned.length >= 5 ? 0 : index);
+            return;
+        }
+
+        const newOtp = [...otp];
+        newOtp[index] = cleaned;
+        setOtp(newOtp);
+        setError(null);
+
+        if (cleaned && index < 4) {
+            document.getElementById(`otp-${index + 1}`)?.focus();
+        }
+    };
+
+    const handlePaste = (index, e) => {
+        e.preventDefault();
+        const pasted = e.clipboardData?.getData('text') || '';
+        const digits = pasted.replace(/\D/g, '');
+        if (!digits) return;
+        applyOtpDigits(digits, digits.length >= 5 ? 0 : index);
     };
 
     const handleKeyDown = (index, e) => {
         if (e.key === 'Backspace' && !otp[index] && index > 0) {
             const prevInput = document.getElementById(`otp-${index - 1}`);
             prevInput?.focus();
+        } else if (e.key === 'ArrowLeft' && index > 0) {
+            document.getElementById(`otp-${index - 1}`)?.focus();
+        } else if (e.key === 'ArrowRight' && index < 4) {
+            document.getElementById(`otp-${index + 1}`)?.focus();
+        } else if (e.key === 'Enter' && otp.every(Boolean)) {
+            handleVerify();
         }
     };
 
@@ -184,21 +228,38 @@ export default function EmailVerificationPage() {
                         </div>
                     </div>
 
-                    {/* OTP Inputs */}
-                    <div className="flex justify-center gap-3 mb-7">
-                        {otp.map((digit, index) => (
-                            <input
-                                key={index}
-                                id={`otp-${index}`}
-                                type="text"
-                                inputMode="numeric"
-                                value={digit}
-                                onChange={(e) => handleChange(index, e.target.value)}
-                                onKeyDown={(e) => handleKeyDown(index, e)}
-                                className="size-14 text-center text-3xl font-black bg-white dark:bg-[#1e292b] border-2 border-gray-100 dark:border-transparent focus:border-primary focus:ring-4 focus:ring-primary/10 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.03)] outline-none transition-all dark:text-white"
-                                placeholder=""
-                            />
-                        ))}
+                    {/* Redesigned OTP Inputs */}
+                    <div className="mb-7">
+                        <div className="grid grid-cols-5 gap-2.5 sm:gap-3 max-w-[340px] mx-auto">
+                            {otp.map((digit, index) => (
+                                <input
+                                    key={index}
+                                    id={`otp-${index}`}
+                                    type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                                    maxLength={5}
+                                    value={digit}
+                                    onChange={(e) => handleChange(index, e.target.value)}
+                                    onPaste={(e) => handlePaste(index, e)}
+                                    onKeyDown={(e) => handleKeyDown(index, e)}
+                                    onFocus={(e) => e.target.select()}
+                                    aria-label={`Verification digit ${index + 1}`}
+                                    className={`aspect-square w-full text-center text-2xl sm:text-3xl font-black tabular-nums rounded-2xl border-2 outline-none transition-all duration-200 ${
+                                        error
+                                            ? 'border-red-400 bg-red-50/40 dark:bg-red-950/20 text-red-600 dark:text-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-500/15'
+                                            : digit
+                                            ? 'border-primary bg-primary/[0.06] dark:bg-primary/10 text-gray-900 dark:text-white shadow-sm shadow-primary/10 focus:ring-4 focus:ring-primary/15'
+                                            : 'border-gray-200 dark:border-gray-700/80 bg-gray-50/80 dark:bg-[#1b2226] text-gray-900 dark:text-white hover:border-gray-300 dark:hover:border-gray-600 focus:border-primary focus:bg-white dark:focus:bg-[#1e292b] focus:ring-4 focus:ring-primary/15'
+                                    }`}
+                                    placeholder="•"
+                                />
+                            ))}
+                        </div>
+                        <p className="mt-3 text-xs font-medium text-gray-400 dark:text-gray-500">
+                            Tip: You can paste the 5-digit code directly
+                        </p>
                     </div>
 
                     {error && (
