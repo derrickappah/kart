@@ -138,7 +138,7 @@ export default function IDReviewPage() {
 
                     {/* Centered Oval Selfie */}
                     <div className="mt-10 flex flex-col items-center kyc-enter kyc-d1">
-                        <div className="relative w-56 sm:w-60 aspect-[1/1.25] rounded-[50%] overflow-hidden bg-[#eef1f3] dark:bg-[#262b34] ring-2 ring-primary/35 ring-offset-4 ring-offset-white dark:ring-offset-[#16181c] shadow-sm">
+                        <div className="relative w-64 sm:w-72 aspect-[1/1.25] rounded-[50%] overflow-hidden bg-[#eef1f3] dark:bg-[#262b34] ring-2 ring-primary/35 ring-offset-4 ring-offset-white dark:ring-offset-[#16181c] shadow-sm">
                             {capturedFaceImage ? (
                                 <img
                                     src={capturedFaceImage}
