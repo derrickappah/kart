@@ -120,162 +120,145 @@ export default function IDReviewPage() {
     };
 
     return (
-        <div className="min-h-dvh bg-[#f7f8f9] dark:bg-[#16181c] text-[#111617] dark:text-[#f2f4f5] font-display antialiased flex flex-col">
-            {/* Minimal Top Bar */}
-            <header className="w-full max-w-2xl mx-auto px-5 pt-5 pb-2 flex items-center justify-between">
-                <button
-                    type="button"
-                    onClick={() => router.push('/dashboard/settings/verify/face-capture')}
-                    disabled={isSubmitting}
-                    className="kyc-press inline-flex items-center gap-1.5 text-sm font-semibold text-[#55646b] dark:text-[#9aa5ab] disabled:opacity-40"
-                >
-                    <DynamicLucideIcon name="arrow_back" className="text-base" />
-                    <span>Retake selfie</span>
-                </button>
-                <span className="text-xs font-semibold tabular-nums text-[#6d7c83] dark:text-[#869197]">
-                    Step 3 of 3
-                </span>
-            </header>
+        <div className="min-h-[calc(100dvh-64px)] bg-[#f7f8f9] dark:bg-[#16181c] text-[#111617] dark:text-[#f2f4f5] font-display antialiased flex items-center justify-center px-4 py-6 sm:py-8">
+            <form
+                onSubmit={handleSubmit}
+                className="w-full max-w-lg bg-white dark:bg-[#1d2026] border border-[#e6eaec] dark:border-[#2a2f38] rounded-3xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(16,24,25,0.04),0_12px_32px_-16px_rgba(16,24,25,0.08)] dark:shadow-none"
+            >
+                {/* Header */}
+                <div className="kyc-enter kyc-d0">
+                    <h1 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#101819] dark:text-white leading-tight">
+                        Verify with your Ghana Card
+                    </h1>
+                    <p className="mt-1.5 text-sm text-[#5c6c73] dark:text-[#98a3a9] leading-relaxed">
+                        Enter your card number to match your live selfie with NIA.
+                    </p>
+                </div>
 
-            <main className="flex-1 w-full max-w-2xl mx-auto px-5 pt-4 pb-10 flex flex-col justify-center">
-                <form
-                    onSubmit={handleSubmit}
-                    className="w-full bg-white dark:bg-[#1d2026] border border-[#e6eaec] dark:border-[#2a2f38] rounded-3xl p-6 sm:p-8 shadow-[0_1px_2px_rgba(16,24,25,0.04),0_12px_32px_-16px_rgba(16,24,25,0.08)] dark:shadow-none"
-                >
-                    {/* Header */}
-                    <div className="kyc-enter kyc-d0">
-                        <h1 className="text-2xl sm:text-[28px] font-bold tracking-[-0.02em] text-[#101819] dark:text-white leading-tight">
-                            Verify with your Ghana Card
-                        </h1>
-                        <p className="mt-2 text-sm text-[#5c6c73] dark:text-[#98a3a9] leading-relaxed">
-                            Enter your card number to match your live selfie against the National Identification Authority.
-                        </p>
-                    </div>
-
-                    {/* Core Content: Selfie + PIN */}
-                    <div className="mt-7 grid grid-cols-1 sm:grid-cols-[148px_1fr] gap-6 items-start kyc-enter kyc-d1">
-                        {/* Selfie Frame */}
-                        <div className="flex sm:flex-col items-center sm:items-stretch gap-4 sm:gap-2.5">
-                            <div className="relative w-24 h-28 sm:w-full sm:h-[184px] rounded-2xl overflow-hidden bg-[#eef1f3] dark:bg-[#262b34] border border-[#e2e7ea] dark:border-[#323844] shrink-0">
-                                {capturedFaceImage ? (
-                                    <img
-                                        src={capturedFaceImage}
-                                        alt="Your live selfie"
-                                        className="w-full h-full object-cover"
-                                    />
-                                ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-[#94a3a9]">
-                                        <DynamicLucideIcon name="person" className="text-2xl" />
-                                    </div>
-                                )}
-                                {isSubmitting && (
-                                    <div
-                                        aria-hidden="true"
-                                        className="kyc-scan-veil absolute inset-0 bg-[#101819]/35 flex items-center justify-center"
-                                    >
-                                        <div className="size-6 border-2 border-white/35 border-t-white rounded-full animate-spin" />
-                                    </div>
-                                )}
-                            </div>
-                            <div className="sm:text-center">
-                                <p className="text-xs font-semibold text-[#101819] dark:text-white">Live selfie</p>
-                                <button
-                                    type="button"
-                                    onClick={() => router.push('/dashboard/settings/verify/face-capture')}
-                                    disabled={isSubmitting}
-                                    className="kyc-link mt-0.5 text-xs font-semibold text-primary disabled:opacity-40"
-                                >
-                                    Retake photo
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Ghana Card Number Field */}
-                        <div className="flex flex-col">
-                            <div className="flex items-baseline justify-between mb-2">
-                                <label
-                                    htmlFor="ghana-card-pin"
-                                    className="text-xs font-semibold text-[#3f4d54] dark:text-[#b8c2c8]"
-                                >
-                                    Ghana Card number
-                                </label>
-                                {isPinValid && (
-                                    <span className="kyc-badge-in inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                                        <DynamicLucideIcon name="check_circle" className="text-sm" />
-                                        Valid format
-                                    </span>
-                                )}
-                            </div>
-
-                            <input
-                                id="ghana-card-pin"
-                                type="text"
-                                name="pinNumber"
-                                inputMode="text"
-                                value={pinNumber}
-                                onChange={handlePinChange}
-                                disabled={isSubmitting}
-                                placeholder="GHA-123456789-0"
-                                autoComplete="off"
-                                autoFocus
-                                aria-invalid={Boolean(error && !isPinValid)}
-                                className={`kyc-input w-full h-14 px-4 rounded-2xl font-mono tabular-nums text-lg sm:text-xl font-bold tracking-[0.06em] border-2 outline-none ${
-                                    error && !isPinValid
-                                        ? 'border-red-400 dark:border-red-500/70 bg-red-50/40 dark:bg-red-950/20 text-[#101819] dark:text-white'
-                                        : isPinValid
-                                        ? 'border-primary bg-white dark:bg-[#16191f] text-[#101819] dark:text-white'
-                                        : 'border-[#dde3e6] dark:border-[#323844] bg-[#f9fafb] dark:bg-[#16191f] text-[#101819] dark:text-white focus:border-primary focus:bg-white dark:focus:bg-[#16191f]'
-                                } placeholder:text-[#a4b0b6] dark:placeholder:text-[#556068] placeholder:font-normal disabled:opacity-60`}
-                            />
-
-                            <p className="mt-2.5 text-xs text-[#64747b] dark:text-[#8c979e] leading-relaxed">
-                                Type the 10 digits on the front of your card — we&apos;ll add <span className="font-mono font-semibold text-[#3f4d54] dark:text-[#c7d0d5]">GHA-</span> automatically.
-                            </p>
-
-                            {/* Inline Error */}
-                            {error && (
+                {/* Core Content: Selfie + PIN */}
+                <div className="mt-5 flex flex-col gap-5 kyc-enter kyc-d1">
+                    {/* Compact Selfie Strip */}
+                    <div className="flex items-center gap-3.5 p-2.5 rounded-2xl bg-[#f7f8f9] dark:bg-[#16191f] border border-[#e6eaec] dark:border-[#2a2f38]">
+                        <div className="relative size-16 rounded-xl overflow-hidden bg-[#eef1f3] dark:bg-[#262b34] shrink-0">
+                            {capturedFaceImage ? (
+                                <img
+                                    src={capturedFaceImage}
+                                    alt="Your live selfie"
+                                    className="w-full h-full object-cover"
+                                />
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center text-[#94a3a9]">
+                                    <DynamicLucideIcon name="person" className="text-xl" />
+                                </div>
+                            )}
+                            {isSubmitting && (
                                 <div
-                                    role="alert"
-                                    className="kyc-alert-in mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50/80 dark:bg-red-950/30 px-3.5 py-3 text-xs font-medium text-red-700 dark:text-red-300 leading-relaxed"
+                                    aria-hidden="true"
+                                    className="kyc-scan-veil absolute inset-0 bg-[#101819]/40 flex items-center justify-center"
                                 >
-                                    <DynamicLucideIcon name="error" className="text-base text-red-500 shrink-0 mt-0.5" />
-                                    <span>{error}</span>
+                                    <div className="size-5 border-2 border-white/35 border-t-white rounded-full animate-spin" />
                                 </div>
                             )}
                         </div>
-                    </div>
-
-                    {/* Primary Action */}
-                    <div className="mt-8 pt-6 border-t border-[#edf0f2] dark:border-[#282d36] kyc-enter kyc-d2">
+                        <div className="flex-1 min-w-0">
+                            <p className="text-sm font-semibold text-[#101819] dark:text-white">Live selfie ready</p>
+                            <p className="text-xs text-[#64747b] dark:text-[#8c979e]">Used only for live NIA match</p>
+                        </div>
                         <button
-                            type="submit"
-                            disabled={isSubmitting || !isPinValid}
-                            className={`kyc-btn kyc-press w-full h-14 rounded-2xl font-bold text-base flex items-center justify-center gap-2.5 ${
-                                isSubmitting || !isPinValid
-                                    ? 'bg-[#e6eaec] dark:bg-[#2a2f38] text-[#8a979e] dark:text-[#66717a] cursor-not-allowed'
-                                    : 'bg-primary text-white shadow-[0_8px_20px_-8px_rgba(29,173,221,0.55)]'
-                            }`}
+                            type="button"
+                            onClick={() => router.push('/dashboard/settings/verify/face-capture')}
+                            disabled={isSubmitting}
+                            className="kyc-link px-3 py-1.5 rounded-xl text-xs font-semibold text-primary bg-primary/10 shrink-0 disabled:opacity-40"
                         >
-                            {isSubmitting ? (
-                                <>
-                                    <span className="size-4 border-2 border-white/35 border-t-white rounded-full animate-spin" />
-                                    <span>Checking with NIA...</span>
-                                </>
-                            ) : (
-                                <>
-                                    <span>Verify Ghana Card</span>
-                                    <DynamicLucideIcon name="arrow_forward" className="text-lg" />
-                                </>
-                            )}
+                            Retake
                         </button>
-
-                        <p className="mt-3.5 text-center text-xs text-[#6d7c83] dark:text-[#869197] flex items-center justify-center gap-1.5">
-                            <DynamicLucideIcon name="lock" className="text-sm text-[#7f8f96]" />
-                            <span>Matched live against NIA. Your selfie is never stored.</span>
-                        </p>
                     </div>
-                </form>
-            </main>
+
+                    {/* Ghana Card Number Field */}
+                    <div className="flex flex-col">
+                        <div className="flex items-baseline justify-between mb-1.5">
+                            <label
+                                htmlFor="ghana-card-pin"
+                                className="text-xs font-semibold text-[#3f4d54] dark:text-[#b8c2c8]"
+                            >
+                                Ghana Card number
+                            </label>
+                            {isPinValid && (
+                                <span className="kyc-badge-in inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                    <DynamicLucideIcon name="check_circle" className="text-sm" />
+                                    Valid format
+                                </span>
+                            )}
+                        </div>
+
+                        <input
+                            id="ghana-card-pin"
+                            type="text"
+                            name="pinNumber"
+                            inputMode="text"
+                            value={pinNumber}
+                            onChange={handlePinChange}
+                            disabled={isSubmitting}
+                            placeholder="GHA-123456789-0"
+                            autoComplete="off"
+                            autoFocus
+                            aria-invalid={Boolean(error && !isPinValid)}
+                            className={`kyc-input w-full h-13 px-4 rounded-2xl font-mono tabular-nums text-lg font-bold tracking-[0.06em] border-2 outline-none ${
+                                error && !isPinValid
+                                    ? 'border-red-400 dark:border-red-500/70 bg-red-50/40 dark:bg-red-950/20 text-[#101819] dark:text-white'
+                                    : isPinValid
+                                    ? 'border-primary bg-white dark:bg-[#16191f] text-[#101819] dark:text-white'
+                                    : 'border-[#dde3e6] dark:border-[#323844] bg-[#f9fafb] dark:bg-[#16191f] text-[#101819] dark:text-white focus:border-primary focus:bg-white dark:focus:bg-[#16191f]'
+                            } placeholder:text-[#a4b0b6] dark:placeholder:text-[#556068] placeholder:font-normal disabled:opacity-60`}
+                        />
+
+                        <p className="mt-2 text-xs text-[#64747b] dark:text-[#8c979e]">
+                            Type the 10 digits on your card — <span className="font-mono font-semibold text-[#3f4d54] dark:text-[#c7d0d5]">GHA-</span> is added automatically.
+                        </p>
+
+                        {/* Inline Error */}
+                        {error && (
+                            <div
+                                role="alert"
+                                className="kyc-alert-in mt-3.5 flex items-start gap-2.5 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50/80 dark:bg-red-950/30 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:text-red-300 leading-relaxed"
+                            >
+                                <DynamicLucideIcon name="error" className="text-base text-red-500 shrink-0 mt-0.5" />
+                                <span>{error}</span>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Primary Action */}
+                <div className="mt-6 kyc-enter kyc-d2">
+                    <button
+                        type="submit"
+                        disabled={isSubmitting || !isPinValid}
+                        className={`kyc-btn kyc-press w-full h-13 rounded-2xl font-bold text-base flex items-center justify-center gap-2 ${
+                            isSubmitting || !isPinValid
+                                ? 'bg-[#e6eaec] dark:bg-[#2a2f38] text-[#8a979e] dark:text-[#66717a] cursor-not-allowed'
+                                : 'bg-primary text-white shadow-[0_8px_20px_-8px_rgba(29,173,221,0.55)]'
+                        }`}
+                    >
+                        {isSubmitting ? (
+                            <>
+                                <span className="size-4 border-2 border-white/35 border-t-white rounded-full animate-spin" />
+                                <span>Checking with NIA...</span>
+                            </>
+                        ) : (
+                            <>
+                                <span>Verify Ghana Card</span>
+                                <DynamicLucideIcon name="arrow_forward" className="text-lg" />
+                            </>
+                        )}
+                    </button>
+
+                    <p className="mt-3 text-center text-xs text-[#6d7c83] dark:text-[#869197] flex items-center justify-center gap-1.5">
+                        <DynamicLucideIcon name="lock" className="text-sm text-[#7f8f96]" />
+                        <span>Matched live against NIA. Your selfie is never stored.</span>
+                    </p>
+                </div>
+            </form>
 
             <style jsx>{`
                 .kyc-enter {
