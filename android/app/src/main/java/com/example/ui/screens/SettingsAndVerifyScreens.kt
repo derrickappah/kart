@@ -67,6 +67,7 @@ import com.example.data.repository.KartRepository
 import com.example.domain.model.EmptyStateAsset
 import com.example.domain.model.KartFormatters
 import com.example.domain.model.KartGhanaCampuses
+import androidx.compose.foundation.layout.navigationBarsPadding
 import com.example.domain.model.Profile
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.KartChip
@@ -105,8 +106,11 @@ fun SettingsHubScreen(
         KartSubScreenTopBar(title = "Settings", onBack = onBack)
 
         LazyColumn(
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
         ) {
             item {
                 SettingsGroup("Account & Verification") {
@@ -130,7 +134,7 @@ fun SettingsHubScreen(
                             !profile?.email.isNullOrBlank() -> "${profile?.email} • Pending verification"
                             else -> "Verify your student email"
                         },
-                        tint = if (profile?.emailVerified == true) KartSuccess else KartPrimary,
+                        tint = if (profile?.emailVerified == true) KartSuccess else tokens.textPrimary,
                         onClick = { onNavigateSection("email") }
                     )
                     SettingsRow(
@@ -142,7 +146,7 @@ fun SettingsHubScreen(
                             !profile?.phone.isNullOrBlank() -> "${profile?.phone} • Pending verification"
                             else -> "Add & verify Ghana mobile number"
                         },
-                        tint = if (profile?.phoneVerified == true) KartSuccess else KartPrimary,
+                        tint = if (profile?.phoneVerified == true) KartSuccess else tokens.textPrimary,
                         onClick = { onNavigateSection("phone") }
                     )
                     SettingsRow(
@@ -241,20 +245,36 @@ fun SettingsHubScreen(
             }
 
             item {
-                KartOutlineButton(
-                    text = "Sign Out",
-                    borderColor = KartDanger,
-                    contentColor = KartDanger,
-                    onClick = onSignOut,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Kart for Android • v1.0 (kart.cx)",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = tokens.textMuted,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onSignOut)
+                            .padding(vertical = 14.dp, horizontal = 2.dp)
+                    ) {
+                        Icon(
+                            imageVector = KartLucideIcons.LogOut,
+                            contentDescription = null,
+                            tint = tokens.textPrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Text(
+                            text = "Log out",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Normal,
+                            color = tokens.textPrimary
+                        )
+                    }
+                    Text(
+                        text = "Kart for Android • v1.0 (kart.cx)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tokens.textMuted,
+                        modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp)
+                    )
+                }
             }
         }
     }
@@ -262,23 +282,20 @@ fun SettingsHubScreen(
 
 @Composable
 private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val tokens = KartThemeTokens.colors
+    Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            title,
-            style = MaterialTheme.typography.labelLarge,
-            color = KartThemeTokens.colors.textSecondary,
-            fontWeight = FontWeight.Bold
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = tokens.textPrimary,
+            modifier = Modifier.padding(bottom = 8.dp)
         )
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column { content() }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            content()
         }
+        Spacer(Modifier.height(8.dp))
+        HorizontalDivider(color = tokens.cardBorder, thickness = 1.dp)
     }
 }
 
@@ -288,25 +305,39 @@ private fun SettingsRow(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
-    tint: Color = KartPrimary
+    tint: Color = KartThemeTokens.colors.textPrimary
 ) {
     val tokens = KartThemeTokens.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .padding(vertical = 14.dp, horizontal = 2.dp)
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = tokens.textPrimary)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+        Spacer(Modifier.width(16.dp))
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Normal,
+                color = if (tint == KartDanger) KartDanger else tokens.textPrimary
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.textSecondary
+                )
+            }
         }
-        Icon(KartLucideIcons.ChevronRight, contentDescription = null, tint = tokens.textMuted, modifier = Modifier.size(20.dp))
+        Icon(KartLucideIcons.ChevronRight, contentDescription = null, tint = tokens.textMuted, modifier = Modifier.size(18.dp))
     }
-    HorizontalDivider(color = tokens.cardBorder, modifier = Modifier.padding(start = 52.dp))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -1154,11 +1185,14 @@ fun IdentityVerificationScreen(
         }
     }
 
-    val step1Complete = studentIdNum.trim().length >= 4 && campusInput.trim().isNotBlank() && idPhotoUri != null
+    val ghanaCardRegex = remember { Regex("^GHA-\\d{9}-\\d$") }
+    val normalizedPin = studentIdNum.trim().uppercase(java.util.Locale.US)
+    val step1Complete = ghanaCardRegex.matches(normalizedPin)
     val step2Complete = step1Complete && selfieUri != null
     val isRejected = profile?.verificationStatus.equals("Rejected", true)
 
-    val isPending = submitted || profile?.verificationStatus.equals("Pending", true)
+    val isVerifiedNow = submitted || profile?.isVerified == true || profile?.verificationStatus.equals("Approved", true)
+    val isPending = !isVerifiedNow && profile?.verificationStatus.equals("Pending", true)
 
     Box(modifier = Modifier.fillMaxSize()) {
     Column(
@@ -1168,11 +1202,11 @@ fun IdentityVerificationScreen(
     ) {
         KartSubScreenTopBar(title = "Identity Verification", onBack = onBack)
 
-        if (profile?.isVerified == true) {
+        if (isVerifiedNow) {
             EmptyStateView(
                 asset = EmptyStateAsset.VERIFICATION,
                 title = "You're Verified!",
-                subtitle = "Your blue verified badge is active on your profile and listings.",
+                subtitle = "Your Ghana Card has been verified with NIA. Your blue verified badge is active on your profile and listings.",
                 actionLabel = "Done",
                 onActionClick = onBack,
                 modifier = Modifier
@@ -1230,15 +1264,15 @@ fun IdentityVerificationScreen(
 
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("1. Ghana Card", "2. Selfie", "3. Review").forEachIndexed { idx, label ->
+                    listOf("1. Ghana Card", "2. Selfie", "3. Verify").forEachIndexed { idx, label ->
                         KartChip(
                             label = label,
                             selected = step == idx,
                             onClick = {
                                 when (idx) {
                                     0 -> step = 0
-                                    1 -> if (step1Complete) step = 1 else onShowMessage("Enter your Ghana Card number (4+ chars) and attach your Ghana Card photo first.")
-                                    2 -> if (step2Complete) step = 2 else onShowMessage("Complete both Ghana Card and selfie capture before reviewing.")
+                                    1 -> if (step1Complete) step = 1 else onShowMessage("Enter a valid Ghana Card number (GHA-XXXXXXXXX-X) first.")
+                                    2 -> if (step2Complete) step = 2 else onShowMessage("Enter your Ghana Card number and capture a live selfie first.")
                                 }
                             }
                         )
@@ -1249,156 +1283,16 @@ fun IdentityVerificationScreen(
             when (step) {
                 0 -> item {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("Step 1: Upload Ghana Card", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text("Take or select a clear photo of your valid Ghana Card.", style = MaterialTheme.typography.bodyMedium, color = tokens.textSecondary)
-                        KartTextField(studentIdNum, { studentIdNum = it }, "Ghana Card Number (min 4 chars)", placeholder = "e.g. GHA-10948271-0")
-                        val trimmedQuery = campusInput.trim()
-                        val normalizedCustomCampus = trimmedQuery.uppercase(java.util.Locale.US)
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.bringIntoViewRequester(campusBringIntoViewRequester)
-                        ) {
-                            KartTextField(
-                                value = campusInput,
-                                onValueChange = {
-                                    campusInput = it
-                                    showCampusSuggestions = true
-                                },
-                                label = "Campus",
-                                placeholder = "Search or enter your campus...",
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = KartLucideIcons.Search,
-                                        contentDescription = null,
-                                        tint = tokens.textMuted,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                },
-                                trailingIcon = if (campusInput.isNotEmpty()) {
-                                    {
-                                        IconButton(
-                                            onClick = {
-                                                campusInput = ""
-                                                showCampusSuggestions = true
-                                            },
-                                            modifier = Modifier.size(28.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = KartLucideIcons.X,
-                                                contentDescription = "Clear campus",
-                                                tint = tokens.textMuted,
-                                                modifier = Modifier.size(15.dp)
-                                            )
-                                        }
-                                    }
-                                } else null,
-                                modifier = Modifier.onFocusChanged { focusState ->
-                                    if (focusState.isFocused) {
-                                        showCampusSuggestions = true
-                                    }
-                                }
-                            )
-                            if (showCampusSuggestions) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .border(1.dp, tokens.cardBorder, RoundedCornerShape(14.dp))
-                                ) {
-                                    if (matchingCampuses.isNotEmpty()) {
-                                        matchingCampuses.forEachIndexed { idx, match ->
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable {
-                                                        campusInput = match
-                                                        showCampusSuggestions = false
-                                                    }
-                                                    .padding(horizontal = 14.dp, vertical = 12.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = KartLucideIcons.MapPin,
-                                                    contentDescription = null,
-                                                    tint = KartPrimary,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Spacer(Modifier.width(10.dp))
-                                                Text(
-                                                    text = match,
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = tokens.textPrimary,
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                            }
-                                            if (idx < matchingCampuses.lastIndex) {
-                                                HorizontalDivider(color = tokens.cardBorder)
-                                            }
-                                        }
-                                    } else {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable {
-                                                    campusInput = normalizedCustomCampus
-                                                    showCampusSuggestions = false
-                                                }
-                                                .padding(horizontal = 14.dp, vertical = 12.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = KartLucideIcons.Plus,
-                                                contentDescription = null,
-                                                tint = KartPrimary,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Spacer(Modifier.width(10.dp))
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = "No matching campus found",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = tokens.textSecondary
-                                                )
-                                                Text(
-                                                    text = "Use \"$normalizedCustomCampus\"",
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = KartPrimary
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if (idPhotoUri != null) {
-                            AsyncImage(
-                                model = idPhotoUri,
-                                contentDescription = "ID preview",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(16.dp))
-                            )
-                        }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            KartOutlineButton(
-                                text = "Take Photo",
-                                icon = KartLucideIcons.Camera,
-                                onClick = { requestCamera("id") },
-                                modifier = Modifier.weight(1f)
-                            )
-                            KartOutlineButton(
-                                text = "Upload Photo",
-                                icon = KartLucideIcons.Image,
-                                onClick = { idPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
+                        Text("Step 1: Ghana Card Number", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text("Enter your Ghana Card number for instant verification against the National Identification Authority (NIA).", style = MaterialTheme.typography.bodyMedium, color = tokens.textSecondary)
+                        KartTextField(
+                            value = studentIdNum,
+                            onValueChange = { studentIdNum = it.uppercase(java.util.Locale.US).filter { ch -> ch.isLetterOrDigit() || ch == '-' }.take(15) },
+                            label = "Ghana Card Number (GHA-XXXXXXXXX-X)",
+                            placeholder = "e.g. GHA-123456789-0"
+                        )
                         KartPrimaryButton(
-                            text = "Continue to Face Capture",
+                            text = "Continue to Live Selfie",
                             enabled = step1Complete,
                             onClick = { step = 1 },
                             modifier = Modifier.fillMaxWidth()
@@ -1444,120 +1338,56 @@ fun IdentityVerificationScreen(
                 }
                 else -> item {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("Step 3: Review & Submit", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text("Step 3: Instant NIA Verification", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface), shape = RoundedCornerShape(16.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(KartLucideIcons.CheckCircle, contentDescription = null, tint = KartSuccess)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Ghana Card #: ${studentIdNum.trim()}", fontWeight = FontWeight.Bold)
+                                    Text("Ghana Card #: $normalizedPin", fontWeight = FontWeight.Bold)
                                 }
-                                Text("Ghana Card Photo: ${if (idPhotoUri != null) "Attached" else "Missing"}", style = MaterialTheme.typography.bodySmall)
-                                Text("Selfie Capture: ${if (selfieUri != null) "Attached" else "Missing"}", style = MaterialTheme.typography.bodySmall)
-                                if (idPhotoUri != null || selfieUri != null) {
+                                Text("Live Selfie: ${if (selfieUri != null) "Attached" else "Missing"}", style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    "Your selfie is matched directly against NIA and is never stored.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = tokens.textSecondary
+                                )
+                                if (selfieUri != null) {
                                     Spacer(Modifier.height(4.dp))
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        if (idPhotoUri != null) {
-                                            Column(
-                                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Text(
-                                                    text = "Ghana Card",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = tokens.textSecondary
-                                                )
-                                                AsyncImage(
-                                                    model = idPhotoUri,
-                                                    contentDescription = "ID review preview",
-                                                    contentScale = ContentScale.Crop,
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(120.dp)
-                                                        .clip(RoundedCornerShape(12.dp))
-                                                )
-                                            }
-                                        }
-                                        if (selfieUri != null) {
-                                            Column(
-                                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Text(
-                                                    text = "Selfie",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = tokens.textSecondary
-                                                )
-                                                AsyncImage(
-                                                    model = selfieUri,
-                                                    contentDescription = "Selfie review preview",
-                                                    contentScale = ContentScale.Crop,
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(120.dp)
-                                                        .clip(RoundedCornerShape(12.dp))
-                                                )
-                                            }
-                                        }
-                                    }
+                                    AsyncImage(
+                                        model = selfieUri,
+                                        contentDescription = "Selfie review preview",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(160.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                    )
                                 }
                             }
                         }
                         KartPrimaryButton(
-                            text = "Submit Verification",
+                            text = "Verify Ghana Card",
                             loading = submitting,
                             enabled = step2Complete,
                             onClick = {
                                 scope.launch {
                                     submitting = true
-                                    val idUp = repository.uploadImageUri(
-                                        context.contentResolver,
-                                        idPhotoUri!!,
-                                        bucket = "verifications",
-                                        isPrivate = true
-                                    )
-                                    val selfieUp = if (idUp is ApiResult.Success) {
-                                        repository.uploadImageUri(
-                                            context.contentResolver,
-                                            selfieUri!!,
-                                            bucket = "verifications",
-                                            isPrivate = true
-                                        )
-                                    } else {
-                                        ApiResult.Error((idUp as ApiResult.Error).message)
-                                    }
-                                    if (idUp is ApiResult.Success && selfieUp is ApiResult.Success) {
-                                        val trimmedCampus = campusInput.trim()
-                                        val resolvedCampus = availableCampuses.firstOrNull {
-                                            it.equals(trimmedCampus, ignoreCase = true)
-                                        } ?: trimmedCampus.uppercase(java.util.Locale.US)
-                                        when (val res = repository.submitKycVerification(
-                                            idImageUrl = idUp.data,
-                                            selfieImageUrl = selfieUp.data,
-                                            studentIdNumber = studentIdNum.trim(),
-                                            fullName = profile?.resolvedName.orEmpty(),
-                                            campus = resolvedCampus
-                                        )) {
-                                            is ApiResult.Success -> {
-                                                submitting = false
-                                                submitted = true
-                                                sessionViewModel.refreshUserMetadata()
-                                                onShowMessage("Verification submitted!")
-                                            }
-                                            is ApiResult.Error -> {
-                                                submitting = false
-                                                onShowMessage(res.message)
-                                            }
+                                    when (val res = repository.verifyGhanaCardKyc(
+                                        contentResolver = context.contentResolver,
+                                        selfieUri = selfieUri!!,
+                                        pinNumber = normalizedPin
+                                    )) {
+                                        is ApiResult.Success -> {
+                                            submitting = false
+                                            submitted = true
+                                            sessionViewModel.refreshUserMetadata()
+                                            onShowMessage(res.data)
                                         }
-                                    } else {
-                                        submitting = false
-                                        val err = (idUp as? ApiResult.Error)?.message
-                                            ?: (selfieUp as? ApiResult.Error)?.message
-                                            ?: "Could not upload verification photos."
-                                        onShowMessage(err)
+                                        is ApiResult.Error -> {
+                                            submitting = false
+                                            onShowMessage(res.message)
+                                        }
                                     }
                                 }
                             },

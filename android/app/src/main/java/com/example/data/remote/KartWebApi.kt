@@ -161,6 +161,9 @@ interface KartWebApi {
     @POST("api/verification/request")
     suspend fun submitVerificationRequest(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Map<String, Any>>
 
+    @POST("api/verification/kyc")
+    suspend fun verifyGhanaCardKyc(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<Map<String, Any>>
+
     @POST("api/account/request-deletion")
     suspend fun requestAccountDeletion(@Body body: Map<String, String>): Response<Map<String, Any>>
 

@@ -151,7 +151,7 @@ export default function EmailVerificationPage() {
             const data = await response.json();
 
             if (response.ok) {
-                router.push('/dashboard/settings/verify/id-capture');
+                router.push('/dashboard/settings/verify/face-capture');
             } else {
                 setError(data.error || 'Invalid verification code');
             }

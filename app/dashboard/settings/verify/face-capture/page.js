@@ -16,10 +16,11 @@ export default function FaceCapturePage() {
     const [isCapturing, setIsCapturing] = useState(false);
     const [showChecking, setShowChecking] = useState(false);
     const [cameraError, setCameraError] = useState(null);
+    const [uploadError, setUploadError] = useState(null);
     const [facingMode, setFacingMode] = useState('user');
     const [capturedImage, setCapturedImage] = useState(null);
 
-    // Check verification status and ensure ID was captured first
+    // Check verification status and redirect if already verified or pending
     useEffect(() => {
         const checkStatus = async () => {
             const supabase = createClient();
@@ -49,13 +50,6 @@ export default function FaceCapturePage() {
 
             if (isVerified || hasPending) {
                 router.push('/dashboard/settings/verify');
-                return;
-            }
-
-            // Check if ID image exists in session storage
-            const hasIDImage = sessionStorage.getItem('capturedIDImage');
-            if (!hasIDImage) {
-                router.replace('/dashboard/settings/verify/id-capture');
             }
         };
         checkStatus();
@@ -131,18 +125,39 @@ export default function FaceCapturePage() {
     const handleFileUpload = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
+        setUploadError(null);
+
+        if (!/^image\/(png|jpeg|jpg|webp)$/i.test(file.type)) {
+            setUploadError('Please upload a PNG, JPEG, or WEBP image.');
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            setUploadError('Selfie image must be 5MB or smaller.');
+            return;
+        }
 
         const reader = new FileReader();
         reader.onload = (event) => {
             const dataUrl = event.target?.result;
-            if (dataUrl) {
+            if (!dataUrl || typeof dataUrl !== 'string') return;
+
+            const img = new Image();
+            img.onload = () => {
+                if (img.naturalWidth < 640 || img.naturalHeight < 480) {
+                    setUploadError(`Image is ${img.naturalWidth}x${img.naturalHeight}. It must be at least 640x480 pixels.`);
+                    return;
+                }
                 setCapturedImage(dataUrl);
                 sessionStorage.setItem('capturedFaceImage', dataUrl);
                 setShowChecking(true);
                 setTimeout(() => {
                     router.push('/dashboard/settings/verify/review');
-                }, 1500);
-            }
+                }, 800);
+            };
+            img.onerror = () => {
+                setUploadError('Could not read the selected image. Please try another photo.');
+            };
+            img.src = dataUrl;
         };
         reader.readAsDataURL(file);
     };
@@ -161,6 +176,7 @@ export default function FaceCapturePage() {
         }
 
         setIsCapturing(true);
+        setUploadError(null);
 
         // Instant flash effect
         const flashOverlay = document.getElementById('flash-overlay');
@@ -171,47 +187,24 @@ export default function FaceCapturePage() {
             }, 100);
         }
 
-        let sX = 0, sY = 0, sWidth = vWidth, sHeight = vHeight;
-
-        if (viewfinderRef.current && containerRef.current) {
-            const vRect = viewfinderRef.current.getBoundingClientRect();
-            const cRect = containerRef.current.getBoundingClientRect();
-
-            if (cRect.width > 0 && cRect.height > 0 && vRect.width > 0 && vRect.height > 0) {
-                const scale = Math.max(cRect.width / vWidth, cRect.height / vHeight);
-                const displayedVideoWidth = vWidth * scale;
-                const displayedVideoHeight = vHeight * scale;
-
-                const videoOffsetX = (displayedVideoWidth - cRect.width) / 2;
-                const videoOffsetY = (displayedVideoHeight - cRect.height) / 2;
-
-                const vRelX = vRect.left - cRect.left;
-                const vRelY = vRect.top - cRect.top;
-
-                const videoDisplayX = vRelX + videoOffsetX;
-                const videoDisplayY = vRelY + videoOffsetY;
-
-                sX = Math.max(0, videoDisplayX / scale);
-                sY = Math.max(0, videoDisplayY / scale);
-                sWidth = Math.min(vWidth - sX, vRect.width / scale);
-                sHeight = Math.min(vHeight - sY, vRect.height / scale);
-
-                if (facingMode === 'user') {
-                    sX = Math.max(0, vWidth - (sX + sWidth));
-                }
-            }
+        // Capture full camera frame so resolution meets Moolre's >= 640x480 requirement
+        let outWidth = vWidth;
+        let outHeight = vHeight;
+        if (outWidth < 640 || outHeight < 480) {
+            const scale = Math.max(640 / outWidth, 480 / outHeight);
+            outWidth = Math.ceil(outWidth * scale);
+            outHeight = Math.ceil(outHeight * scale);
+        }
+        // Cap max dimension to keep payload well under 5MB and 13MP
+        const maxDim = 1600;
+        if (outWidth > maxDim || outHeight > maxDim) {
+            const scale = Math.min(maxDim / outWidth, maxDim / outHeight);
+            outWidth = Math.floor(outWidth * scale);
+            outHeight = Math.floor(outHeight * scale);
         }
 
-        // Safety fallback if calculation results in 0
-        if (!sWidth || !sHeight || sWidth <= 0 || sHeight <= 0) {
-            sX = 0;
-            sY = 0;
-            sWidth = vWidth;
-            sHeight = vHeight;
-        }
-
-        canvas.width = sWidth;
-        canvas.height = sHeight;
+        canvas.width = outWidth;
+        canvas.height = outHeight;
         const context = canvas.getContext('2d');
 
         if (facingMode === 'user') {
@@ -219,8 +212,8 @@ export default function FaceCapturePage() {
             context.scale(-1, 1);
         }
 
-        context.drawImage(video, sX, sY, sWidth, sHeight, 0, 0, canvas.width, canvas.height);
-        const imageData = canvas.toDataURL('image/jpeg', 0.85);
+        context.drawImage(video, 0, 0, vWidth, vHeight, 0, 0, canvas.width, canvas.height);
+        const imageData = canvas.toDataURL('image/jpeg', 0.9);
 
         setCapturedImage(imageData);
         sessionStorage.setItem('capturedFaceImage', imageData);
@@ -230,8 +223,8 @@ export default function FaceCapturePage() {
             setShowChecking(true);
             setTimeout(() => {
                 router.push('/dashboard/settings/verify/review');
-            }, 2000);
-        }, 300);
+            }, 900);
+        }, 250);
     };
 
     return (
@@ -385,6 +378,11 @@ export default function FaceCapturePage() {
                     </button>
 
                     {/* Quick Upload Alternative Button */}
+                    {uploadError && (
+                        <div className="px-4 py-2 rounded-xl bg-red-500/90 text-white text-xs font-bold max-w-xs text-center shadow-lg">
+                            {uploadError}
+                        </div>
+                    )}
                     <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}

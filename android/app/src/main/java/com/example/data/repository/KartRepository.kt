@@ -1,7 +1,11 @@
 package com.example.data.repository
 
 import android.content.ContentResolver
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import androidx.paging.ExperimentalPagingApi
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -63,6 +67,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -2920,6 +2926,87 @@ class KartRepository(
 
     suspend fun verifyPhoneOtp(phone: String, otp: String): ApiResult<Unit> = runApiAction {
         kartWebApi.verifyPhoneOtp(mapOf("phone" to phone, "otp" to otp))
+    }
+
+    suspend fun verifyGhanaCardKyc(
+        contentResolver: ContentResolver,
+        selfieUri: Uri,
+        pinNumber: String
+    ): ApiResult<String> = withContext(Dispatchers.IO) {
+        val normalizedPin = pinNumber.trim().uppercase(java.util.Locale.US).replace(Regex("\\s+"), "")
+        if (!Regex("^GHA-\\d{9}-\\d$").matches(normalizedPin)) {
+            return@withContext ApiResult.Error("Enter a valid Ghana Card number (format: GHA-XXXXXXXXX-X).")
+        }
+
+        val base64Image = try {
+            val rawBitmap = contentResolver.openInputStream(selfieUri)?.use { stream ->
+                BitmapFactory.decodeStream(stream)
+            } ?: return@withContext ApiResult.Error("Could not read the selected selfie image.")
+
+            var outWidth = rawBitmap.width
+            var outHeight = rawBitmap.height
+            if (outWidth < 640 || outHeight < 480) {
+                val scale = maxOf(640f / outWidth, 480f / outHeight)
+                outWidth = kotlin.math.ceil(outWidth * scale).toInt()
+                outHeight = kotlin.math.ceil(outHeight * scale).toInt()
+            }
+            val maxDim = 1600
+            if (outWidth > maxDim || outHeight > maxDim) {
+                val scale = minOf(maxDim.toFloat() / outWidth, maxDim.toFloat() / outHeight)
+                outWidth = (outWidth * scale).toInt()
+                outHeight = (outHeight * scale).toInt()
+            }
+
+            val finalBitmap = if (outWidth != rawBitmap.width || outHeight != rawBitmap.height) {
+                Bitmap.createScaledBitmap(rawBitmap, outWidth, outHeight, true).also {
+                    if (it !== rawBitmap) rawBitmap.recycle()
+                }
+            } else {
+                rawBitmap
+            }
+
+            val baos = ByteArrayOutputStream()
+            finalBitmap.compress(Bitmap.CompressFormat.JPEG, 90, baos)
+            finalBitmap.recycle()
+            val jpegBytes = baos.toByteArray()
+            if (jpegBytes.size > 5 * 1024 * 1024) {
+                return@withContext ApiResult.Error("Selfie image is too large (max 5MB). Please retake.")
+            }
+            "data:image/jpeg;base64," + Base64.encodeToString(jpegBytes, Base64.NO_WRAP)
+        } catch (e: Exception) {
+            return@withContext ApiResult.Error("Failed to process selfie image: ${e.message ?: "unknown error"}")
+        }
+
+        try {
+            val res = kartWebApi.verifyGhanaCardKyc(
+                mapOf(
+                    "pinNumber" to normalizedPin,
+                    "image" to base64Image
+                )
+            )
+            val body = res.body()
+            if (res.isSuccessful && (body?.get("verified") == true)) {
+                val msg = (body["message"] as? String)?.takeIf { it.isNotBlank() }
+                    ?: "Your Ghana Card has been verified with NIA!"
+                ApiResult.Success(msg)
+            } else {
+                val errBody = res.errorBody()?.string().orEmpty()
+                val parsedError = runCatching {
+                    val json = JSONObject(errBody)
+                    json.optString("error").takeIf { it.isNotBlank() }
+                        ?: json.optString("message").takeIf { it.isNotBlank() }
+                }.getOrNull()
+                    ?: (body?.get("error") as? String)
+                    ?: (body?.get("message") as? String)
+                    ?: KartErrorFormatter.fromHttpStatus(
+                        res.code(),
+                        fallback = "Ghana Card verification failed. Please check your card number and retake a clear selfie."
+                    )
+                ApiResult.Error(parsedError)
+            }
+        } catch (e: Exception) {
+            ApiResult.Error(KartErrorFormatter.fromThrowable(e, "Could not reach ID verification service."))
+        }
     }
 
     suspend fun submitKycVerification(
