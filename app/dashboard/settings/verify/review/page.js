@@ -120,26 +120,25 @@ export default function IDReviewPage() {
     };
 
     return (
-        <div className="min-h-[calc(100dvh-64px)] bg-[#f7f8f9] dark:bg-[#16181c] text-[#111617] dark:text-[#f2f4f5] font-display antialiased flex items-center justify-center px-4 py-6 sm:py-8">
+        <div className="min-h-dvh w-full bg-white dark:bg-[#16181c] text-[#111617] dark:text-[#f2f4f5] font-display antialiased flex flex-col">
             <form
                 onSubmit={handleSubmit}
-                className="w-full max-w-lg bg-white dark:bg-[#1d2026] border border-[#e6eaec] dark:border-[#2a2f38] rounded-3xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(16,24,25,0.04),0_12px_32px_-16px_rgba(16,24,25,0.08)] dark:shadow-none"
+                className="flex-1 w-full max-w-md mx-auto px-6 pt-8 pb-8 flex flex-col justify-between gap-6"
             >
-                {/* Header */}
-                <div className="kyc-enter kyc-d0">
-                    <h1 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#101819] dark:text-white leading-tight">
-                        Verify with your Ghana Card
-                    </h1>
-                    <p className="mt-1.5 text-sm text-[#5c6c73] dark:text-[#98a3a9] leading-relaxed">
-                        Enter your card number to match your live selfie with NIA.
-                    </p>
-                </div>
+                <div className="flex flex-col">
+                    {/* Header */}
+                    <div className="text-center kyc-enter kyc-d0">
+                        <h1 className="text-2xl sm:text-[26px] font-bold tracking-[-0.02em] text-[#101819] dark:text-white leading-tight">
+                            Verify with your Ghana Card
+                        </h1>
+                        <p className="mt-1.5 text-sm text-[#5c6c73] dark:text-[#98a3a9] leading-relaxed">
+                            Enter your card number to match your live selfie with NIA.
+                        </p>
+                    </div>
 
-                {/* Core Content: Selfie + PIN */}
-                <div className="mt-5 flex flex-col gap-5 kyc-enter kyc-d1">
-                    {/* Compact Selfie Strip */}
-                    <div className="flex items-center gap-3.5 p-2.5 rounded-2xl bg-[#f7f8f9] dark:bg-[#16191f] border border-[#e6eaec] dark:border-[#2a2f38]">
-                        <div className="relative size-16 rounded-xl overflow-hidden bg-[#eef1f3] dark:bg-[#262b34] shrink-0">
+                    {/* Centered Oval Selfie */}
+                    <div className="mt-7 flex flex-col items-center kyc-enter kyc-d1">
+                        <div className="relative w-44 sm:w-48 aspect-[1/1.25] rounded-[50%] overflow-hidden bg-[#eef1f3] dark:bg-[#262b34] ring-2 ring-primary/35 ring-offset-4 ring-offset-white dark:ring-offset-[#16181c] shadow-sm">
                             {capturedFaceImage ? (
                                 <img
                                     src={capturedFaceImage}
@@ -148,7 +147,7 @@ export default function IDReviewPage() {
                                 />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center text-[#94a3a9]">
-                                    <DynamicLucideIcon name="person" className="text-xl" />
+                                    <DynamicLucideIcon name="person" className="text-4xl" />
                                 </div>
                             )}
                             {isSubmitting && (
@@ -156,27 +155,24 @@ export default function IDReviewPage() {
                                     aria-hidden="true"
                                     className="kyc-scan-veil absolute inset-0 bg-[#101819]/40 flex items-center justify-center"
                                 >
-                                    <div className="size-5 border-2 border-white/35 border-t-white rounded-full animate-spin" />
+                                    <div className="size-7 border-2 border-white/35 border-t-white rounded-full animate-spin" />
                                 </div>
                             )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-[#101819] dark:text-white">Live selfie ready</p>
-                            <p className="text-xs text-[#64747b] dark:text-[#8c979e]">Used only for live NIA match</p>
                         </div>
                         <button
                             type="button"
                             onClick={() => router.push('/dashboard/settings/verify/face-capture')}
                             disabled={isSubmitting}
-                            className="kyc-link px-3 py-1.5 rounded-xl text-xs font-semibold text-primary bg-primary/10 shrink-0 disabled:opacity-40"
+                            className="kyc-link mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-primary disabled:opacity-40"
                         >
-                            Retake
+                            <DynamicLucideIcon name="photo_camera" className="text-sm" />
+                            <span>Retake photo</span>
                         </button>
                     </div>
 
                     {/* Ghana Card Number Field */}
-                    <div className="flex flex-col">
-                        <div className="flex items-baseline justify-between mb-1.5">
+                    <div className="mt-7 flex flex-col kyc-enter kyc-d1">
+                        <div className="flex items-baseline justify-between mb-2">
                             <label
                                 htmlFor="ghana-card-pin"
                                 className="text-xs font-semibold text-[#3f4d54] dark:text-[#b8c2c8]"
@@ -203,12 +199,12 @@ export default function IDReviewPage() {
                             autoComplete="off"
                             autoFocus
                             aria-invalid={Boolean(error && !isPinValid)}
-                            className={`kyc-input w-full h-13 px-4 rounded-2xl font-mono tabular-nums text-lg font-bold tracking-[0.06em] border-2 outline-none ${
+                            className={`kyc-input w-full h-14 px-4 rounded-2xl font-mono tabular-nums text-lg font-bold tracking-[0.06em] border-2 outline-none ${
                                 error && !isPinValid
                                     ? 'border-red-400 dark:border-red-500/70 bg-red-50/40 dark:bg-red-950/20 text-[#101819] dark:text-white'
                                     : isPinValid
-                                    ? 'border-primary bg-white dark:bg-[#16191f] text-[#101819] dark:text-white'
-                                    : 'border-[#dde3e6] dark:border-[#323844] bg-[#f9fafb] dark:bg-[#16191f] text-[#101819] dark:text-white focus:border-primary focus:bg-white dark:focus:bg-[#16191f]'
+                                    ? 'border-primary bg-white dark:bg-[#1d2026] text-[#101819] dark:text-white'
+                                    : 'border-[#dde3e6] dark:border-[#323844] bg-[#f7f8f9] dark:bg-[#1d2026] text-[#101819] dark:text-white focus:border-primary focus:bg-white dark:focus:bg-[#1d2026]'
                             } placeholder:text-[#a4b0b6] dark:placeholder:text-[#556068] placeholder:font-normal disabled:opacity-60`}
                         />
 
@@ -229,12 +225,12 @@ export default function IDReviewPage() {
                     </div>
                 </div>
 
-                {/* Primary Action */}
-                <div className="mt-6 kyc-enter kyc-d2">
+                {/* Primary Action pinned to bottom */}
+                <div className="pt-2 kyc-enter kyc-d2">
                     <button
                         type="submit"
                         disabled={isSubmitting || !isPinValid}
-                        className={`kyc-btn kyc-press w-full h-13 rounded-2xl font-bold text-base flex items-center justify-center gap-2 ${
+                        className={`kyc-btn kyc-press w-full h-14 rounded-2xl font-bold text-base flex items-center justify-center gap-2 ${
                             isSubmitting || !isPinValid
                                 ? 'bg-[#e6eaec] dark:bg-[#2a2f38] text-[#8a979e] dark:text-[#66717a] cursor-not-allowed'
                                 : 'bg-primary text-white shadow-[0_8px_20px_-8px_rgba(29,173,221,0.55)]'
